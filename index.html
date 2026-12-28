@@ -428,7 +428,7 @@
       <div class="step"><div class="n">3</div><div><b>Entregue e baixe</b><span>Pare na área colorida e baixe os garfos até o chão.</span></div></div>
     </div>
     <div class="keys">
-      <span class="keysDesktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas dirigem · <kbd>R</kbd>/<kbd>F</kbd> garfos · <kbd>Espaço</kbd> freio · <kbd>C</kbd> câmera<br></span>👆 <b>Arraste a tela</b> para girar a câmera · 🤏 <b>pinça com 2 dedos</b> (ou botões +/−) para o <b>zoom</b> · toque 2x para voltar atrás
+      <span class="keysDesktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas dirigem · <kbd>R</kbd>/<kbd>F</kbd> garfos · <kbd>Espaço</kbd> freio · <kbd>C</kbd> câmera<br></span>👆 <b>Arraste a tela</b> para girar a câmera · 🤏 <b>pinça com 2 dedos</b> para o <b>zoom</b> · toque 2x para voltar atrás
     </div>
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
@@ -439,7 +439,7 @@
   <div class="card">
     <span class="badge">Pausa</span>
     <h1>Turno <span>pausado</span></h1>
-    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e <b>C</b> troca a câmera. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> (ou +/−) para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Cuidado: bater com carga danifica o palete e reduz o pagamento.</p>
+    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e <b>C</b> troca a câmera. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Cuidado: bater com carga danifica o palete e reduz o pagamento.</p>
     <button class="bigBtn" id="btnResume">▶ Continuar trabalhando</button>
     <button class="ghostBtn" id="btnRestart">↻ Reiniciar o turno</button>
     <button class="ghostBtn" id="btnChangeLoc">🚗 Trocar de local de trabalho</button>
@@ -558,11 +558,17 @@ document.getElementById("btnReload").addEventListener("click",function(){locatio
 window.addEventListener("error",function(){
   if(!window.__gameReady)window.__showGlError();
 });
+window.__hideGlError=function(){
+  var o=document.getElementById("glError");if(o)o.classList.add("hidden");
+};
 /* Se o primeiro quadro 3D não aparecer em 9s (webview fraco, memória
    cheia), avisa com botão de tentar de novo em vez de tela morta. */
-setTimeout(function(){
-  if(!window.__gameReady)window.__showGlError("O jogo demorou para abrir neste aparelho. Feche outras abas/apps e toque em <b>Tentar de novo</b> — ou abra o link direto no <b>Safari</b>.");
-},9000);
+setTimeout(function checkReady(){
+  if(window.__gameReady)return;
+  /* aba em segundo plano pausa o desenho: nao e erro do 3D */
+  if(document.hidden){setTimeout(checkReady,4000);return;}
+  window.__showGlError("O jogo demorou para abrir neste aparelho. Feche outras abas/apps e toque em <b>Tentar de novo</b> — ou abra o link direto no <b>Safari</b>.");
+},12000);
 </script>
 <script>
 "use strict";
@@ -603,18 +609,59 @@ var gl=null;
     try{gl=canvas.getContext(tries[i][0],tries[i][1]);}catch(e){gl=null;}
   }
 })();
+if(gl){
+  /* renderizador por software (sem GPU): entra direto no modo leve,
+     senao cada quadro demora segundos e a pagina parece travada */
+  try{
+    var dbgExt=gl.getExtension("WEBGL_debug_renderer_info");
+    var rendName=dbgExt?String(gl.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL)||""):"";
+    if(/swiftshader|llvmpipe|software/i.test(rendName))qLevel=0;
+  }catch(e){}
+}
 if(!gl){
   window.__showGlError("Este navegador não suporta o gráfico 3D (WebGL) do jogo. Abra o link no <b>Safari atualizado</b> — não no visualizador de arquivos — e tente de novo.");
   throw new Error("no webgl");
 }
 /* Se o Safari descartar o contexto WebGL (trocar de app/aba, memória),
    pausa o turno e avisa com botão de reabrir — sem sair do jogo. */
+var glRestoreTried=false;
 canvas.addEventListener("webglcontextlost",function(e){
   e.preventDefault();
-  if(typeof state!=="undefined"&&state==="playing"&&typeof pauseGame==="function")pauseGame();
-  window.__showGlError("O gráfico 3D foi interrompido pelo aparelho. Toque em <b>Tentar de novo</b> para reabrir o jogo.");
+  if(glRestoreTried||location.hash.indexOf("glr")>=0){
+    window.__showGlError("O aparelho interrompeu o gráfico 3D de novo. Feche outras abas/apps, abra no <b>Safari</b> e toque em <b>Tentar de novo</b>.");
+    return;
+  }
+  glRestoreTried=true;
+  if(typeof state!=="undefined"&&(state==="playing"||state==="driving")&&typeof pauseGame==="function")pauseGame();
+  if(typeof saveProgress==="function")saveProgress(); /* banco/pendente salvos antes de qualquer recarga */
+  var ext=null;
+  try{ext=gl.getExtension("WEBGL_lose_context");}catch(err){}
+  if(ext&&ext.restoreContext){
+    /* tenta restaurar sozinho; ao restaurar, recarrega limpo uma vez
+       (os recursos de GPU antigos nao valem mais) com o progresso salvo */
+    setTimeout(function(){try{ext.restoreContext();}catch(err){
+      window.__showGlError("O gráfico 3D foi interrompido pelo aparelho. Toque em <b>Tentar de novo</b> para reabrir o jogo.");
+    }},700);
+  }else{
+    window.__showGlError("O gráfico 3D foi interrompido pelo aparelho. Toque em <b>Tentar de novo</b> para reabrir o jogo.");
+  }
 });
-canvas.addEventListener("webglcontextrestored",function(){location.reload();});
+canvas.addEventListener("webglcontextrestored",function(){
+  var KEY="imperioEmpilhadeira.glReloadAt",last=0;
+  try{last=+localStorage.getItem(KEY)||0;}catch(e){}
+  if(Date.now()-last<30000||location.hash.indexOf("glr")>=0){
+    /* perdeu o contexto de novo logo apos recarregar: nao entra em
+       loop, mostra o aviso amigavel com botao */
+    window.__showGlError("O aparelho interrompeu o gráfico 3D de novo. Feche outras abas/apps, abra no <b>Safari</b> e toque em <b>Tentar de novo</b>.");
+    return;
+  }
+  try{localStorage.setItem(KEY,String(Date.now()));}catch(e){}
+  if(typeof saveProgress==="function")saveProgress();
+  /* marcador no endereco: sobrevive a recarga mesmo sem armazenamento,
+     entao nunca vira loop de recarregar */
+  try{history.replaceState(null,"","#glr");}catch(e){}
+  location.reload();
+});
 
 /* ---------- utilidades ---------- */
 function clamp(v,a,b){return v<a?a:(v>b?b:v);}
@@ -671,6 +718,7 @@ function composeModel(x,y,z,ry,rx,rz,sx,sy,sz){
 
 /* ---------- shaders ---------- */
 function shader(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return s;}
+function shaderOk(s){try{return gl.getShaderParameter(s,gl.COMPILE_STATUS);}catch(e){return false;}}
 var prog=gl.createProgram();
 gl.attachShader(prog,shader(gl.VERTEX_SHADER,
  "attribute vec3 aPos;attribute vec3 aNorm;uniform mat4 uMVP;uniform mat4 uModel;varying mediump vec3 vN;varying mediump vec3 vW;varying mediump vec3 vL;"+
@@ -747,8 +795,32 @@ gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,
  "gl_FragColor=vec4(col,uAlpha);}"));
 gl.linkProgram(prog);
 if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){
-  window.__showGlError("O iPhone não conseguiu montar o gráfico 3D. Abra o jogo no <b>Safari atualizado</b>, feche outras abas e tente de novo.");
-  throw new Error("shader link failed");
+  /* GPU antiga/fraca nao aceitou o shader completo: tenta um bem
+     simples (mesma luz basica, sem textura procedural) em vez de
+     mostrar erro e nao abrir o jogo */
+  var prog2=gl.createProgram();
+  gl.attachShader(prog2,shader(gl.VERTEX_SHADER,
+   "attribute vec3 aPos;attribute vec3 aNorm;uniform mat4 uMVP;uniform mat4 uModel;varying mediump vec3 vN;varying mediump vec3 vW;"+
+   "void main(){vec4 w=uModel*vec4(aPos,1.0);vW=w.xyz;vN=mat3(uModel)*aNorm;gl_Position=uMVP*vec4(aPos,1.0);}"));
+  gl.attachShader(prog2,shader(gl.FRAGMENT_SHADER,
+   "precision mediump float;varying mediump vec3 vN;varying mediump vec3 vW;"+
+   "uniform vec3 uColor;uniform float uEmissive;uniform float uAlpha;uniform vec3 uCam;"+
+   "uniform vec3 uFog;uniform float uSkyF;uniform vec3 uLight;uniform float uMode;"+
+   "void main(){if(uMode>7.5&&uMode<8.5){vec3 dir=normalize(vW-uCam);float h=clamp(dir.y,0.0,1.0);"+
+   "vec3 sky=mix(vec3(0.85,0.82,0.72),vec3(0.35,0.58,0.85),h);"+
+   "sky=mix(vec3(0.10,0.12,0.15),sky,uSkyF);gl_FragColor=vec4(sky,uAlpha);return;}"+
+   "vec3 N=normalize(vN);vec3 L=normalize(vec3(-0.45,0.85,0.35));"+
+   "float diff=pow(dot(N,L)*0.5+0.5,1.7);"+
+   "vec3 hemi=mix(vec3(0.41,0.39,0.36),vec3(0.57,0.63,0.71),N.y*0.5+0.5);"+
+   "vec3 col=uColor*(hemi+diff*vec3(0.60,0.53,0.41))+uColor*uEmissive;col*=uLight;"+
+   "float fog=smoothstep(46.0,110.0,length(uCam-vW));col=mix(col,uFog,fog*0.55);"+
+   "gl_FragColor=vec4(col,uAlpha);}"));
+  gl.linkProgram(prog2);
+  if(gl.getProgramParameter(prog2,gl.LINK_STATUS)){prog=prog2;qLevel=0;}
+  else{
+    window.__showGlError("O iPhone não conseguiu montar o gráfico 3D. Abra o jogo no <b>Safari atualizado</b>, feche outras abas e tente de novo.");
+    throw new Error("shader link failed");
+  }
 }
 gl.useProgram(prog);
 var aPos=gl.getAttribLocation(prog,"aPos"),aNorm=gl.getAttribLocation(prog,"aNorm");
@@ -1152,7 +1224,7 @@ function newMission(forceType){
     mission.cargo={name:"Contêiner pesado",colors:[pick(["#c0392b","#2471a3","#1e8449","#d4820a"])],mul:1};
     spawnPallet(spawn[0],spawn[1],Math.PI/2,mission.cargo);
     pallet.isContainer=true;
-    toast("📦 Contêiner pesado: devagar até o navio!",2600);
+    toast("📦 Contêiner pesado: pegue DE LADO e vá devagar!",2600);
     updateMissionHUD();
     return;
   }
@@ -1708,10 +1780,10 @@ function updateMissionHUD(){
   if(mission.type==="prensa"||mission.type==="container"){
     el.missionTitle.textContent=mission.type==="prensa"?
       (pallet.attached?"🚗 Carro → prensa · "+fmtMoney(mission.pay):"🚗 Pegue o carro DE LADO · "+fmtMoney(mission.pay)):
-      (pallet.attached?"📦 Contêiner → navio · "+fmtMoney(mission.pay):"📦 Pegue o contêiner · "+fmtMoney(mission.pay));
+      (pallet.attached?"📦 Contêiner → navio · "+fmtMoney(mission.pay):"📦 Pegue o contêiner DE LADO · "+fmtMoney(mission.pay));
     el.missionSub.innerHTML=mission.type==="prensa"?
       (pallet.attached?"Baixe na <b>área da prensa</b>: o ímã leva o carro":"Garfos entrando pela <b>lateral</b> do carro"):
-      "Carga pesada: <b>devagar</b> até o navio";
+      (pallet.attached?"Carga pesada: <b>devagar</b> até o navio":"Garfos entrando pela <b>lateral</b> do contêiner");
     document.getElementById("missionIcon").style.background=mission.target.color;
     return;
   }
@@ -1809,7 +1881,7 @@ function updateHUD(dt){
     else hint="🚛 Leve ao lado aceso do baú · "+mission.count+"/8";
   }else if(mission.type==="organize"&&pallet.attached&&mission.slot){
     var sdist=dist2(pallet.x,pallet.z,mission.slot.x,mission.slot.z);
-    var needH=SHELF_Y[mission.slot.level]+0.55;
+    var needH=SHELF_Y[mission.slot.level]+0.35;
     if(sdist<2.4&&player.fork<needH)hint="⬆ Suba até o nível "+["baixo","médio","alto"][mission.slot.level]+" da prateleira";
     else if(sdist<1.9&&pallet.placeReady)hint="⬇ Baixe devagar na vaga acesa";
     else hint="🗄️ Leve à vaga acesa da prateleira · "+mission.count+"/4";
@@ -1833,8 +1905,11 @@ function updateHUD(dt){
     hint="🚧 Passe pelo ponto aceso ("+Math.min(mission.gateIdx+1,SLALOM_GATES.length)+"/"+SLALOM_GATES.length+")";
   }else if(!pallet.attached&&dock&&dock.dist<5.5){
     if(player.fork>0.55)hint="⬇ Baixe os garfos até a abertura do palete";
-    else if(dock.ideal)hint=pallet.isCar?"✅ De lado! Avance devagar sob o carro":"✅ Garfos alinhados! Avance devagar";
-    else hint=pallet.isCar?"🚗 Chegue pela LATERAL do carro, garfos de lado":"🎯 Alinhe as linhas com a abertura do palete";
+    else if(dock.ideal)hint=(pallet.isCar||pallet.isContainer)?"✅ De lado! Avance devagar sob a carga":"✅ Garfos alinhados! Avance devagar";
+    else hint=pallet.isCar?"🚗 Chegue pela LATERAL do carro, garfos de lado":
+      pallet.isContainer?"📦 Chegue pela LATERAL do contêiner, garfos de lado":
+      (pallet.cargo&&pallet.cargo.long)?"🏗️ Chegue de frente: a carga vai deitada de lado":
+      "🎯 Alinhe as linhas com a abertura do palete";
   }else if(pallet.attached&&mission.type==="shelf"&&inTarget(pallet.x,pallet.z)){
     hint=player.fork>=2.4?"⬇ Baixe devagar para pousar na prateleira":"🏗️ Levante os garfos até 2,4 m aqui";
   }else if(pallet.attached&&inTarget(pallet.x,pallet.z)&&pallet.y>=0.16){
@@ -1871,11 +1946,19 @@ function computeDock(){
   var diff=angDiff(player.angle,pallet.ry);
   var r=((diff%(Math.PI/2))+(Math.PI/2))%(Math.PI/2);
   var err=Math.min(r,Math.PI/2-r);
-  if(pallet.isCar){
-    /* carro só pega DE LADO: garfos entrando pela lateral, carro
-       atravessado sobre os garfos. err mede o desvio dessa lateral. */
+  var sidePick=pallet.isCar||pallet.isContainer;
+  var longLoad=!!(pallet.cargo&&pallet.cargo.long);
+  if(sidePick){
+    /* carro e conteiner so pegam DE LADO: garfos entrando pela
+       lateral, comprimento atravessado (horizontal) sobre os garfos.
+       err mede o desvio dessa lateral. */
     var sideDiff=Math.abs(angDiff(player.angle,pallet.ry+Math.PI/2));
     err=Math.min(sideDiff,Math.abs(Math.PI-sideDiff));
+  }else if(longLoad){
+    /* vigas/tubos deitados atravessados no palete: os garfos entram
+       pela frente do palete e a carga fica de lado, na horizontal */
+    var dLong=Math.abs(angDiff(player.angle,pallet.ry));
+    err=Math.min(dLong,Math.PI-dLong);
   }
   var forkOk=player.fork<=0.55;
   var ready=!(pallet.reattach>0);
@@ -1884,7 +1967,7 @@ function computeDock(){
        que os garfos entram no palete mas não encaixam (e o palete não
        sobe). Ao encaixar, o palete se alinha aos garfos sozinho. */
     attachable:ready&&player.fork<=0.55&&lon>0.55&&lon<=2.85&&Math.abs(lat)<=0.88&&
-      (!pallet.isCar||err<=0.55),
+      (!(sidePick||longLoad)||err<=0.55),
     ideal:ready&&forkOk&&player.fork<=0.30&&lon>1.2&&lon<=3.6&&Math.abs(lat)<=0.45&&err<=0.45};
 }
 
@@ -1948,12 +2031,28 @@ function collideCircle(cx,cz,r){
     if(d<min&&d>0.001){hit=Math.max(hit,Math.abs(player.speed));cx=b.x+(cx-b.x)/d*min;cz=b.z+(cz-b.z)/d*min;}
   });
   if(!pallet.attached&&!pallet.hidden){
-    var dp=dist2(cx,cz,pallet.x,pallet.z),minp=r+0.82;
-    if(dp<minp&&dp>0.001){
-      var d=computeDock();
-      var inserting=d&&player.fork<=0.55&&d.lon>=1.30&&Math.abs(d.lat)<=0.88&&
-        (pallet.reattach<=0||player.speed<=0.1);
-      if(!inserting){cx=pallet.x+(cx-pallet.x)/dp*minp;cz=pallet.z+(cz-pallet.z)/dp*minp;}
+    var d=computeDock();
+    var inserting=d&&player.fork<=0.55&&d.lon>=1.30&&Math.abs(d.lat)<=0.88&&
+      d.err<=0.7&&(pallet.reattach<=0||player.speed<=0.1);
+    if(!inserting){
+      /* carro/conteiner/vigas ocupam o comprimento inteiro: colide
+         com o segmento da carga, nao so com o centro (sem atravessar
+         as pontas nem entrar pela frente do carro) */
+      var seg=null;
+      if(pallet.isCar)seg={hl:2.05,rad:0.95,alongZ:true};
+      else if(pallet.isContainer)seg={hl:3.05,rad:1.0,alongZ:true};
+      else if(pallet.cargo&&pallet.cargo.long)seg={hl:1.8,rad:0.78,alongZ:false};
+      if(seg){
+        var ax=seg.alongZ?Math.sin(pallet.ry):Math.cos(pallet.ry);
+        var az=seg.alongZ?Math.cos(pallet.ry):-Math.sin(pallet.ry);
+        var tt=clamp((cx-pallet.x)*ax+(cz-pallet.z)*az,-seg.hl,seg.hl);
+        var qx=pallet.x+ax*tt,qz=pallet.z+az*tt;
+        var dp2=dist2(cx,cz,qx,qz),minp2=r+seg.rad;
+        if(dp2<minp2&&dp2>0.001){cx=qx+(cx-qx)/dp2*minp2;cz=qz+(cz-qz)/dp2*minp2;}
+      }else{
+        var dp=dist2(cx,cz,pallet.x,pallet.z),minp=r+0.82;
+        if(dp<minp&&dp>0.001){cx=pallet.x+(cx-pallet.x)/dp*minp;cz=pallet.z+(cz-pallet.z)/dp*minp;}
+      }
     }
   }
   return {x:cx,z:cz,hit:hit};
@@ -2286,7 +2385,10 @@ function update(dt){
   player.hitCooldown=Math.max(0,player.hitCooldown-dt);
   hintCooldown=Math.max(0,hintCooldown-dt);
   if(isCraneMode()){updateCrane(dt);updateHUD(dt);return;}
-  if(pallet.reattach>0&&dist2(player.x,player.z,pallet.x,pallet.z)>3.0)pallet.reattach=0;
+  if(pallet.reattach>0){
+    pallet.reattach=Math.max(0,pallet.reattach-dt);
+    if(dist2(player.x,player.z,pallet.x,pallet.z)>3.0)pallet.reattach=0;
+  }
   /* bateria: gasta dirigindo, recarrega parado no ponto de carga */
   if(inCharger()&&Math.abs(player.speed)<0.4&&battery<100){
     battery=Math.min(100,battery+30*dt);
@@ -2334,6 +2436,7 @@ function update(dt){
   var maxF=(pallet.attached?(pallet.y<0.12?2.2:5.9):7.3)*speedMul();
   if(pallet.attached&&pallet.isContainer)maxF=Math.min(maxF,3.4);
   if(pallet.attached&&pallet.isCar)maxF=Math.min(maxF,4.3);
+  if(pallet.attached&&pallet.cargo&&pallet.cargo.long)maxF=Math.min(maxF,4.6);
   if(pallet.attached&&player.fork>2.1)maxF=Math.min(maxF,3.3);
   if(pallet.attached&&mission.fragile)maxF=Math.min(maxF,3.9);
   var maxR=4.7*speedMul();
@@ -2405,19 +2508,22 @@ function update(dt){
   dock=computeDock();
   if(!pallet.attached){
     var liftGrab=input.forkUp&&dock&&player.fork<=0.75&&
-      dock.lon>0.6&&dock.lon<=3.0&&Math.abs(dock.lat)<=1.0&&(!pallet.isCar||dock.err<=0.55);
+      dock.lon>0.6&&dock.lon<=3.0&&Math.abs(dock.lat)<=1.0&&
+      (!(pallet.isCar||pallet.isContainer||(pallet.cargo&&pallet.cargo.long))||dock.err<=0.55);
     if(mission.type!=="slalom"&&dock&&(dock.attachable||liftGrab)){
       pallet.attached=true;pallet.raised=pallet.y>0.16;
       pallet.attachAge=0;pallet.wasHigh=false;pallet.reattach=0;pallet.placeReady=false;
       pallet.locked=false; /* encaixa nos garfos e depois fica FIRME */
       /* carro atravessado: comprimento perpendicular à empilhadeira,
          pelo lado mais próximo (sem girar o carro à toa) */
-      pallet.carryOffset=pallet.isCar?
+      pallet.carryOffset=(pallet.isCar||pallet.isContainer)?
         (Math.abs(angDiff(player.angle+Math.PI/2,pallet.ry))<
          Math.abs(angDiff(player.angle-Math.PI/2,pallet.ry))?Math.PI/2:-Math.PI/2):0;
       if(player.speed>1.6)player.speed=1.6;
       tone(420,0.1,"square",0.12);tone(640,0.12,"square",0.1,0.09);
       toast(pallet.isCar?"✅ Carro de lado nos garfos! Levante com Garfo ▲":
+        pallet.isContainer?"✅ Contêiner de lado nos garfos! Levante com Garfo ▲":
+        (pallet.cargo&&pallet.cargo.long)?"✅ Carga deitada de lado nos garfos! Levante com Garfo ▲":
         "✅ Garfos no palete! Levante com Garfo ▲",2400);
       spawnParticles(pallet.x,0.35,pallet.z,"#7be495",14,2.2,1.8);
       updateMissionHUD();
@@ -2443,7 +2549,9 @@ function update(dt){
     /* altura assentada nos garfos: a tábua de cima do palete apoia
        exatamente sobre a lança, subindo e descendo junto, sem
        flutuar nem afundar */
-    pallet.y=Math.max(0,player.fork-0.22);
+    /* carro apoia a soleira nos garfos (rodas no chao quando baixado);
+       palete/conteiner apoiam a tabua/base sobre a lanca */
+    pallet.y=Math.max(0,player.fork-(pallet.isCar?0.02:0.22));
     if(pallet.y>0.16)pallet.raised=true;
     if(mission.type==="shelf"&&inTarget(pallet.x,pallet.z)&&player.fork>=2.4)pallet.wasHigh=true;
     /* baú do caminhão / vaga da prateleira: subiu à altura certa perto
@@ -2452,7 +2560,7 @@ function update(dt){
     if(mission.type==="truck"&&mission.phase!=="tarp"){
       placeTarget=truckSlotWorld(mission.count);placeNeed=1.55;
     }else if(mission.type==="organize"&&mission.slot){
-      placeTarget=mission.slot;placeNeed=SHELF_Y[mission.slot.level]+0.55;
+      placeTarget=mission.slot;placeNeed=SHELF_Y[mission.slot.level]+0.35;
     }
     if(placeTarget){
       var pd=dist2(pallet.x,pallet.z,placeTarget.x,placeTarget.z);
@@ -2516,7 +2624,7 @@ function update(dt){
     }else{
       var shelfDone=mission.type==="shelf"&&pallet.wasHigh&&inTarget(pallet.x,pallet.z)&&
         player.fork<=1.92&&pallet.y>=1.6;
-      var dropDone=(pallet.raised&&player.fork<=0.24)||
+      var dropDone=(pallet.raised&&pallet.y<=0.03)||
         (pallet.attachAge>1&&player.fork<=0.03&&inTarget(pallet.x,pallet.z));
       if(shelfDone||dropDone){
         pallet.attached=false;pallet.reattach=1.1;
@@ -2649,7 +2757,7 @@ function drawWarehouse(t){
     for(var i2=-2;i2<=2;i2++)
       box(cx2+i2*0.85,0.032,0,0.5,0.02,4.3,"#e8eef2",0,0,0,0.05,0.5);
   });
-  for(var ax=-18;ax<=16;ax+=8.5){
+  for(var ax=-18;qLevel>=1&&ax<=16;ax+=8.5){
     box(ax,0.03,-6.2,1.5,0.02,0.34,"#e8eef2",0,0,0,0,0.45);
     box(ax+0.95,0.03,-6.2,0.7,0.02,0.7,"#e8eef2",Math.PI/4,0,0,0,0.45);
     box(ax,0.03,6.2,1.5,0.02,0.34,"#e8eef2",0,0,0,0,0.45);
@@ -2657,6 +2765,7 @@ function drawWarehouse(t){
   }
   /* vagas dos paletes soltos no caminho */
   LOOSE_SPOTS.forEach(function(sp){
+    if(qLevel===0&&dist2(sp[0],sp[1],camPos[0],camPos[2])>34)return;
     var isActive=mission.type==="organize"&&!pallet.attached&&
       Math.abs(pallet.x-sp[0])<0.1&&Math.abs(pallet.z-sp[1])<0.1;
     if(!isActive)drawPalletBase(sp[0],sp[1],0,Math.PI/2,true);
@@ -2676,6 +2785,7 @@ function drawWarehouse(t){
     box(tg.x-hw,0.06,tg.z,0.22,0.05,tg.d,tg.color,0,0,0,0.25);
     box(tg.x+hw,0.06,tg.z,0.22,0.05,tg.d,tg.color,0,0,0,0.25);
     var px=tg.x-hw+0.4,pz=tg.z-hd+0.4;
+    if(qLevel===0&&dist2(px,pz,camPos[0],camPos[2])>38)return;
     cyl(px,0.85,pz,0.09,1.7,0.09,"#39424a");
     box(px,1.95,pz,1.15,0.62,0.08,tg.color,0.5,0,0,0.3);
     box(px,1.95,pz,0.8,0.34,0.1,"#f4f7f9",0.5,0,0,0.15);
@@ -2740,7 +2850,7 @@ function drawWarehouse(t){
     var gx=gt[0],open=gt[1],inward=gx<0?1:-1;
     box(gx,2.6,0,0.14,5.2,5.6,"#12171b");                       /* vão escuro */
     if(open>0.05)box(gx+inward*0.1,2.6,0,0.06,5.0,5.3,"#cfe8f5",0,0,0,0.7,open*0.35);
-    for(var sl2=0;sl2<7;sl2++){
+    for(var sl2=0;sl2<7;sl2+=(qLevel===0?2:1)){
       var sy=0.42+sl2*0.74+open*4.9;
       if(sy<7.0)box(gx+inward*0.16,sy,0,0.1,0.66,5.5,sl2%2?"#7d8891":"#8d99a2",0,0,0,0,1,6);
     }
@@ -2767,7 +2877,7 @@ function drawWarehouse(t){
   /* portas de doca (parede leste) */
   [-11,11].forEach(function(dz,di){
     box(31.02,2.3,dz,0.14,4.6,6.4,"#6d777f",0,0,0,0,1,6);
-    for(var s2=0;s2<7;s2++)box(30.93,0.55+s2*0.62,dz,0.06,0.09,6.2,"#59636b");
+    for(var s2=0;s2<7;s2+=(qLevel===0?2:1))box(30.93,0.55+s2*0.62,dz,0.06,0.09,6.2,"#59636b");
     box(30.9,4.95,dz,0.18,0.5,6.8,di===0?"#2f9e5f":"#2b7fd4",0,0,0,0.35);
     var blink=Math.sin(t*4+di*2)>0?0.9:0.05;
     cyl(30.8,5.45,dz-3.2,0.3,0.3,0.3,"#ffb020",0,0,0,blink);
@@ -2788,6 +2898,7 @@ function drawWarehouse(t){
     if(qLevel>=1)for(var tz=-19;tz<=19;tz+=9.5)
       box(bx,6.82,tz,0.14,0.75,0.14,"#59636b",0,0.6,0);
     for(var lz=-14;lz<=14;lz+=9.3){
+      if(qLevel===0&&Math.abs(bx)%24!==0&&Math.abs(lz)>5)continue;
       cyl(bx,6.8,lz,0.06,0.45,0.06,"#39424a");
       cone(bx,6.52,lz,0.85,0.42,0.85,"#39424a",0,Math.PI,0,0,1,6);
       cyl(bx,6.34,lz,0.42,0.1,0.42,"#fff6d8",0,0,0,1.1);
@@ -2797,7 +2908,7 @@ function drawWarehouse(t){
   [-18,-6,6,18].forEach(function(sx2){
     box(sx2,7.32,0,7.5,0.1,3.2,"#bfe3f2",0,0,0,0.5,0.75,7);
     box(sx2,7.36,-1.6,7.5,0.14,0.2,"#46525b");box(sx2,7.36,1.6,7.5,0.14,0.2,"#46525b");
-    for(var mx=-3;mx<=3;mx+=1.5)box(sx2+mx,7.36,0,0.16,0.14,3.2,"#46525b");
+    if(qLevel>=1)for(var mx=-3;mx<=3;mx+=1.5)box(sx2+mx,7.36,0,0.16,0.14,3.2,"#46525b");
   });
   box(0,7.15,-10,62,0.3,0.3,"#46525b");box(0,7.15,10,62,0.3,0.3,"#46525b");
   /* ventiladores de teto girando */
@@ -2830,7 +2941,7 @@ function drawWarehouse(t){
       box(ux,2.2,r.z+1.08,0.2,4.4,0.2,"#2456a6",0,0,0,0,1,6);
       box(ux,0.18,r.z+front*1.08,0.34,0.36,0.34,"#f5b301",0,0,0,0,1,6);
       /* contraventamento diagonal entre montantes */
-      if(ux<r.x2-0.1&&Math.round((ux-r.x1)/4.5)%2===0){
+      if(qLevel>=1&&ux<r.x2-0.1&&Math.round((ux-r.x1)/4.5)%2===0){
         box(ux+2.25,2.2,r.z-front*1.08,4.9,0.09,0.09,"#1c447f",0,0,0.72);
         box(ux+2.25,2.2,r.z-front*1.08,4.9,0.09,0.09,"#1c447f",0,0,-0.72);
       }
@@ -2841,7 +2952,7 @@ function drawWarehouse(t){
     shadow((r.x1+r.x2)/2,r.z+front*0.4,len,3.2);
   });
   rackBoxes.forEach(function(b){
-    if(qLevel===0&&(Math.abs(b.x-camPos[0])>40||Math.abs(b.z-camPos[2])>32))return;
+    if(qLevel===0&&(Math.abs(b.x-camPos[0])>31||Math.abs(b.z-camPos[2])>27))return;
     drawShelfProduct(b);
     if(qLevel>=1&&b.top&&Math.abs(b.x-camPos[0])<26)
       rbox(b.x+0.08,b.y+b.h/2+0.21,b.z,b.w*0.62,0.42,b.d*0.7,"#c7b299",b.ry+0.05,0,0,0,1,2);
@@ -2877,6 +2988,7 @@ function drawWarehouse(t){
   });
   /* pilhas de caixas encostadas nas paredes */
   CRATES.forEach(function(c,i){
+    if(qLevel===0&&dist2(c[0],c[1],camPos[0],camPos[2])>36)return;
     drawPalletBase(c[0],c[1],0,i*0.22,true);
     rbox(c[0],0.91,c[1],c[2],1.1,c[2],"#b98a52",i*0.22,0,0,0,1,2);
     rbox(c[0]+0.12,1.86,c[1]-0.08,c[2]*0.8,0.85,c[2]*0.8,"#a97a45",-i*0.16,0,0,0,1,2);
@@ -2886,6 +2998,7 @@ function drawWarehouse(t){
   });
   /* mesas de separação dos colaboradores */
   STAGING.forEach(function(tb,ti){
+    if(qLevel===0&&dist2(tb.x,tb.z,camPos[0],camPos[2])>34)return;
     shadow(tb.x,tb.z,2.9,1.6);
     box(tb.x,0.92,tb.z,2.5,0.09,1.1,"#8d9aa5",0,0,0,0,1,6);
     [[-1.15,-0.45],[1.15,-0.45],[-1.15,0.45],[1.15,0.45]].forEach(function(o){
@@ -2925,6 +3038,7 @@ function drawWarehouse(t){
   })();
   /* barris com nervuras */
   barrels.forEach(function(b,i){
+    if(qLevel===0&&dist2(b.x,b.z,camPos[0],camPos[2])>36)return;
     shadow(b.x,b.z,1.05,1.05);
     cyl(b.x,0.55,b.z,0.84,1.1,0.84,i%2?"#2471a3":"#c0392b",0,0,0,0,1,6);
     cyl(b.x,0.85,b.z,0.89,0.1,0.89,"#e8eef2");
@@ -2936,6 +3050,7 @@ function drawWarehouse(t){
   });
   /* cones */
   cones.forEach(function(c){
+    if(qLevel===0&&dist2(c.x,c.z,camPos[0],camPos[2])>36)return;
     if(c.fallen){
       cone(c.x,0.22,c.z,0.55,0.85,0.55,"#e86a2a",c.ry,Math.PI/2.15,0);
       box(c.x,0.05,c.z,0.55,0.06,0.55,"#c4531d",c.ry);
@@ -2953,6 +3068,13 @@ function drawWarehouse(t){
 /* pilha de 8 paletes vazios: tábuas espaçadas camada a camada
    (modelo leve: 3 tábuas por palete + blocos da base) */
 function drawEmptyStackAt(x,z,y,ry){
+  if(qLevel===0&&dist2(x,z,camPos[0],camPos[2])>17){
+    if(y<0.05)shadow(x,z,1.85,1.85,ry);
+    for(var li=0;li<4;li++)
+      box(x,y+0.22+li*0.37,z,1.46,0.3,1.46,li%2?"#a37c42":"#8a6238",ry,0,0,0,1,3);
+    box(x,y+1.68,z,1.48,0.07,1.48,"#b08a4e",ry,0,0,0,1,3);
+    return;
+  }
   var c=Math.cos(ry),s=Math.sin(ry);
   function L(lx,lz){return [x+lx*c+lz*s, z-lx*s+lz*c];}
   if(y<0.05)shadow(x,z,1.85,1.85,ry);
@@ -3019,6 +3141,9 @@ function drawCarAt(x,z,dir,color,type,wheel){
    ou lá fora — dentro do galpão não pesa no iPhone. */
 function drawYard(t){
   var nearOut=player.z>2;
+  /* dentro do galpao o patio nao aparece (parede/telhado): nao
+     desenha cerca, rua e pilhas a toa no iPhone */
+  var yardDetail=player.z>6||camPos[2]>14;
   box(0,-0.16,44,190,0.1,64,"#4e7d46",0,0,0,0,1,1);          /* grama ao fundo */
   box(-46,-0.08,0,30,0.1,10,"#565d63",0,0,0,0,1,1);          /* saída oeste do caminhão */
   box(46,-0.08,0,30,0.1,10,"#565d63",0,0,0,0,1,1);           /* saída leste */
@@ -3038,6 +3163,7 @@ function drawYard(t){
   box(17,2.62,25.3,1.35,0.16,0.14,"#f4f7f9",0.5,0,0,0.3);
   box(17,2.36,25.3,1.35,0.16,0.14,"#f4f7f9",0.5,0,0,0.3);
   box(17,2.1,25.3,1.35,0.16,0.14,"#f4f7f9",0.5,0,0,0.3);
+  if(!yardDetail)return;
   /* pilhas decorativas e as já entregues pelo jogador */
   drawEmptyStackAt(17.2,31.8,0,0.15);
   drawEmptyStackAt(26.8,31.8,0,-0.1);
@@ -3056,7 +3182,7 @@ function drawYard(t){
   drawCarAt(-19.5,28.9,1,"#c0392b","pickup",1.9);
   /* cerca do pátio (separa da rua: carro não entra, empilhadeira não sai) */
   function fence(x1,z1,x2,z2){
-    var len=Math.hypot(x2-x1,z2-z1),n=Math.floor(len/4);
+    var len=Math.hypot(x2-x1,z2-z1),n=Math.floor(len/(qLevel===0?8:4));
     for(var i=0;i<=n;i++){
       var fx=lerp(x1,x2,i/n),fz=lerp(z1,z2,i/n);
       cyl(fx,0.85,fz,0.09,1.7,0.09,"#59636b");
@@ -3075,7 +3201,7 @@ function drawYard(t){
   box(0,-0.05,40.2,196,0.1,7.8,"#3c4147",0,0,0,0,1,1);
   box(0,0.015,36.55,196,0.02,0.18,"#f4f7f9",0,0,0,0.05,0.7);
   box(0,0.015,43.85,196,0.02,0.18,"#f4f7f9",0,0,0,0.05,0.7);
-  for(var dx=-90;dx<=90;dx+=6)
+  for(var dx=-90;dx<=90;dx+=(qLevel===0?12:6))
     box(dx,0.015,40.2,3.0,0.02,0.22,"#ffd54a",0,0,0,0.08,0.8);
   if(!nearOut)return;
   /* faixa de pedestres em frente ao portão */
@@ -3112,7 +3238,7 @@ function drawYard(t){
   }
   /* fluxo de carros da rua */
   cars.forEach(function(c){
-    if(Math.abs(c.x-camPos[0])>72)return;
+    if(Math.abs(c.x-camPos[0])>(qLevel===0?50:72))return;
     drawCarAt(c.x,c.z,c.dir,c.color,c.type,c.wheel);
   });
 }
@@ -3121,13 +3247,15 @@ function drawPalletBase(x,z,y,ry,cheap){
   function L(lx,lz){return [x+lx*c+lz*s, z-lx*s+lz*c];}
   if(y<0.05)shadow(x,z,1.85,1.85,ry);
   if(cheap){
+    if(qLevel===0&&dist2(x,z,camPos[0],camPos[2])>22){
+      box(x,y+0.16,z,1.44,0.32,1.44,"#8a6238",ry,0,0,0,1,3);
+      box(x,y+0.34,z,1.48,0.06,1.48,"#a37c42",ry,0,0,0,1,3);
+      return;
+    }
     /* versão leve para paletes decorativos (menos caixas por frame) */
     [-0.56,0.56].forEach(function(off){
-      var p=L(off,0);box(p[0],y+0.03,p[1],0.20,0.06,1.45,"#8a6238",ry,0,0,0,1,3);
+      var p=L(off,0);box(p[0],y+0.15,p[1],0.20,0.30,1.45,"#7d5c30",ry,0,0,0,1,3);
     });
-    [-0.56,0.56].forEach(function(oz){[-0.56,0.56].forEach(function(ox){
-      var p=L(ox,oz);box(p[0],y+0.18,p[1],0.22,0.24,0.22,"#7d5c30",ry,0,0,0,1,3);
-    });});
     [-0.58,0,0.58].forEach(function(off,i){
       var p=L(off,0);box(p[0],y+0.33,p[1],0.36,0.06,1.48,i%2?"#b08a4e":"#a37c42",ry,0,0,0,1,3);
     });
@@ -3163,10 +3291,47 @@ function drawCargoPallet(p,t){
   if(p.emptyStack){drawEmptyStackAt(p.x,p.z,y,p.ry);return;}
   if(p.isCar){
     if(y>0.3)shadow(p.x,p.z,2.2,4.4,p.ry);
-    drawWreckCar(p.x,y+0.30,p.z,p.ry,p.carColor||"#7d3c2e",1);return;
+    drawWreckCar(p.x,y,p.z,p.ry,p.carColor||"#7d3c2e",1);return;
   }
-  if(p.isContainer){drawContainerAt(p.x,y+0.36,p.z,p.ry,p.cargo.colors[0],1.35);return;}
+  if(p.isContainer){
+    /* conteiner apoiado em blocos de madeira nos cantos: os garfos
+       entram por baixo, entre os blocos, e a base assenta na lanca */
+    [[-2.7,-0.68],[2.7,-0.68],[-2.7,0.68],[2.7,0.68]].forEach(function(o){
+      var q=L(o[1],o[0]);
+      box(q[0],y+0.15,q[1],0.52,0.3,0.52,"#8a6238",p.ry,0,0,0,1,3);
+    });
+    drawContainerAt(p.x,y+0.30,p.z,p.ry,p.cargo.colors[0],1.35);return;
+  }
+  if(p.cargo&&p.cargo.long){
+    /* vigas/tubos deitados na horizontal, atravessados sobre o palete */
+    drawPalletBase(p.x,p.z,y,p.ry,p.cheap);
+    var lc=p.cargo.colors;
+    if(p.cargo.long==="beams"){
+      [[-0.38,0],[0,0],[0.38,0],[-0.2,1],[0.2,1]].forEach(function(o,i){
+        var q=L(0,o[0]),by=y+0.47+o[1]*0.30;
+        box(q[0],by,q[1],3.6,0.2,0.07,lc[i%lc.length],p.ry,0,0,0,1,6);
+        box(q[0],by+0.13,q[1],3.6,0.06,0.26,lc[i%lc.length],p.ry,0,0,0,1,6);
+        box(q[0],by-0.13,q[1],3.6,0.06,0.26,lc[(i+1)%lc.length],p.ry,0,0,0,1,6);
+      });
+    }else{
+      [[-0.42,0],[-0.14,0],[0.14,0],[0.42,0],[-0.28,1],[0,1],[0.28,1]].forEach(function(o,i){
+        var q=L(0,o[0]),ty=y+0.53+o[1]*0.30;
+        draw(G_CYL,q[0],ty,q[1],0.34,3.6,0.34,lc[i%lc.length],p.ry,0,Math.PI/2,0,1,6);
+      });
+    }
+    [-1.15,1.15].forEach(function(off){
+      var q=L(off,0);
+      box(q[0],y+0.62,q[1],0.09,0.62,1.06,"#39424a",p.ry,0,0,0,1,6);
+    });
+    return;
+  }
   if(p.cargo&&p.cargo.product){drawAtacPallet(p,t);return;}
+  if(p.cheap&&qLevel===0){
+    drawPalletBase(p.x,p.z,y,p.ry,true);
+    rbox(p.x,y+0.72,p.z,1.26,0.72,1.26,p.cargo.colors[0],p.ry,0,0,0,1,2);
+    rbox(p.x,y+1.38,p.z,1.14,0.6,1.14,p.cargo.colors[1%p.cargo.colors.length],p.ry,0,0,0,1,2);
+    return;
+  }
   drawPalletBase(p.x,p.z,y,p.ry,p.cheap);
   var cols=p.cargo.colors;
   var sway=0; /* carga firme: nada de balançar/deslizar sobre os garfos */
@@ -3299,8 +3464,10 @@ function drawPerson(x,z,angle,o,t){
   bx(0,torsoY,torsoZ,0.5,0.68,0.3,o.shirt,shYaw*0.6,-lean,0);
   if(!o.casual){
     bx(0,torsoY+0.04,torsoZ+0.02,0.54,0.5,0.34,o.vest,shYaw*0.6,-lean,0,0.12);
-    bx(0,torsoY+0.14,torsoZ+0.19,0.55,0.09,0.03,"#f4f7f9",shYaw*0.6,-lean,0,0.4);
-    bx(0,torsoY-0.10,torsoZ+0.19,0.55,0.08,0.03,"#ffd54a",shYaw*0.6,-lean,0,0.35);
+    if(qLevel>=1){
+      bx(0,torsoY+0.14,torsoZ+0.19,0.55,0.09,0.03,"#f4f7f9",shYaw*0.6,-lean,0,0.4);
+      bx(0,torsoY-0.10,torsoZ+0.19,0.55,0.08,0.03,"#ffd54a",shYaw*0.6,-lean,0,0.35);
+    }
   }
   /* cabeça + capacete, estável enquanto o corpo gira */
   var hy=1.82+bob-lean*0.34,hz=0.03+lean*0.52;
@@ -3388,6 +3555,7 @@ function drawWorkers(t){
   }
   if(asm.stack>=4)rbox(-6.4,1.25,5.85,0.8,0.45,0.8,"#a97a45",0.05,0,0,0,1,2);
   workers.forEach(function(w){
+    if(qLevel===0&&dist2(w.x,w.z,camPos[0],camPos[2])>32)return;
     var o={walkPhase:w.walkPhase,moving:w.moving,bend:w.bend,carry:w.carry,
       gaitAmp:w.gaitAmp||0,speed:w.speedCur||0,
       skin:w.skin,shirt:w.shirt,vest:w.vest,helmet:w.helmet};
@@ -3638,8 +3806,10 @@ function drawForklift(t){
   bx(0,0.62,-1.3,0.7,0.3,0.1,DK);                    /* grade traseira */
   bx(0,1.06,-1.29,0.92,0.16,0.05,"#232a30");         /* faixa de advertência */
   bx(-0.24,1.06,-1.31,0.2,0.16,0.04,"#ffd54a",0,0,0.5);bx(0.24,1.06,-1.31,0.2,0.16,0.04,"#ffd54a",0,0,-0.5);
-  bx(-0.63,0.95,-0.3,0.04,0.3,0.85,"#f4f7f9",0,0,0,0.12); /* adesivo lateral */
-  bx(0.63,0.95,-0.3,0.04,0.3,0.85,"#f4f7f9",0,0,0,0.12);
+  if(qLevel>=1){ /* adesivo lateral */
+    bx(-0.63,0.95,-0.3,0.04,0.3,0.85,"#f4f7f9",0,0,0,0.12);
+    bx(0.63,0.95,-0.3,0.04,0.3,0.85,"#f4f7f9",0,0,0,0.12);
+  }
   cy(-0.48,1.55,-1.05,0.09,0.85,0.09,"#59636b",0,0,0,0,1,6); /* escapamento */
   bx(-0.72,1.95,0.45,0.06,0.34,0.22,DK);bx(0.72,1.95,0.45,0.06,0.34,0.22,DK); /* espelhos */
   bx(-0.62,2.08,0.45,0.24,0.06,0.06,GY);bx(0.62,2.08,0.45,0.24,0.06,0.06,GY);
@@ -3678,7 +3848,7 @@ function drawForklift(t){
   /* giroflex */
   var blink=(Math.sin(t*7)>0)?1.1:0.08;
   cy(0,2.56,-0.85,0.17,0.18,0.17,"#ff8c1a",0,0,0,blink);
-  cy(0,2.56,-0.85,0.62,0.4,0.62,"#ff8c1a",0,0,0,0.5,blink>0.5?0.16:0.02);
+  if(qLevel>=1)cy(0,2.56,-0.85,0.62,0.4,0.62,"#ff8c1a",0,0,0,0.5,blink>0.5?0.16:0.02);
   cy(0,2.47,-0.85,0.2,0.05,0.2,DK);
   /* banco e operador */
   bx(0,0.98,-0.62,0.56,0.14,0.52,DK);
@@ -3740,8 +3910,8 @@ function drawForklift(t){
   bx(-0.42,2.5,0.9,0.2,0.2,0.12,DK);bx(0.42,2.5,0.9,0.2,0.2,0.12,DK);
   bx(-0.42,2.5,0.97,0.15,0.15,0.04,"#fff3b0",0,0,0,1.0);
   bx(0.42,2.5,0.97,0.15,0.15,0.04,"#fff3b0",0,0,0,1.0);
-  var hl=W(0,0,4.05);
-  cyl(hl[0],0.045,hl[2],2.4,0.02,3.6,"#fff3b0",ry,0,0,0.3,0.09);
+  if(qLevel>=1){var hl=W(0,0,4.05);
+  cyl(hl[0],0.045,hl[2],2.4,0.02,3.6,"#fff3b0",ry,0,0,0.3,0.09);}
   /* carro dos garfos (sobe e desce) */
   var fy=p.fork;
   bx(0,fy+0.62,1.1,1.02,0.14,0.09,"#59636b");
@@ -3780,7 +3950,7 @@ function resize(force){
      contexto e "sair do jogo" no meio do turno */
   if(!force&&wasLand===forceLand&&lastCssW&&Math.abs(w-lastCssW)<10&&Math.abs(h-lastCssH)<10)return;
   lastCssW=w;lastCssH=h;
-  var dprCap=[1.2,1.45,1.85][qLevel],maxW=[1180,1450,1800][qLevel];
+  var dprCap=[1.12,1.45,1.85][qLevel],maxW=[1080,1450,1800][qLevel];
   var dpr=Math.min(window.devicePixelRatio||1,dprCap)*dprScale;
   /* limita a resolução total: o Safari não trava nem apaga a tela */
   while(w*dpr>maxW&&dpr>0.55)dpr-=0.1;
@@ -3806,11 +3976,11 @@ function frame(ts){
   requestAnimationFrame(frame);
   /* rede de segurança: um erro num quadro pausa o turno com aviso,
      em vez de congelar ou derrubar o jogo */
-  try{frameInner(ts);}
+  try{frameInner(ts);frameErrors=0;}
   catch(err){
     frameErrors++;
     lastTs=ts;
-    if(frameErrors===1&&state==="playing"){pauseGame();toast("⚠️ Pausado para não sair do jogo",2600);}
+    if(frameErrors===1&&(state==="playing"||state==="driving")){pauseGame();toast("⚠️ Pausado para não sair do jogo",2600);}
     else if(frameErrors>8)window.__showGlError("O jogo encontrou um problema neste aparelho. Toque em <b>Tentar de novo</b> para reabrir.");
   }
 }
@@ -3825,14 +3995,15 @@ function frameInner(ts){
   var rawDt=(ts-lastTs)/1000;
   lastRenderTs=ts;
   /* se o aparelho não acompanhar, reduz a qualidade sozinho */
-  if(state==="playing"&&rawDt>0.034&&rawDt<0.5){
-    if(++slowFrames>90){
+  if(state==="playing"&&rawDt>0.028&&rawDt<0.5){
+    slowFrames+=rawDt>0.12?10:1;
+    if(slowFrames>55){
       slowFrames=0;
       if(qLevel>0){qLevel--;resize(true);}
-      else if(dprScale>0.7){dprScale=Math.max(0.7,dprScale-0.15);resize(true);}
+      else if(dprScale>0.62){dprScale=Math.max(0.62,dprScale-0.12);resize(true);}
       else fpsCapMs=33; /* último recurso: 30fps estáveis > travar/sair */
     }
-  }else if(rawDt<=0.034)slowFrames=Math.max(0,slowFrames-2);
+  }else if(rawDt<=0.028)slowFrames=Math.max(0,slowFrames-2);
   var dt=Math.min(0.05,rawDt);lastTs=ts;
   /* trava de segurança: telefone "aberto" mas invisível = destrava */
   if(phoneOpen&&document.getElementById("phoneMenu").classList.contains("hidden"))
@@ -3989,7 +4160,7 @@ function frameInner(ts){
     var s=p.size*(1-p.t/p.life*0.5);
     box(p.x,p.y,p.z,s,s,s,p.color,p.t*4,p.t*3,0,0.3,0.9);
   });
-  window.__gameReady=true; /* só depois do 1º quadro de verdade */
+  if(!window.__gameReady){window.__gameReady=true;window.__hideGlError();} /* 1o quadro de verdade: some qualquer aviso falso */
 }
 
 /* ============================================================
@@ -4967,12 +5138,14 @@ function atacFitFont(ctx,text,maxW,base,weight){
   return size;
 }
 function buildAtacAtlas(){
-  var W=1024,H=2048,cv=document.createElement("canvas");
+  var S=qLevel===0?0.5:1; /* metade da textura no iPhone: menos memoria de GPU */
+  var W=Math.round(1024*S),H=Math.round(2048*S),cv=document.createElement("canvas");
   cv.width=W;cv.height=H;
   var ctx=cv.getContext("2d");
   ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);
   var cx=4,cy=4,rowH=0;
   function cell(key,w,h,draw){
+    w=Math.round(w*S);h=Math.round(h*S);
     if(cx+w>W-4){cx=4;cy+=rowH+4;rowH=0;}
     if(cy+h>H-4)return;
     ctx.save();ctx.translate(cx,cy);
@@ -4983,7 +5156,7 @@ function buildAtacAtlas(){
     cx+=w+4;rowH=Math.max(rowH,h);
   }
   function signCell(key,text,icon,bg,fg,w,h){
-    cell(key,w,h,function(){
+    cell(key,w,h,function(w,h){
       ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
       ctx.strokeStyle="rgba(255,255,255,0.85)";ctx.lineWidth=4;
       ctx.strokeRect(5,5,w-10,h-10);
@@ -5270,15 +5443,15 @@ function drawAtacShelfSlot(prod,cx,baseY,gz,sd,slotW){
   if(dist>37)return;
   var frontZ=gz+sd*0.70;
   var facingCam=(camPos[2]-gz)*sd>0;
-  var near=facingCam&&dist<(state==="menu"?10:(qLevel===0?13.5:18));
+  var near=facingCam&&dist<(state==="menu"?10:(qLevel===0?10.5:18));
   if(near){
     var n=clamp(Math.round(slotW/(prod.sw+0.05)),2,qLevel===0?2:3);
     for(var i=0;i<n;i++){
       var ux=cx-slotW/2+(i+0.5)*(slotW/n);
       /* rótulo só numa unidade: legível sem trocar de programa à toa */
-      drawProductUnit(prod,ux,baseY,frontZ,sd>0?0:Math.PI,dist<11?1:0,i===0,1);
+      drawProductUnit(prod,ux,baseY,frontZ,sd>0?0:Math.PI,dist<(qLevel===0?9:11)?1:0,i===0,1);
     }
-    if(dist<11) /* fileira de trás, só o volume */
+    if(dist<(qLevel===0?9:11)) /* fileira de trás, só o volume */
       rbox(cx,baseY+prod.sh*0.46,gz+sd*0.24,slotW*0.96,prod.sh*0.92,0.5,prod.body,0,0,0,0,1,6);
   }else{
     rbox(cx,baseY+prod.sh/2,frontZ,slotW*0.97,prod.sh,0.72,prod.body,0,0,0,0,1,6);
@@ -5287,8 +5460,8 @@ function drawAtacShelfSlot(prod,cx,baseY,gz,sd,slotW){
 /* rótulo grande do segmento quando longe (um só por segmento/nível) */
 function drawAtacSegLabel(prod,segCx,baseY,gz,sd){
   var dist=dist2(segCx,gz,camPos[0],camPos[2]);
-  var nearDist=state==="menu"?10:(qLevel===0?13.5:18);
-  if(dist<nearDist||dist>34)return;
+  var nearDist=state==="menu"?10:(qLevel===0?11.5:18);
+  if(dist<nearDist||dist>(qLevel===0?18:34))return;
   if((camPos[2]-gz)*sd<=0)return;
   drawProdLabel(prod,segCx,baseY+prod.sh*0.5,gz+sd*1.09,0.92,sd>0?0:Math.PI);
 }
@@ -5305,11 +5478,13 @@ function drawAtacPallet(p,t){
   var c=Math.cos(p.ry),s=Math.sin(p.ry);
   function L(lx,lz){return [p.x+lx*c+lz*s,p.z-lx*s+lz*c];}
   var baseY=p.y+0.36;
-  var layers=cheap?(cfg.kind==="sacks"?2:1):cfg.layers;
+  var layers=cheap?1:
+    (qLevel===0?Math.min(cfg.layers,cfg.kind==="sacks"?3:2):cfg.layers);
   var totalH=0;
   if(cfg.kind==="sacks"){
     var pu=cfg.pu;
-    for(var ly=0;ly<layers;ly++)for(var i=0;i<cfg.cols;i++)for(var j=0;j<cfg.rows;j++){
+    var sCols=cheap?cfg.cols:Math.min(cfg.cols,2),sRows=cheap?2:cfg.rows;
+    for(var ly=0;ly<layers;ly++)for(var i=0;i<sCols;i++)for(var j=0;j<sRows;j++){
       var lx=-pu[0]/2+(i-(cfg.cols-1)/2)*(pu[0]+0.03);
       var lz=(j-(cfg.rows-1)/2)*(pu[2]+0.03);
       var q=L(lx,lz);
@@ -5340,8 +5515,9 @@ function drawAtacPallet(p,t){
     var cq=L(0,0.71);
     drawProdLabel(prod,cq[0],baseY+ch*0.52,cq[1],0.8,p.ry);
   }else{
-    var us=cheap?1.45:1;
-    var cols2=cheap?2:cfg.cols,rows2=cheap?2:cfg.rows;
+    var us=cheap?1.45:(qLevel===0?1.22:1);
+    var cols2=cheap?2:(qLevel===0?Math.min(cfg.cols,3):cfg.cols);
+    var rows2=cheap?2:(qLevel===0?Math.min(cfg.rows,3):cfg.rows);
     var uw=prod.sw*us,uh=prod.sh*us,ud=prod.sd*us;
     var gapX=Math.min(0.05,(1.34-cols2*uw)/Math.max(1,cols2-1));
     var gapZ=Math.min(0.05,(1.34-rows2*ud)/Math.max(1,rows2-1));
@@ -5365,7 +5541,7 @@ function drawAtacPallet(p,t){
     rbox(p.x,baseY+totalH/2,p.z,1.42,totalH,1.42,"#ffffff",p.ry,0,0,0.05,0.07);
 }
 function drawAtacDecorPallet(x,z,ry,prodId){
-  if(dist2(x,z,camPos[0],camPos[2])>34)return;
+  if(dist2(x,z,camPos[0],camPos[2])>(qLevel===0?26:34))return;
   drawAtacPallet({x:x,z:z,y:0,ry:ry,cheap:true,cargo:{product:prodId}},0);
 }
 
@@ -5525,7 +5701,7 @@ function drawShoppingCartCheap(x,z,ry,seed){
 function drawAtacCustomers(t){
   ATAC_CUSTOMERS.forEach(function(c){
     var cdist=dist2(c.x,c.z,camPos[0],camPos[2]);
-    if(cdist>34)return;
+    if(cdist>(qLevel===0?24:34))return;
     var browsing=c.browseT>0;
     drawPerson(c.x,c.z,c.angle,{
       walkPhase:c.walkPhase,moving:c.moving,gaitAmp:c.gaitAmp||0,speed:c.speedCur||0,
@@ -5533,7 +5709,7 @@ function drawAtacCustomers(t){
       casual:true,cheapShadow:true,hair:c.hair,pants:c.pants,skin:c.skin,shirt:c.shirt,
       push:!browsing,reach:browsing,look:browsing?0.2:0
     },t);
-    if(cdist<17)drawShoppingCart(c.cartX,c.cartZ,c.cartAngle,c.wheel,c.seed);
+    if(cdist<(qLevel===0?11:17))drawShoppingCart(c.cartX,c.cartZ,c.cartAngle,c.wheel,c.seed);
     else drawShoppingCartCheap(c.cartX,c.cartZ,c.cartAngle,c.seed);
   });
 }
@@ -5718,9 +5894,9 @@ var LOCATIONS={
     cargos:[
       {name:"Sacos de cimento",colors:["#b9c4cb","#8d9aa5","#e8eef2"],mul:1.1},
       {name:"Tijolos",colors:["#b05a3a","#9a4a2e","#c46a44"],mul:1.05},
-      {name:"Vigas de aço",colors:["#59636b","#39424a","#7d8891"],mul:1.35},
+      {name:"Vigas de aço",colors:["#59636b","#39424a","#7d8891"],mul:1.35,long:"beams"},
       {name:"Telhas",colors:["#a93226","#c0392b","#8a4a2b"],mul:1.1},
-      {name:"Tubos",colors:["#e8eef2","#2b7fd4","#d4820a"],mul:1},
+      {name:"Tubos",colors:["#e8eef2","#2b7fd4","#d4820a"],mul:1,long:"tubes"},
       {name:"Tintas",colors:["#f4f7f9","#ffd54a","#2f9e5f"],mul:1.05}
     ],
     firstMission:"shelf",
@@ -5736,7 +5912,7 @@ var selectedLocationId="galpao",currentPlaceId="galpao",everStarted=false;
   d.obstacles=[];d.barrels=[];d.cones=[];
   d.racks.forEach(function(r){obs(d.obstacles,r[0]-0.3,r[2]-1.35,r[1]+0.3,r[2]+1.35);});
   [[-16,-9.5],[8,-9.5],[-16,9.5],[8,9.5]].forEach(function(p){obs(d.obstacles,p[0]-0.45,p[1]-0.45,p[0]+0.45,p[1]+0.45);});
-  obs(d.obstacles,28.6,-15.6,33,-8.4);obs(d.obstacles,28.6,8.4,33,15.6); /* caminhões nas docas */
+  obs(d.obstacles,26.2,-15.6,33,-8.4);obs(d.obstacles,26.2,8.4,33,15.6); /* caminhões nas docas (com cabine) */
   obs(d.obstacles,-31.6,-15.8,-26.4,-12.2); /* carro do funcionário */
   d.rackBoxes=makeRackBoxes(d.racks,["#c0392b","#2471a3","#e67e22","#58a05c","#f4f7f9","#b98a52","#9b59c9","#3aa6b9"],4);
   d.workers=[[-10,6.5,0.4],[12,-6.5,-0.6],[-22,-12,1.2]];
@@ -5790,7 +5966,7 @@ var selectedLocationId="galpao",currentPlaceId="galpao",everStarted=false;
   obs(a.obstacles,-24.3,-22.2,8.3,-18.55);   /* frios: balcão + freezers na parede norte */
   obs(a.obstacles,-21,19.6,5,22.2);          /* pilhas de oferta na parede sul */
   obs(a.obstacles,18.4,-17.4,23.2,-14.2);    /* ilha de ofertas (nordeste) */
-  obs(a.obstacles,29.4,-3.6,33,3.6);         /* caminhão na doca */
+  obs(a.obstacles,27.4,-3.6,33,3.6);         /* caminhão na doca (com cabine) */
   obs(a.obstacles,26.4,16.8,31.6,19.2);      /* carro do funcionário */
   [[-28,-8],[-28,0],[-28,8]].forEach(function(c){obs(a.obstacles,-30.9,c[1]-1.15,-26.4,c[1]+1.15);});
   obs(a.obstacles,-32.2,12.6,-29.2,17.6);    /* fileira de carrinhos na entrada */
@@ -5803,6 +5979,9 @@ var selectedLocationId="galpao",currentPlaceId="galpao",everStarted=false;
   obs(o.obstacles,12.6,-13.4,15.4,-10.6);    /* guindaste */
   obs(o.obstacles,-14.6,17.4,-9.4,20.6);     /* betoneira e areia */
   obs(o.obstacles,26.6,-19.6,31.4,-16.4);    /* contêiner da obra */
+  [[-20,-14],[-8,-14],[8,-14],[20,-14]].forEach(function(b){
+    obs(o.obstacles,b[0]-1.7,b[1]-0.3,b[0]+1.7,b[1]+0.3); /* barreiras */
+  });
   [[-6,2],[2,6],[10,0],[-12,10],[16,8]].forEach(function(c){o.cones.push({x:c[0],z:c[1],fallen:false,ry:hashRand(c[0])*3});});
   o.workers=[[-6,-11,0.4],[8,10,-1.3],[-20,6,1.0]];
 })();
@@ -5968,7 +6147,8 @@ function drawShelfProduct(b){
     return;
   }
   if(kind===6){ /* palete com filme plástico */
-    drawPalletBase(b.x,b.z,baseY,b.ry||0,true);
+    if(qLevel===0)box(b.x,baseY+0.16,b.z,1.44,0.32,1.44,"#8a6238",b.ry||0,0,0,0,1,3);
+    else drawPalletBase(b.x,b.z,baseY,b.ry||0,true);
     rbox(b.x,baseY+0.36+(b.h-0.36)*0.26,b.z,b.w*0.94,(b.h-0.36)*0.52,b.d*0.94,
       "#b98a52",b.ry||0,0,0,0,1,2);
     rbox(b.x,baseY+0.36+(b.h-0.36)*0.76,b.z,b.w*0.9,(b.h-0.36)*0.46,b.d*0.9,
@@ -5991,7 +6171,7 @@ function drawShelfProduct(b){
 }
 function drawRackBoxes(boxes){
   boxes.forEach(function(b){
-    if(qLevel===0&&(Math.abs(b.x-camPos[0])>42||Math.abs(b.z-camPos[2])>34))return;
+    if(qLevel===0&&(Math.abs(b.x-camPos[0])>31||Math.abs(b.z-camPos[2])>27))return;
     drawShelfProduct(b);
   });
 }
@@ -6004,7 +6184,9 @@ function drawContainerAt(x,y,z,ry,color,lenMul){
   }
   if(y<0.6)shadow(x,z,2.6,L+0.4,ry);
   bx(0,y+0.95,0,1.9,1.9,L,color,0,1,10);
-  for(var i=-3;i<=3;i++){
+  var ribStep=(qLevel===0?2:1);
+  if(dist2(x,z,camPos[0],camPos[2])<(qLevel===0?27:40))
+  for(var i=-3;i<=3;i+=ribStep){
     bx(-0.97,y+0.95,i*L/7.4,0.05,1.8,0.16,"#232a30",0,0.35);
     bx(0.97,y+0.95,i*L/7.4,0.05,1.8,0.16,"#232a30",0,0.35);
   }
@@ -6014,6 +6196,19 @@ function drawContainerAt(x,y,z,ry,color,lenMul){
   bx(0,y+1.55,0,1.5,0.4,L*0.5,"#f4f7f9",0.12,0.85);
 }
 function drawWreckCar(x,y,z,ry,color,detail,squash){
+  if(detail&&qLevel===0&&dist2(x,z,camPos[0],camPos[2])>25)detail=0;
+  if(detail===0&&!squash){
+    var fx0=Math.sin(ry),fz0=Math.cos(ry),rx0=Math.cos(ry),rz0=-Math.sin(ry);
+    function W0(lx,ly,lz){return [x+lx*rx0+lz*fx0,ly,z+lx*rz0+lz*fz0];}
+    if(y<0.6)shadow(x,z,2.2,4.6,ry);
+    var b0=W0(0,y+0.45,0);rbox(b0[0],b0[1],b0[2],1.78,0.6,4.1,color,ry,0,0.03,0,1,6);
+    var c0=W0(0,y+0.92,-0.25);rbox(c0[0],c0[1],c0[2],1.58,0.5,1.9,color,ry,0.05,0.06,0,1,6);
+    [[-0.82,1.3],[0.82,1.3],[-0.82,-1.3],[0.82,-1.3]].forEach(function(wp){
+      var w0=W0(wp[0],y+0.34,wp[1]);
+      draw(G_CYL,w0[0],w0[1],w0[2],0.66,0.26,0.66,ry,0,Math.PI/2,"#191d20");
+    });
+    return;
+  }
   var sq=squash||0,hs=1-sq*0.78; /* 1 = bloco de sucata achatado */
   var fx=Math.sin(ry),fz=Math.cos(ry),rx=Math.cos(ry),rz=-Math.sin(ry);
   function W(lx,ly,lz){return [x+lx*rx+lz*fx,ly,z+lx*rz+lz*fz];}
@@ -6064,7 +6259,7 @@ function drawParkedTruck(x,z,ry,color){
   });
 }
 function drawFenceLine(x1,z1,x2,z2){
-  var len=Math.hypot(x2-x1,z2-z1),n=Math.max(2,Math.floor(len/4));
+  var len=Math.hypot(x2-x1,z2-z1),n=Math.max(2,Math.floor(len/(qLevel===0?8:4)));
   for(var i=0;i<=n;i++){
     cyl(lerp(x1,x2,i/n),0.85,lerp(z1,z2,i/n),0.09,1.7,0.09,"#59636b");
   }
@@ -6101,7 +6296,7 @@ function drawSimpleWorkers(list,t){
   var skins=["#c68863","#8a5a3b","#e8b08a","#6e4530"];
   var shirts=["#2c4a73","#5b2c6f","#1e6f5c","#7a1f1f"];
   list.forEach(function(w,i){
-    if(Math.abs(w[0]-camPos[0])>46)return;
+    if(Math.abs(w[0]-camPos[0])>(qLevel===0?34:46))return;
     var cyc=(t*0.5+i*0.37)%1;
     drawPerson(w[0],w[1],w[2]+Math.sin(t*0.6+i)*0.25,{
       walkPhase:t*3+i*2,moving:false,bend:Math.sin(cyc*Math.PI)*0.45,
@@ -6181,12 +6376,14 @@ function drawIndoorShell(t,floorC,wallC,accent){
   box(0,1.0,23.05,70,2.0,0.12,accent,0,0,0,0,1,4);
   box(0,8.35,0,70.6,0.28,48.6,"#59636b",0,0,0,0,1,6);
   for(var wx=-30;wx<=30;wx+=7.5){
+    if(qLevel===0&&Math.round((wx+30)/7.5)%2===1)continue;
     box(wx,6.2,-23.05,5.2,1.8,0.1,"#bfe3f2",0,0,0,0.55,1,7);
     box(wx,6.2,23.05,5.2,1.8,0.1,"#bfe3f2",0,0,0,0.55,1,7);
   }
   for(var bx=-27;bx<=27;bx+=9){
     box(bx,7.9,0,0.4,0.5,46,"#46525b",0,0,0,0,1,6);
     for(var lz=-16;lz<=16;lz+=10.6){
+      if(qLevel===0&&Math.abs(bx)%18!==0&&Math.abs(lz)>6)continue;
       cyl(bx,7.55,lz,0.06,0.4,0.06,"#39424a");
       cone(bx,7.3,lz,0.85,0.42,0.85,"#39424a",0,Math.PI,0,0,1,6);
       cyl(bx,7.12,lz,0.42,0.1,0.42,"#fff6d8",0,0,0,1.1);
@@ -6271,7 +6468,7 @@ function updatePressAnim(dt){
     a.magY=6.3;
   }else if(t<2.1){ /* ímã desce até o teto */
     a.magX=dropX;
-    a.magY=lerp(6.3,1.62,pressEase(pressSeg(t,0.9,2.1)));
+    a.magY=lerp(6.3,1.50,pressEase(pressSeg(t,0.9,2.1)));
   }else if(t<2.5){ /* gruda no teto */
     if(!a.clamped){
       a.clamped=true;
@@ -6279,21 +6476,21 @@ function updatePressAnim(dt){
       spawnParticles(dropX,1.7,dropZ,"#ffd54a",18,3,2);
       toast("🧲 Ímã grudou no teto do carro!",2000);
     }
-    a.magY=1.62-Math.sin(pressSeg(t,2.1,2.5)*Math.PI)*0.05;
+    a.magY=1.50-Math.sin(pressSeg(t,2.1,2.5)*Math.PI)*0.05;
   }else if(t<3.7){ /* levanta o carro pelo ar */
     var u1=pressEase(pressSeg(t,2.5,3.7));
-    a.carY=lerp(0,2.5,u1);a.magY=1.62+a.carY;
+    a.carY=lerp(0,2.5,u1);a.magY=1.50+a.carY;
   }else if(t<5.1){ /* leva até dentro da prensa */
     var u2=pressEase(pressSeg(t,3.7,5.1));
     a.carX=lerp(dropX,27.8,u2);a.carZ=lerp(dropZ,-6,u2);a.magZ=a.carZ;
     a.carRy+=angDiff(Math.PI/2,a.carRy)*Math.min(1,dt*2.2);
-    a.magX=a.carX;a.magY=1.62+a.carY+Math.sin(t*3)*0.04;
+    a.magX=a.carX;a.magY=1.50+a.carY+Math.sin(t*3)*0.04;
   }else if(t<5.7){ /* baixa o carro na base da prensa */
     var u3=pressEase(pressSeg(t,5.1,5.7));
-    a.carY=lerp(2.5,0.4,u3);a.magY=1.62+a.carY;
+    a.carY=lerp(2.5,0.7,u3);a.magY=1.50+a.carY;
   }else if(t<6.3){ /* solta e o ímã sobe */
     a.clamped=false;
-    a.magY=lerp(2.02,6.3,pressEase(pressSeg(t,5.7,6.3)));
+    a.magY=lerp(2.20,6.3,pressEase(pressSeg(t,5.7,6.3)));
     a.magX=lerp(27.8,24,pressSeg(t,5.9,6.3));
   }else if(t<7.3){ /* prensa desce e amassa */
     var u4=pressSeg(t,6.3,7.3);
@@ -6338,7 +6535,7 @@ function drawPatioCarros(t){
   }
   /* pilhas de carros abandonados */
   p.wrecks.forEach(function(w){
-    if(Math.abs(w.x-camPos[0])>58)return;
+    if(Math.abs(w.x-camPos[0])>(qLevel===0?44:58))return;
     for(var i=0;i<w.stack;i++)
       drawWreckCar(w.x+(i%2?0.25:-0.15),i*1.22,w.z,w.ry+(i%2?0.14:-0.08),w.c,1);
   });
@@ -6386,7 +6583,7 @@ function drawPatioCarros(t){
     /* carro sendo levado/amassado + bloco já pronto na prensa */
     if(a.active){
       if(a.carY>0.15)shadow(a.carX,a.carZ,2.2,4.4,a.carRy);
-      drawWreckCar(a.carX,a.carY+0.30,a.carZ,a.carRy,a.carColor,1,a.squash);
+      drawWreckCar(a.carX,a.carY,a.carZ,a.carRy,a.carColor,1,a.squash);
     }else if(lastScrap){
       drawWreckCar(lastScrap.x,0.7,lastScrap.z,lastScrap.ry,lastScrap.color,1,1);
     }
@@ -6425,9 +6622,9 @@ function drawPatioCarros(t){
   drawFenceLine(33,-23,33,32);
   box(0,-0.03,33.6,196,0.1,2.0,"#9aa2a8",0,0,0,0,1,1);
   box(0,-0.05,40.2,196,0.1,7.8,"#3c4147",0,0,0,0,1,1);
-  for(var dx=-90;dx<=90;dx+=6)box(dx,0.015,40.2,3.0,0.02,0.22,"#ffd54a",0,0,0,0.08,0.8);
+  for(var dx=-90;dx<=90;dx+=(qLevel===0?12:6))box(dx,0.015,40.2,3.0,0.02,0.22,"#ffd54a",0,0,0,0.08,0.8);
   cars.forEach(function(c){
-    if(Math.abs(c.x-camPos[0])>72)return;
+    if(Math.abs(c.x-camPos[0])>(qLevel===0?50:72))return;
     drawCarAt(c.x,c.z,c.dir,c.color,c.type,c.wheel);
   });
   [[-36,45.6],[-20,45.6],[8,45.6],[28,45.6]].forEach(function(tr,i){drawTree(tr[0],tr[1],i,t);});
@@ -6535,7 +6732,7 @@ function drawAtacadao(t){
             drawProductUnit(prod,segCx-3.35,baseY,gz+sd*0.7,sd>0?0:Math.PI,1,true,1);
             if(dist2(segCx,gz,camPos[0],camPos[2])<30)
               drawAtacSign("sign:repor",segCx,baseY+0.42,gz+sd*1.34,1.9,0.48,sd>0?0:Math.PI,false);
-          }else if(dist2(segCx,gz,camPos[0],camPos[2])<(state==="menu"?12:(qLevel===0?16:21))){
+          }else if(dist2(segCx,gz,camPos[0],camPos[2])<(state==="menu"?12:(qLevel===0?12:21))){
             for(var col=0;col<5;col++)
               drawAtacShelfSlot(prod,segCx-3.04+col*1.52,baseY,gz,sd,1.48);
             drawAtacSegLabel(prod,segCx,baseY,gz,sd);
@@ -6546,7 +6743,7 @@ function drawAtacadao(t){
             if(refill&&refill.sector===sec.id&&refill.seg===seg&&refill.side===sd&&refill.level===lv)
               box(segCx,baseY+0.3,gz+sd*1.3,7.6,0.62,0.05,"#58d68a",0,0,0,0.55,0.28+Math.sin(t*6)*0.12);
           }
-          if((camPos[2]-gz)*sd>0&&dist2(segCx,gz,camPos[0],camPos[2])<21)
+          if((camPos[2]-gz)*sd>0&&dist2(segCx,gz,camPos[0],camPos[2])<(qLevel===0?13:21))
             drawPriceTag(prod,segCx+2.7,baseY+0.13,gz+sd*1.31,sd>0?0:Math.PI,0.64);
         }
       });
@@ -6590,7 +6787,7 @@ function drawAtacadao(t){
           drawProductUnit(prod,segCx-3.35,baseY,-20.6,0,1,true,1);
           if(dist2(segCx,-20.6,camPos[0],camPos[2])<30)
             drawAtacSign("sign:repor",segCx,baseY+0.42,-20.28,1.9,0.48,0,false);
-        }else if(dist2(segCx,-21.3,camPos[0],camPos[2])<(state==="menu"?12:(qLevel===0?16:21))){
+        }else if(dist2(segCx,-21.3,camPos[0],camPos[2])<(state==="menu"?12:(qLevel===0?12:21))){
           for(var col=0;col<5;col++)
             drawAtacShelfSlot(prod,segCx-3.04+col*1.52,baseY,-21.3,1,1.48);
           drawAtacSegLabel(prod,segCx,baseY,-21.3,1);
@@ -6598,15 +6795,15 @@ function drawAtacadao(t){
           rbox(segCx,baseY+prod.sh/2,-20.6,7.7,prod.sh,0.72,prod.body,0,0,0,0,1,6);
           drawAtacSegLabel(prod,segCx,baseY,-21.3,1);
         }
-        if(dist2(segCx,-20.6,camPos[0],camPos[2])<21)
+        if(dist2(segCx,-20.6,camPos[0],camPos[2])<(qLevel===0?13:21))
           drawPriceTag(prod,segCx+2.7,baseY+0.13,-20.42,0,0.64);
       }
       /* freezer horizontal com frango/carne congelada */
       var fprod=atacProduct(seg%2?"carne":"frango");
       box(segCx,0.48,-19.25,7.4,0.96,1.35,"#eef4f7",0,0,0,0,1,6);
       box(segCx,0.72,-18.56,7.4,0.3,0.05,sec.color,0,0,0,0.25);
-      if(dist2(segCx,-19.25,camPos[0],camPos[2])<24){
-        for(var fi=0;fi<5;fi++)
+      if(dist2(segCx,-19.25,camPos[0],camPos[2])<(qLevel===0?19:24)){
+        for(var fi=0;fi<5;fi+=(qLevel===0?2:1))
           drawProductUnit(fprod,segCx-2.9+fi*1.45,0.82,-19.25,0,dist2(segCx,-19.25,camPos[0],camPos[2])<18?1:0,fi===2,1.1);
       }else rbox(segCx,0.98,-19.25,7.0,0.34,1.1,fprod.body,0,0,0,0,1,6);
       box(segCx,1.13,-19.25,7.3,0.05,1.3,"#bfe3f2",0,0.1,0,0.3,0.30,7); /* tampa de vidro */
@@ -6637,14 +6834,14 @@ function drawAtacadao(t){
     box(-29.3,1.98,cz+0.32,0.72,0.52,0.07,"#232a30",Math.PI/2,0,0,0,1,6);
     drawPriceTag(atacProduct(["arroz","leite","cafe"][idx]),-29.25,1.98,cz+0.32,Math.PI/2,0.62);
     /* produtos andando na esteira */
-    for(var k=0;k<(dist2(-28.6,cz,camPos[0],camPos[2])<36?3:0);k++){
+    for(var k=0;k<(dist2(-28.6,cz,camPos[0],camPos[2])<(qLevel===0?22:36)?3:0);k++){
       var ph=(t*0.13+idx*0.31+k/3)%1;
       var ix=lerp(-26.85,-29.7,ph);
       var icols=["#f4f7f9","#c0392b","#2f9e5f","#ffd54a"];
       if(k===1)cyl(ix,1.38,cz-0.4,0.2,0.42,0.2,icols[(idx+k)%4],0,0,0,0.08,1,6);
       else rbox(ix,1.34,cz-0.4,0.34,0.36,0.3,icols[(idx+k)%4],ph*0.4,0,0,0,1,6);
     }
-    if(dist2(-28.6,cz,camPos[0],camPos[2])<36){
+    if(dist2(-28.6,cz,camPos[0],camPos[2])<(qLevel===0?22:36)){
       /* operador passando as compras */
       drawPerson(-28.9,cz+0.95,Math.PI,{
         walkPhase:0,moving:false,gaitAmp:0,speed:0,bend:0.08,
@@ -6660,18 +6857,22 @@ function drawAtacadao(t){
         casual:true,cheapShadow:true,hair:q.hair,pants:q.pants,skin:q.skin,shirt:q.shirt,
         reach:Math.sin(t*0.9+idx*2.4)>0.25,look:0.1
       },t);
-      drawShoppingCart(-25.95,cz-1.6+q.off,-Math.PI/2,0,q.seed);
+      if(qLevel===0&&dist2(-25.95,cz,camPos[0],camPos[2])>15)
+        drawShoppingCartCheap(-25.95,cz-1.6+q.off,-Math.PI/2,q.seed);
+      else drawShoppingCart(-25.95,cz-1.6+q.off,-Math.PI/2,0,q.seed);
     }
     cyl(-28.6,4.4,cz,0.04,2.2,0.04,"#39424a");
     drawAtacSign("sign:caixa"+(idx+1),-28.6,3.25,cz,3.6,0.9,Math.PI/2,false);
   });
   /* segundo da fila no caixa do meio */
-  if(dist2(-23.8,0.6,camPos[0],camPos[2])<36){
+  if(dist2(-23.8,0.6,camPos[0],camPos[2])<(qLevel===0?22:36)){
     drawPerson(-23.8,0.6+Math.sin(t*0.7)*0.08,-Math.PI/2,{
       walkPhase:t*1.2,moving:false,gaitAmp:0,speed:0,bend:0.05,
       casual:true,cheapShadow:true,hair:"#6d4c2f",pants:"#2c4a73",skin:"#d99e73",shirt:"#7d3c98",push:true
     },t);
-    drawShoppingCart(-24.75,0.6+Math.sin(t*0.7)*0.08,-Math.PI/2,0,51);
+    if(qLevel===0&&dist2(-24.75,0.6,camPos[0],camPos[2])>15)
+      drawShoppingCartCheap(-24.75,0.6+Math.sin(t*0.7)*0.08,-Math.PI/2,51);
+    else drawShoppingCart(-24.75,0.6+Math.sin(t*0.7)*0.08,-Math.PI/2,0,51);
   }
 
   /* ---------- entrada de vidro e fileira de carrinhos ---------- */
@@ -7104,7 +7305,7 @@ function drawDrivingScene(t){
       if(qLevel>=1)for(var wy2=2;wy2<bh2-1;wy2+=2.4)
         box(bx3+8,wy2,-12.45,9,1.0,0.1,"#bfe3f2",0,0,0,0.4,0.85,7);
     }
-    drawTree(bx3+5.5,8.6,bi,t);
+    if(Math.abs(bx3+5.5-52)>13)drawTree(bx3+5.5,8.6,bi,t);
     drawTree(bx3-2,-8.8,bi+3,t);
   }
   for(var lx=-64;lx<=64;lx+=16){
