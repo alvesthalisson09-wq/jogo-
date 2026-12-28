@@ -683,61 +683,66 @@ gl.attachShader(prog,shader(gl.VERTEX_SHADER,
 gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,
  "precision mediump float;varying mediump vec3 vN;varying mediump vec3 vW;varying mediump vec3 vL;"+
  "uniform vec3 uColor;uniform float uEmissive;uniform float uAlpha;uniform vec3 uCam;uniform float uMode;"+
- "uniform float uTime;uniform vec3 uFog;"+
+ "uniform float uTime;uniform vec3 uFog;uniform float uSkyF;uniform vec3 uLight;"+
  "float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}"+
- "void main(){vec3 N=normalize(vN);vec3 base=uColor;float specK=0.13;float specP=18.0;"+
+ "void main(){vec3 N=normalize(vN);vec3 base=uColor;float specK=0.13;float specP=18.0;float camDist=length(uCam-vW);float detail=clamp(20.0/max(camDist,1.0),0.2,1.0);"+
  "if(uMode>7.5&&uMode<8.5){"+ /* céu: gradiente + sol + brilho no horizonte */
    "vec3 dir=normalize(vW-uCam);float h=clamp(dir.y,-0.12,1.0);"+
    "vec3 sky=mix(vec3(0.98,0.88,0.72),vec3(0.45,0.68,0.92),smoothstep(-0.02,0.28,h));"+
    "sky=mix(sky,vec3(0.16,0.38,0.78),smoothstep(0.25,0.85,h));"+
    "float sunD=max(dot(dir,normalize(vec3(-0.45,0.62,0.35))),0.0);"+
    "sky+=vec3(1.0,0.85,0.55)*(pow(sunD,420.0)*1.6+pow(sunD,24.0)*0.28+pow(sunD,4.0)*0.10);"+
+   "vec3 indoor=mix(vec3(0.13,0.16,0.19),vec3(0.07,0.09,0.11),smoothstep(-0.05,0.6,h));"+
+   "sky=mix(indoor,sky,uSkyF);"+
    "gl_FragColor=vec4(sky,uAlpha);return;}"+
  "if(uMode>8.5&&uMode<9.5){"+ /* água viva do porto */
    "float w1=sin(vW.x*0.55+uTime*1.3+sin(vW.z*0.8+uTime*0.7)*1.6);"+
    "float w2=sin(vW.z*1.15-uTime*0.9+vW.x*0.22);"+
    "base*=0.92+w1*0.05+w2*0.04;"+
-   "float spark=step(0.965,hash(floor(vW.xz*2.6)+floor(uTime*2.0)));"+
-   "base+=vec3(0.55,0.65,0.7)*spark*0.5;specK=0.85;specP=60.0;}"+
+   "float spark=pow(0.5+0.5*sin(vW.x*2.3+uTime*1.7+sin(vW.z*3.1-uTime*1.1)*2.2),14.0);"+
+   "base+=vec3(0.55,0.65,0.7)*spark*0.30*detail;specK=0.85;specP=60.0;}"+
  "else if(uMode>9.5){"+ /* contêiner corrugado */
    "if(abs(vL.x)>0.47){float rib=sin(vL.z*44.0);base*=0.90+rib*0.075;}"+
    "if(vL.y>0.47){float rib2=sin(vL.z*44.0);base*=0.96+rib2*0.03;}"+
-   "base*=0.97+hash(floor(vW.xz*13.0)+floor(vW.yy*13.0))*0.05;specK=0.38;specP=30.0;}"+
+   "base*=1.0+(hash(floor(vW.xz*13.0)+floor(vW.yy*13.0))-0.5)*0.09*detail;specK=0.38;specP=30.0;}"+
  "if(uMode>0.5&&uMode<1.5){"+ /* concreto gasto */
-   "float sp=hash(floor(vW.xz*17.0));base*=0.955+sp*0.075;"+
+   "float sp=hash(floor(vW.xz*17.0));base*=1.0+(sp-0.5)*0.13*detail;"+
    "float stain=sin(vW.x*0.33+sin(vW.z*0.41)*2.0)*sin(vW.z*0.27+1.7);base*=1.0-stain*0.055;"+
    "vec2 g=abs(fract(vW.xz/vec2(7.0,6.0))-0.5);float joint=smoothstep(0.455,0.5,max(g.x,g.y));base*=1.0-joint*0.19;"+
-   "specK=0.34;specP=44.0;}"+
+   "specK=0.20;specP=40.0;}"+
  "else if(uMode>1.5&&uMode<2.5){"+ /* papelão */
    "float edge=max(max(abs(vL.x),abs(vL.y)),abs(vL.z));base*=1.0-smoothstep(0.34,0.5,edge)*0.13;"+
    "if(N.y>0.7&&abs(vL.z)<0.085)base=mix(base,vec3(0.86,0.78,0.62),0.55);"+
-   "base*=0.97+hash(floor(vW.xz*14.0)+floor(vW.yy*14.0))*0.06;specK=0.05;}"+
+   "base*=1.0+(hash(floor(vW.xz*14.0)+floor(vW.yy*14.0))-0.5)*0.10*detail;specK=0.05;}"+
  "else if(uMode>2.5&&uMode<3.5){"+ /* madeira */
    "float grain=sin((vL.x*3.0+vL.z*22.0+vW.x*1.3+vW.z*1.3)*6.2831);base*=0.92+grain*0.07;"+
-   "base*=0.95+hash(floor(vW.xz*9.0))*0.09;specK=0.07;}"+
+   "base*=1.0+(hash(floor(vW.xz*9.0))-0.5)*0.15*detail;specK=0.07;}"+
  "else if(uMode>3.5&&uMode<4.5){"+ /* parede de painéis */
    "float u=abs(N.x)>0.5?vW.z:vW.x;float seam=smoothstep(0.44,0.5,abs(fract(u/3.0)-0.5));"+
    "float seam2=smoothstep(0.43,0.5,abs(fract(vW.y/1.8)-0.5));base*=1.0-max(seam,seam2)*0.13;"+
-   "base*=0.96+hash(floor(vec2(u,vW.y)*8.0))*0.07;specK=0.10;}"+
+   "base*=1.0+(hash(floor(vec2(u,vW.y)*8.0))-0.5)*0.12*detail;specK=0.10;}"+
  "else if(uMode>4.5&&uMode<5.5){"+ /* lona */
    "float weave=sin((vW.x+vW.z)*46.0)*sin(vW.y*46.0);base*=0.96+weave*0.045;"+
    "float seam=smoothstep(0.47,0.5,abs(fract((vW.x+vW.z)/1.8)-0.5));base*=1.0-seam*0.22;specK=0.20;specP=18.0;}"+
  "else if(uMode>5.5&&uMode<6.5){"+ /* pintura / metal */
-   "base*=0.97+hash(floor(vW.xz*16.0)+floor(vW.yy*16.0))*0.05;specK=0.42;specP=34.0;}"+
+   "base*=1.0+(hash(floor(vW.xz*16.0)+floor(vW.yy*16.0))-0.5)*0.09*detail;specK=0.42;specP=34.0;}"+
  "else if(uMode>6.5&&uMode<7.5){specK=0.75;specP=46.0;}"+ /* vidro */
  "vec3 L=normalize(vec3(-0.45,0.85,0.35));vec3 L2=normalize(vec3(0.65,0.35,-0.55));"+
  "float diff=pow(dot(N,L)*0.5+0.5,1.7);float fill=pow(dot(N,L2)*0.5+0.5,2.2);"+
- "vec3 hemi=mix(vec3(0.36,0.34,0.31),vec3(0.56,0.62,0.70),N.y*0.5+0.5);"+
+ "vec3 hemi=mix(vec3(0.41,0.39,0.36),vec3(0.57,0.63,0.71),N.y*0.5+0.5);"+
  "vec3 V=normalize(uCam-vW);"+
  "float spec=pow(max(dot(reflect(-L,N),V),0.0),specP)*specK;"+
- "float fres=pow(1.0-max(dot(N,V),0.0),3.0)*((uMode>6.5&&uMode<7.5)?0.55:0.11);"+
- "vec3 col=base*(hemi+diff*vec3(0.66,0.58,0.44)+fill*vec3(0.15,0.19,0.26))+spec+fres*vec3(0.65,0.75,0.85)+base*uEmissive;"+
+ "float fres=pow(1.0-max(dot(N,V),0.0),3.0)*((uMode>6.5&&uMode<7.5)?0.5:0.05);"+
+ "vec3 col=base*(hemi+diff*vec3(0.60,0.53,0.41)+fill*vec3(0.13,0.17,0.23))+spec+fres*vec3(0.65,0.75,0.85)+base*uEmissive;"+
+ "col*=uLight;"+
  /* contato com o chão: a base dos objetos escurece e "assenta" */
- "if(abs(N.y)<0.6)col*=0.84+0.16*smoothstep(0.0,1.5,vW.y);"+
+ "if(abs(N.y)<0.6)col*=0.88+0.12*smoothstep(0.0,1.5,vW.y);"+
  /* grade de cor: um pouco mais de saturação e contraste */
- "float luma=dot(col,vec3(0.299,0.587,0.114));col=mix(vec3(luma),col,1.13);"+
+ "float luma=dot(col,vec3(0.299,0.587,0.114));col=mix(vec3(luma),col,1.10);"+
  "col=pow(max(col,0.0),vec3(0.97));"+
- "float fog=smoothstep(46.0,110.0,length(uCam-vW));"+
+ /* ombro suave: branco de freezer/prateleira não estoura nem perde detalhe */
+ "col=col/(1.0+max(col-0.78,0.0)*0.85);"+
+ "float fog=smoothstep(46.0,110.0,camDist);"+
  "col=mix(col,uFog,fog*0.55);"+
  "gl_FragColor=vec4(col,uAlpha);}"));
 gl.linkProgram(prog);
@@ -751,8 +756,10 @@ var uMVP=gl.getUniformLocation(prog,"uMVP"),uModel=gl.getUniformLocation(prog,"u
     uColor=gl.getUniformLocation(prog,"uColor"),uEmissive=gl.getUniformLocation(prog,"uEmissive"),
     uAlpha=gl.getUniformLocation(prog,"uAlpha"),uCam=gl.getUniformLocation(prog,"uCam"),
     uMode=gl.getUniformLocation(prog,"uMode"),uTime=gl.getUniformLocation(prog,"uTime"),
-    uFog=gl.getUniformLocation(prog,"uFog");
+    uFog=gl.getUniformLocation(prog,"uFog"),uSkyF=gl.getUniformLocation(prog,"uSkyF"),
+    uLight=gl.getUniformLocation(prog,"uLight");
 gl.uniform1f(uTime,0);gl.uniform3f(uFog,0.62,0.74,0.86);
+gl.uniform1f(uSkyF,0);gl.uniform3f(uLight,1,1,1);
 gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
 
 /* ---------- geometrias ---------- */
@@ -853,10 +860,18 @@ function cone(x,y,z,sx,sy,sz,color,ry,rx,rz,em,al,mode){draw(G_CONE,x,y,z,sx,sy,
 /* sombra suave em camadas (sem shadow map: leve no iPhone), deslocada
    para o lado oposto da luz principal */
 function shadow(x,z,sx,sz,ry){
-  rbox(x+0.30,0.015,z+0.20,sx*1.24,0.015,sz*1.24,"#0c0f11",ry||0,0,0,0,0.11);
-  rbox(x+0.20,0.02,z+0.13,sx*1.10,0.015,sz*1.10,"#0c0f11",ry||0,0,0,0,0.14);
-  rbox(x+0.10,0.025,z+0.07,sx,0.015,sz,"#0c0f11",ry||0,0,0,0,0.17);
+  if(qLevel===0){ /* iPhone: uma camada só, mesmo visual, menos desenho */
+    rbox(x+0.22,0.035,z-0.15,sx*1.14,0.012,sz*1.14,"#0c0f11",ry||0,0,0,0,0.30);
+    return;
+  }
+  rbox(x+0.32,0.03,z-0.22,sx*1.24,0.012,sz*1.24,"#0c0f11",ry||0,0,0,0,0.11);
+  rbox(x+0.21,0.04,z-0.14,sx*1.10,0.012,sz*1.10,"#0c0f11",ry||0,0,0,0,0.14);
+  rbox(x+0.10,0.05,z-0.07,sx,0.012,sz,"#0c0f11",ry||0,0,0,0,0.17);
 }
+/* volumes transparentes de luz (cones das luminárias, tela da cerca):
+   desenhados depois da cena, senão o objeto opaco atrás apaga o brilho */
+var deferredGlow=[];
+function deferGlow(fn){deferredGlow.push(fn);}
 
 /* ---------- mundo / layout ---------- */
 var BOUND={x:29.2,z:19.2};
@@ -955,6 +970,7 @@ var CARGOS=[
 var state="menu"; // menu | playing | paused | ended
 var player,mission,pallet,particles=[];
 var money=0,deliveries=0,collisions=0,timeLeft=600,best=0,shake=0,camMode=0,elapsed=0;
+function addMoney(n){money+=n;if(typeof saveProgress==="function")saveProgress();}
 var battery=100,missionCount=0,lastMissionType="normal",chargeToastDone=false;
 var camYawOffset=0,camHeightOffset=0,lastCamDrag=-99999,camHintTimer=0,dock=null,autoFork=null;
 var camZoom=1,camZoomTarget=1,zoomHold=0;
@@ -963,7 +979,7 @@ var TRUCK_PARK_X=21.5,TRUCK_SLOTS=[];
 (function(){[-0.68,0.68].forEach(function(lx){[-3.9,-2.1,-0.3,1.5].forEach(function(lz){
   TRUCK_SLOTS.push({lx:lx,lz:lz});});});})();
 var truck={state:"waiting",timer:2,x:-38,z:0,angle:Math.PI/2,speed:0,loaded:[],tarp:0,tarpT:0,
-  color:"#2471a3",driver:"#e8b08a",shirt:"#2c4a73",served:false,honkCd:0,wheel:0,thumbT:0,gateW:0,gateE:0};
+  color:"#2471a3",driver:"#e8b08a",shirt:"#2c4a73",served:false,honkCd:0,wheel:0,thumbT:0,gateW:0,gateE:0,sideGate:0};
 var TRUCK_COLORS=["#2471a3","#c0392b","#1e8449","#7d3c98","#d4820a","#148f77"];
 /* rua lá fora (atrás da cerca do pátio): fluxo contínuo de carros
    variados nos dois sentidos — nunca entram no pátio nem cruzam a
@@ -1123,9 +1139,9 @@ function newMission(forceType){
     var prensaT=TARGETS.filter(function(t){return t.prensa;})[0];
     if(prensaT)mission.target=prensaT;
     mission.pay=340;mission.cargo={name:"Carro abandonado",colors:["#8a4a2b","#6d777f","#5b3a26"],mul:1};
-    spawnPallet(spawn[0],spawn[1],Math.PI/2,mission.cargo);
+    spawnPallet(spawn[0],spawn[1],0,mission.cargo);
     pallet.isCar=true;pallet.carColor=pick(["#7d3c2e","#4a5d6b","#6b6b3a","#5b4a68","#71563a"]);
-    toast("🚗 Leve o carro abandonado para a prensa!",2600);
+    toast("🚗 Pegue o carro DE LADO e leve para a prensa!",2800);
     updateMissionHUD();
     return;
   }
@@ -1145,12 +1161,16 @@ function newMission(forceType){
 }
 function startShift(){
   applyLocation(selectedLocationId);
+  /* ganho ainda não depositado NÃO some ao trocar de trabalho/turno:
+     fica guardado como pendente para depositar no telefone */
+  if(typeof pendingCash==="number")
+    pendingCash+=Math.max(0,Math.round(money-depositedThisShift));
   depositedThisShift=0;shiftSeconds=0;
   money=0;deliveries=0;collisions=0;timeLeft=600;particles=[];
   battery=100;missionCount=0;lastMissionType="normal";chargeToastDone=false;
   missionsSinceTruck=0;organizeEver=false;truckEverServed=false;shelfFilled={};emptyStacksDone=0;
   truck={state:"waiting",timer:1.6,x:-38,z:0,angle:Math.PI/2,speed:0,loaded:[],tarp:0,tarpT:0,
-    color:pick(TRUCK_COLORS),driver:"#e8b08a",shirt:"#2c4a73",served:false,honkCd:0,wheel:0,thumbT:0,gateW:0,gateE:0};
+    color:pick(TRUCK_COLORS),driver:"#e8b08a",shirt:"#2c4a73",served:false,honkCd:0,wheel:0,thumbT:0,gateW:0,gateE:0,sideGate:0};
   camZoom=1;camZoomTarget=1;zoomHold=0;updateZoomLabel();
   cones.forEach(function(c){c.fallen=false;});
   clearInput();
@@ -1197,7 +1217,7 @@ function endGame(){
            "📦 Nenhuma entrega dessa vez. Tente de novo!";
   document.getElementById("endRank").textContent=rank;
   saveProgress();
-  var pend=Math.max(0,money-depositedThisShift);
+  var pend=depositable();
   document.getElementById("endBank").innerHTML="🏦 Banco: <b>"+fmtMoney(bankBalance)+"</b> · ⏱️ "+fmtHours(totalWorkSeconds)+" trabalhadas"+
     (pend>0?"<br>📱 Deposite <b>"+fmtMoney(pend)+"</b> pelo telefone para guardar no banco.":"<br>✅ Ganhos do turno já estão no banco.");
   show("hud",false);show("controls",false);show("endMenu",true);
@@ -1581,10 +1601,11 @@ document.getElementById("btnSound").addEventListener("click",function(){
   if(soundOn)initAudio();
 });
 document.addEventListener("visibilitychange",function(){
-  if(document.hidden){if(state==="playing"||state==="driving")pauseGame();}
+  if(document.hidden){if(state==="playing"||state==="driving")pauseGame();saveProgress();}
   else if(AC&&(AC.state==="suspended"||AC.state==="interrupted")){try{AC.resume();}catch(e){}}
 });
 window.addEventListener("pagehide",function(){if(state==="playing"||state==="driving")pauseGame();saveProgress();clearInput();});
+window.addEventListener("beforeunload",function(){saveProgress();});
 window.addEventListener("blur",function(){clearInput();});
 /* o áudio do iOS só destrava num gesto: o primeiro toque em qualquer
    lugar já cria/retoma o contexto, sem esperar o botão de começar */
@@ -1686,9 +1707,11 @@ function updateMissionHUD(){
   }
   if(mission.type==="prensa"||mission.type==="container"){
     el.missionTitle.textContent=mission.type==="prensa"?
-      (pallet.attached?"🚗 Carro → prensa · "+fmtMoney(mission.pay):"🚗 Pegue o carro abandonado · "+fmtMoney(mission.pay)):
+      (pallet.attached?"🚗 Carro → prensa · "+fmtMoney(mission.pay):"🚗 Pegue o carro DE LADO · "+fmtMoney(mission.pay)):
       (pallet.attached?"📦 Contêiner → navio · "+fmtMoney(mission.pay):"📦 Pegue o contêiner · "+fmtMoney(mission.pay));
-    el.missionSub.innerHTML=mission.type==="prensa"?"Entregue na <b>área da prensa</b>":"Carga pesada: <b>devagar</b> até o navio";
+    el.missionSub.innerHTML=mission.type==="prensa"?
+      (pallet.attached?"Baixe na <b>área da prensa</b>: o ímã leva o carro":"Garfos entrando pela <b>lateral</b> do carro"):
+      "Carga pesada: <b>devagar</b> até o navio";
     document.getElementById("missionIcon").style.background=mission.target.color;
     return;
   }
@@ -1770,8 +1793,14 @@ function updateHUD(dt){
   }
   /* dica contextual */
   var hint="";
-  if(mission.type==="truck"&&mission.phase==="tarp"){
-    hint="🚛 Lonando e amarrando a carga…";
+  if(mission.type==="truck"&&mission.phase==="closing"){
+    hint="🚛 Fechando as grades laterais…";
+  }else if(mission.type==="truck"&&mission.phase==="tarp"){
+    hint=truck.tarpT<1.6?"🧑‍✈️ Motorista pegando a ponta da lona…":
+      truck.tarpT<4.6?"🧑‍✈️ Estendendo a lona sobre a carga…":
+      truck.tarpT<7.6?"🪢 Amarrando as cordas nas laterais…":
+      truck.tarpT<8.6?"👀 Conferindo a amarração…":
+      "🧑‍✈️ Voltando para a cabine…";
   }else if(mission.type==="truck"&&pallet.attached){
     var tsw=truckSlotWorld(mission.count);
     var tdist=dist2(pallet.x,pallet.z,tsw.x,tsw.z);
@@ -1794,16 +1823,18 @@ function updateHUD(dt){
     hint=inTarget(pallet.x,pallet.z)&&pallet.y>=0.16?"⬇ Baixe aqui para repor a prateleira":"🛒 Leve até a prateleira vazia · "+atacSector(mission.sector).name;
   }else if(mission.type==="doca"&&pallet.attached){
     hint=inTarget(pallet.x,pallet.z)&&pallet.y>=0.16?"⬇ Baixe o palete na doca ("+mission.count+"/4)":"🚛 Leve para a "+mission.target.name+" · "+mission.count+"/4";
+  }else if(pressAnim.active){
+    hint="🧲 Ímã levando o carro para a prensa…";
   }else if(mission.type==="prensa"&&pallet.attached){
-    hint=inTarget(pallet.x,pallet.z)&&pallet.y>=0.16?"⬇ Baixe o carro na prensa":"🚗 Leve o carro até a prensa";
+    hint=inTarget(pallet.x,pallet.z)&&pallet.y>=0.16?"⬇ Baixe o carro na área da prensa":"🚗 Leve o carro até a prensa";
   }else if(mission.type==="container"&&pallet.attached){
     hint=inTarget(pallet.x,pallet.z)&&pallet.y>=0.16?"⬇ Baixe o contêiner na área do navio":"📦 Contêiner pesado: devagar até o navio";
   }else if(mission.type==="slalom"){
     hint="🚧 Passe pelo ponto aceso ("+Math.min(mission.gateIdx+1,SLALOM_GATES.length)+"/"+SLALOM_GATES.length+")";
   }else if(!pallet.attached&&dock&&dock.dist<5.5){
     if(player.fork>0.55)hint="⬇ Baixe os garfos até a abertura do palete";
-    else if(dock.ideal)hint="✅ Garfos alinhados! Avance devagar";
-    else hint="🎯 Alinhe as linhas com a abertura do palete";
+    else if(dock.ideal)hint=pallet.isCar?"✅ De lado! Avance devagar sob o carro":"✅ Garfos alinhados! Avance devagar";
+    else hint=pallet.isCar?"🚗 Chegue pela LATERAL do carro, garfos de lado":"🎯 Alinhe as linhas com a abertura do palete";
   }else if(pallet.attached&&mission.type==="shelf"&&inTarget(pallet.x,pallet.z)){
     hint=player.fork>=2.4?"⬇ Baixe devagar para pousar na prateleira":"🏗️ Levante os garfos até 2,4 m aqui";
   }else if(pallet.attached&&inTarget(pallet.x,pallet.z)&&pallet.y>=0.16){
@@ -1840,13 +1871,20 @@ function computeDock(){
   var diff=angDiff(player.angle,pallet.ry);
   var r=((diff%(Math.PI/2))+(Math.PI/2))%(Math.PI/2);
   var err=Math.min(r,Math.PI/2-r);
+  if(pallet.isCar){
+    /* carro só pega DE LADO: garfos entrando pela lateral, carro
+       atravessado sobre os garfos. err mede o desvio dessa lateral. */
+    var sideDiff=Math.abs(angDiff(player.angle,pallet.ry+Math.PI/2));
+    err=Math.min(sideDiff,Math.abs(Math.PI-sideDiff));
+  }
   var forkOk=player.fork<=0.55;
   var ready=!(pallet.reattach>0);
   return {lon:lon,lat:lat,err:err,dist:Math.hypot(dx,dz),forkOk:forkOk,
     /* tolerância alinhada com a de inserção/colisão: sem zona morta em
        que os garfos entram no palete mas não encaixam (e o palete não
        sobe). Ao encaixar, o palete se alinha aos garfos sozinho. */
-    attachable:ready&&player.fork<=0.55&&lon>0.55&&lon<=2.85&&Math.abs(lat)<=0.88,
+    attachable:ready&&player.fork<=0.55&&lon>0.55&&lon<=2.85&&Math.abs(lat)<=0.88&&
+      (!pallet.isCar||err<=0.55),
     ideal:ready&&forkOk&&player.fork<=0.30&&lon>1.2&&lon<=3.6&&Math.abs(lat)<=0.45&&err<=0.45};
 }
 
@@ -2162,6 +2200,19 @@ function updateTruck(dt){
   var gateET=(truck.state==="exiting"&&truck.x>19)?1:0;
   truck.gateW=lerp(truck.gateW,gateWT,Math.min(1,dt*1.7));
   truck.gateE=lerp(truck.gateE,gateET,Math.min(1,dt*1.7));
+  /* grades laterais da carroceria: descem/abrem para carregar e
+     sobem/fecham quando a carga termina, antes da lonagem */
+  var sideTarget=(truck.state==="parked"&&mission.phase!=="closing")?1:0;
+  if(truck.sideGate===undefined)truck.sideGate=0;
+  var sideBefore=truck.sideGate;
+  truck.sideGate=clamp(truck.sideGate+
+    clamp(sideTarget-truck.sideGate,-dt/1.7,dt/1.7),0,1);
+  if(sideBefore<1&&truck.sideGate>=1&&truck.state==="parked")
+    toast("🚛 Grades abertas: pode carregar dos dois lados!",2200);
+  if(mission.phase==="closing"&&truck.sideGate<=0.02){
+    mission.phase="tarp";truck.state="tarping";truck.tarpT=0;truck.tarp=0;
+    toast("🧑‍✈️ Grades fechadas! Motorista descendo para lonar…",2800);
+  }
   if(truck.state==="waiting"){
     truck.timer-=dt;truck.speed=0;
     if(truck.timer<=0){
@@ -2188,8 +2239,10 @@ function updateTruck(dt){
     truck.speed=0;
   }else if(truck.state==="tarping"){
     truck.speed=0;truck.tarpT+=dt;
-    truck.tarp=clamp((truck.tarpT-0.7)/3.0,0,1);
-    if(truck.tarpT>=7.2){
+    /* pega a ponta (0,8–1,6s) e estende a lona puxando (1,6–4,6s);
+       depois amarra as cordas, confere e volta para a cabine */
+    truck.tarp=clamp((truck.tarpT-1.6)/3.0,0,1);
+    if(truck.tarpT>=11.0){
       truck.state="exiting";truck.served=true;truckEverServed=true;
       honk();
       toast("🚛 Carga lonada! Saindo…",2000);
@@ -2216,12 +2269,14 @@ function update(dt){
   if(state==="driving"){updateDriving(dt);return;}
   if(state!=="paused"&&(!LOC||LOC.id==="galpao"||LOC.id==="patio"))updateCars(dt); /* rua viva */
   if(state!=="playing"){
+    if(state==="ended"&&pressAnim.active)updatePressAnim(dt);
     if(state==="menu"&&(!LOC||LOC.id==="galpao"))updateWorkers(dt);
     if(state==="menu"&&LOC&&LOC.id==="atacadao")updateAtacCustomers(dt);
     particles=particles.filter(function(p){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy-=6*dt;p.z+=p.vz*dt;return p.t<p.life&&p.y>0;});
     if(engineGain)engineGain.gain.value=0;
     return;
   }
+  if(LOC&&LOC.id==="patio")updatePressAnim(dt);
   if(!LOC||LOC.id==="galpao"){updateTruck(dt);updateWorkers(dt);}
   if(LOC&&LOC.id==="atacadao")updateAtacCustomers(dt);
   totalWorkSeconds+=dt;shiftSeconds+=dt;
@@ -2252,7 +2307,7 @@ function update(dt){
       tone(740,0.12,"triangle",0.16);tone(990,0.14,"triangle",0.16,0.09);
       spawnParticles(gate[0],1.2,gate[1],"#ffd54a",16,3,2.6);
       if(mission.gateIdx>=SLALOM_GATES.length){
-        money+=mission.pay;deliveries++;
+        addMoney(mission.pay);deliveries++;
         timeLeft=Math.min(720,timeLeft+15);
         rewardPop("+"+fmtMoney(mission.pay));
         toast("🚧 Percurso completo! +15s de turno",2600);
@@ -2350,14 +2405,20 @@ function update(dt){
   dock=computeDock();
   if(!pallet.attached){
     var liftGrab=input.forkUp&&dock&&player.fork<=0.75&&
-      dock.lon>0.6&&dock.lon<=3.0&&Math.abs(dock.lat)<=1.0;
+      dock.lon>0.6&&dock.lon<=3.0&&Math.abs(dock.lat)<=1.0&&(!pallet.isCar||dock.err<=0.55);
     if(mission.type!=="slalom"&&dock&&(dock.attachable||liftGrab)){
       pallet.attached=true;pallet.raised=pallet.y>0.16;
       pallet.attachAge=0;pallet.wasHigh=false;pallet.reattach=0;pallet.placeReady=false;
       pallet.locked=false; /* encaixa nos garfos e depois fica FIRME */
+      /* carro atravessado: comprimento perpendicular à empilhadeira,
+         pelo lado mais próximo (sem girar o carro à toa) */
+      pallet.carryOffset=pallet.isCar?
+        (Math.abs(angDiff(player.angle+Math.PI/2,pallet.ry))<
+         Math.abs(angDiff(player.angle-Math.PI/2,pallet.ry))?Math.PI/2:-Math.PI/2):0;
       if(player.speed>1.6)player.speed=1.6;
       tone(420,0.1,"square",0.12);tone(640,0.12,"square",0.1,0.09);
-      toast("✅ Garfos no palete! Levante com Garfo ▲",2400);
+      toast(pallet.isCar?"✅ Carro de lado nos garfos! Levante com Garfo ▲":
+        "✅ Garfos no palete! Levante com Garfo ▲",2400);
       spawnParticles(pallet.x,0.35,pallet.z,"#7be495",14,2.2,1.8);
       updateMissionHUD();
     }
@@ -2368,15 +2429,16 @@ function update(dt){
        empilhadeira de forma rígida — sem deslizar para os lados,
        frente ou trás ao acelerar, frear ou virar. Antes ele era
        puxado com atraso (lerp) e "nadava" em cima da lança. */
+    var carryRy=player.angle+(pallet.carryOffset||0);
     if(!pallet.locked){
       var lk=Math.min(1,dt*14);
       pallet.x=lerp(pallet.x,tipX,lk);
       pallet.z=lerp(pallet.z,tipZ,lk);
-      pallet.ry+=angDiff(player.angle,pallet.ry)*lk;
+      pallet.ry+=angDiff(carryRy,pallet.ry)*lk;
       if(dist2(pallet.x,pallet.z,tipX,tipZ)<0.02&&
-         Math.abs(angDiff(player.angle,pallet.ry))<0.02)pallet.locked=true;
+         Math.abs(angDiff(carryRy,pallet.ry))<0.02)pallet.locked=true;
     }else{
-      pallet.x=tipX;pallet.z=tipZ;pallet.ry=player.angle;
+      pallet.x=tipX;pallet.z=tipZ;pallet.ry=carryRy;
     }
     /* altura assentada nos garfos: a tábua de cima do palete apoia
        exatamente sobre a lança, subindo e descendo junto, sem
@@ -2413,7 +2475,7 @@ function update(dt){
       pallet.attached=false;pallet.placeReady=false;
       var gainP=Math.round((mission.type==="truck"?55:45+mission.slot.level*30)*
         (0.45+0.55*pallet.integrity/100));
-      money+=gainP;deliveries++;
+      addMoney(gainP);deliveries++;
       spawnParticles(placeTarget.x,1.6,placeTarget.z,"#7be495",22,3.6,3);
       if(mission.type==="truck"){
         truck.loaded.push({cargo:pallet.cargo});
@@ -2422,10 +2484,10 @@ function update(dt){
         rewardPop("+"+fmtMoney(gainP));
         tone(660,0.13,"triangle",0.18);tone(990,0.16,"triangle",0.18,0.1);
         if(mission.count>=8){
-          money+=280;deliveries++;
-          mission.phase="tarp";truck.state="tarping";truck.tarpT=0;truck.tarp=0;
+          addMoney(280);deliveries++;
+          mission.phase="closing"; /* grades fecham, aí o motorista lona */
           pallet.hidden=true;pallet.y=0;
-          toast("🚛 8/8 paletes! Bônus de "+fmtMoney(280)+" — lonando a carga…",3400);
+          toast("🚛 8/8 paletes! Bônus de "+fmtMoney(280)+" — fechando as grades…",3400);
           playJingle(true);
           spawnParticles(truck.x,2.6,0,"#ffd54a",34,5,3.6);
           updateMissionHUD();
@@ -2442,7 +2504,7 @@ function update(dt){
         rewardPop("+"+fmtMoney(gainP));
         tone(660,0.13,"triangle",0.18);tone(990,0.16,"triangle",0.18,0.1);
         if(mission.count>=4){
-          money+=120;
+          addMoney(120);
           toast("🗄️ Prateleiras organizadas! Bônus de "+fmtMoney(120),3000);
           playJingle(true);
           newMission();
@@ -2461,13 +2523,13 @@ function update(dt){
         if(!shelfDone)pallet.y=0;
         if(mission.type==="descarregar"&&inTarget(pallet.x,pallet.z)){
           var gainX=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100));
-          money+=gainX;deliveries++;mission.count++;
+          addMoney(gainX);deliveries++;mission.count++;
           timeLeft=Math.min(720,timeLeft+10);
           rewardPop("+"+fmtMoney(gainX));
           playJingle(true);
           spawnParticles(pallet.x,1.4,pallet.z,"#7be495",24,4,3.2);
           if(mission.count>=4){
-            money+=150;
+            addMoney(150);
             toast("🚛 Caminhão descarregado! Bônus de "+fmtMoney(150),3000);
             newMission();
           }else{
@@ -2477,7 +2539,7 @@ function update(dt){
         }else if(LOC&&LOC.id==="atacadao"&&inTarget(pallet.x,pallet.z)&&
                  (mission.type==="repor"||mission.type==="normal"||mission.type==="fragile"||mission.type==="urgent")){
           var gainA=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100))+(mission.urgent>0?80:0);
-          money+=gainA;deliveries++;
+          addMoney(gainA);deliveries++;
           timeLeft=Math.min(720,timeLeft+18+(mission.urgent>0?10:0));
           rewardPop("+"+fmtMoney(gainA));
           if(mission.type==="repor"&&mission.empty){
@@ -2491,24 +2553,29 @@ function update(dt){
           newMission();
         }else if(mission.type==="doca"&&inTarget(pallet.x,pallet.z)){
           var gainD=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100));
-          money+=gainD;deliveries++;mission.count++;
+          addMoney(gainD);deliveries++;mission.count++;
           timeLeft=Math.min(720,timeLeft+10);
           rewardPop("+"+fmtMoney(gainD));
           playJingle(true);
           spawnParticles(pallet.x,1.4,pallet.z,"#7be495",24,4,3.2);
           if(mission.count>=4){
-            money+=150;
+            addMoney(150);
             toast("🚛 Doca carregada! Bônus de "+fmtMoney(150),3000);
             newMission();
           }else{
             toast("🚛 Palete na doca! "+mission.count+"/4",2000);
             nextDocaPallet();
           }
+        }else if(mission.type==="prensa"&&inTarget(pallet.x,pallet.z)){
+          /* o ímã pega, leva à prensa, amassa e só então paga */
+          pallet.hidden=true;
+          startPressAnim(Math.round(mission.pay*(0.45+0.55*pallet.integrity/100)));
+          updateMissionHUD();
         }else if(shelfDone||(inTarget(pallet.x,pallet.z)&&mission.type!=="shelf"&&mission.type!=="truck"&&mission.type!=="organize")){
           var gain=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100));
           var urgentBonus=mission.urgent>0?80:0;
           gain+=urgentBonus;
-          money+=gain;deliveries++;
+          addMoney(gain);deliveries++;
           timeLeft=Math.min(720,timeLeft+18+(urgentBonus?10:0));
           rewardPop("+"+fmtMoney(gain));
           if(mission.type==="empties")emptyStacksDone++;
@@ -2724,7 +2791,7 @@ function drawWarehouse(t){
       cyl(bx,6.8,lz,0.06,0.45,0.06,"#39424a");
       cone(bx,6.52,lz,0.85,0.42,0.85,"#39424a",0,Math.PI,0,0,1,6);
       cyl(bx,6.34,lz,0.42,0.1,0.42,"#fff6d8",0,0,0,1.1);
-      if(qLevel>=1&&Math.abs(lz)<10)cone(bx,3.55,lz,5.6,5.5,5.6,"#fff2c8",0,0,0,0.35,0.045);
+      if(qLevel>=1&&Math.abs(lz)<10)(function(cx2,cz2){deferGlow(function(){cone(cx2,3.55,cz2,5.6,5.5,5.6,"#fff2c8",0,0,0,0.35,0.045);});})(bx,lz);
     }
   }
   [-18,-6,6,18].forEach(function(sx2){
@@ -2997,7 +3064,7 @@ function drawYard(t){
     var mx=(x1+x2)/2,mz=(z1+z2)/2,ry=Math.atan2(x2-x1,z2-z1);
     box(mx,1.62,mz,0.06,0.08,len,"#8d9aa5",ry);
     box(mx,0.55,mz,0.06,0.08,len,"#8d9aa5",ry);
-    box(mx,1.05,mz,0.03,1.15,len,"#b9c4cb",ry,0,0,0.1,0.14);
+    (function(fx2,fz2,fl2,fr2){deferGlow(function(){box(fx2,1.05,fz2,0.03,1.15,fl2,"#b9c4cb",fr2,0,0,0.1,0.14);});})(mx,mz,len,ry);
   }
   fence(-30.5,34.5,30.5,34.5);
   fence(-30.5,21.6,-30.5,34.5);
@@ -3017,6 +3084,7 @@ function drawYard(t){
   /* árvores da calçada e do pátio */
   [[-34,45.6],[-20,45.6],[-6,45.6],[8,45.6],[24,45.6],[38,45.6],[-28.5,32.5],[29,32.8]].forEach(function(tr,i){
     if(Math.abs(tr[0]-camPos[0])>62)return;
+    shadow(tr[0],tr[1],2.6,2.6);
     cyl(tr[0],1.1,tr[1],0.32,2.2,0.32,"#6d4c2f",0,0,0,0,1,3);
     var sway=Math.sin(t*1.3+i*2.1)*0.05;
     rbox(tr[0]+sway,3.1,tr[1],2.3,1.9,2.3,i%2?"#3e7d3a":"#4c8a42",i*0.7);
@@ -3093,7 +3161,10 @@ function drawCargoPallet(p,t){
     });
   }
   if(p.emptyStack){drawEmptyStackAt(p.x,p.z,y,p.ry);return;}
-  if(p.isCar){drawWreckCar(p.x,y+0.30,p.z,p.ry,p.carColor||"#7d3c2e",1);return;}
+  if(p.isCar){
+    if(y>0.3)shadow(p.x,p.z,2.2,4.4,p.ry);
+    drawWreckCar(p.x,y+0.30,p.z,p.ry,p.carColor||"#7d3c2e",1);return;
+  }
   if(p.isContainer){drawContainerAt(p.x,y+0.36,p.z,p.ry,p.cargo.colors[0],1.35);return;}
   if(p.cargo&&p.cargo.product){drawAtacPallet(p,t);return;}
   drawPalletBase(p.x,p.z,y,p.ry,p.cheap);
@@ -3355,7 +3426,26 @@ function drawTruck(t){
     bx(-1.42,1.62,pz,0.09,1.05,0.09,GY,0,0,0,0,1,6);
     bx(1.42,1.62,pz,0.09,1.05,0.09,GY,0,0,0,0,1,6);
   });
-  bx(-1.42,2.12,-1.0,0.07,0.09,7.9,GY);bx(1.42,2.12,-1.0,0.07,0.09,7.9,GY);
+  /* grades laterais articuladas: fechadas na rua, descem abertas
+     durante o carregamento e fecham antes da lonagem */
+  (function(){
+    var open=truck.sideGate||0,ang=open*1.92; /* ~110°: desce p/ fora */
+    [-1,1].forEach(function(sd){
+      var dirX=sd*Math.sin(ang),dirY=Math.cos(ang);
+      [-2.98,0.98].forEach(function(segZ){
+        [0.10,0.55,0.98].forEach(function(h){
+          bx(sd*1.42+dirX*h,1.13+dirY*h,segZ,0.07,0.1,3.86,C,0,0,-sd*ang,0,1,6);
+        });
+        var vStep=qLevel===0?1.28:0.64;
+        for(var vz=-1.92;vz<=1.93;vz+=vStep)
+          bx(sd*1.42+dirX*0.54,1.13+dirY*0.54,segZ+vz,0.06,1.02,0.07,GY,0,0,-sd*ang,0,1,6);
+      });
+      /* dobradiças */
+      [-4.6,-1.0,2.6].forEach(function(hz){
+        cy(sd*1.42,1.13,hz,0.13,0.34,0.13,DK,0,Math.PI/2,0);
+      });
+    });
+  })();
   bx(0,2.15,2.92,2.85,2.15,0.12,C,0,0,0,0,1,6);
   for(var gb=-3;gb<=3;gb++)bx(gb*0.4,2.2,2.84,0.08,1.9,0.06,DK);
   bx(0,3.28,2.92,2.9,0.16,0.16,GY);
@@ -3382,10 +3472,7 @@ function drawTruck(t){
   for(var gr=-3;gr<=3;gr++)bx(gr*0.3,1.62,5.51,0.13,0.42,0.04,DK);
   bx(0,0.62,5.55,2.6,0.34,0.22,"#59636b",0,0,0,0,1,6);
   bx(0,0.62,5.68,0.72,0.3,0.04,"#f4f7f9",0,0,0,0.2);
-  /* para-brisa e janelas (vidro translúcido: motorista visível) */
-  bx(0,2.34,5.18,2.24,0.92,0.08,"#9fd3e8",0,-0.16,0,0.25,0.55,7);
-  bx(-1.27,2.34,4.35,0.06,0.82,1.55,"#9fd3e8",0,0,0,0.25,0.5,7);
-  bx(1.27,2.34,4.35,0.06,0.82,1.55,"#9fd3e8",0,0,0,0.25,0.5,7);
+  /* para-brisa e janelas são desenhados no fim, depois do motorista */
   bx(-1.29,1.55,4.35,0.05,0.62,1.7,"#ffffff",0,0,0,0.18,0.85);
   bx(1.29,1.55,4.35,0.05,0.62,1.7,"#ffffff",0,0,0,0.18,0.85);
   bx(-1.3,1.98,3.72,0.06,0.09,0.34,DK);bx(1.3,1.98,3.72,0.06,0.09,0.34,DK);
@@ -3434,9 +3521,12 @@ function drawTruck(t){
     bx(-1.48,2.36,cz,0.09,1.6,len,tarpCol,0,0,0,0,1,5);
     bx(1.48,2.36,cz,0.09,1.6,len,tarpCol,0,0,0,0,1,5);
     bx(0,2.36,2.88-len,2.92,1.6,0.09,tarpCol,0,0,0,0,1,5);
-    /* cordas de amarração sobre a parte já lonada */
+    /* cordas de amarração: o motorista amarra uma a uma (4,6–7,6s) */
+    var ropesTied=truck.state==="tarping"?
+      clamp(Math.floor((truck.tarpT-4.6)/0.6),0,5):5;
     for(var rp=0;rp<5;rp++){
       var rz2=2.35-rp*1.8;
+      if(rp>=ropesTied)continue;
       if(rz2<2.88-len+0.2)continue;
       bx(0,3.23,rz2,3.0,0.055,0.08,"#d9c27a");
       bx(-1.54,2.36,rz2,0.055,1.62,0.08,"#d9c27a");
@@ -3447,28 +3537,49 @@ function drawTruck(t){
   }
   /* motorista: dirigindo, observando o carregamento ou lonando */
   if(truck.state==="tarping"){
-    var tt=truck.tarpT,dx2,dz2,dy=0,dAng=Math.PI,pull=false,walk=false,walkDist=0,walkSpeed=0;
-    if(tt<0.7){ /* desce da cabine */
-      var f1=tt/0.7;
+    /* processo completo: desce, pega a ponta da lona, estende
+       puxando até trás, amarra as cordas voltando, confere a
+       ponta traseira, volta e sobe na cabine — só então sai */
+    var tt=truck.tarpT,dx2,dz2,dy=0,dAng=Math.PI,pull=false,walk=false,
+      walkDist=0,walkSpeed=0,bendD=0,reachD=false;
+    if(tt<0.8){ /* desce da cabine */
+      var f1=tt/0.8;
       dx2=lerp(0.55,-1.95,f1);dz2=4.2;dy=lerp(1.05,0,f1*f1);
       dAng=lerp(ry,Math.PI,f1);
-    }else if(tt<3.7){ /* caminha ao lado puxando a lona/cordas */
-      var f2=(tt-0.7)/3.0;
-      dx2=-1.95;dz2=lerp(3.4,-4.1,f2);pull=true;walk=true;
-      walkDist=f2*7.5;walkSpeed=2.5;
-      dAng=-Math.PI/2; /* anda para a traseira puxando a corda, pernas no sentido do passo */
-    }else if(tt<6.5){ /* volta andando pelo lado do baú */
-      var f3=(tt-3.7)/2.8;
-      dx2=-1.95;dz2=lerp(-4.1,4.2,f3);dAng=ry;walk=true;
-      walkDist=7.5+f3*8.3;walkSpeed=2.96;
-    }else{ /* sobe na cabine */
-      var f4=(tt-6.5)/0.7;
-      dx2=lerp(-1.95,0.55,f4);dz2=4.2;dy=lerp(0,1.05,f4);
-      dAng=lerp(Math.PI,ry,f4);walk=false;walkDist=15.8;
+    }else if(tt<1.6){ /* vai à frente da carroceria e pega a ponta da lona */
+      var f1b=pressEase((tt-0.8)/0.8);
+      dx2=-1.95;dz2=lerp(4.2,2.9,f1b);dAng=-Math.PI/2;
+      walk=true;walkDist=f1b*1.3;walkSpeed=1.6;reachD=tt>1.25;pull=tt>1.4;
+    }else if(tt<4.6){ /* caminha puxando e estendendo a lona */
+      var f2=(tt-1.6)/3.0;
+      dx2=-1.95;dz2=lerp(2.9,-4.3,f2);pull=true;walk=true;
+      walkDist=1.3+f2*7.2;walkSpeed=2.4;bendD=0.1;
+      dAng=-Math.PI/2;
+    }else if(tt<7.6){ /* volta amarrando as cordas, parando em cada uma */
+      var f3=(tt-4.6)/3.0;
+      dx2=-1.95;dz2=lerp(-4.3,2.6,f3);dAng=ry;walk=true;
+      walkDist=8.5+f3*6.9;walkSpeed=2.3;
+      var tiePhase=(tt-4.6)%0.6;
+      bendD=tiePhase<0.34?0.55:0.08; /* abaixa p/ amarrar, levanta e anda */
+      pull=tiePhase<0.34;
+      if(bendD>0.3){walk=false;walkSpeed=0;}
+    }else if(tt<8.6){ /* confere: volta à traseira e puxa a ponta */
+      var f4=pressEase((tt-7.6)/1.0);
+      dx2=-1.95;dz2=lerp(2.6,-4.5,f4);dAng=-Math.PI/2;
+      walk=tt<8.25;walkDist=15.4+f4*7.1;walkSpeed=walk?3.4:0;
+      bendD=tt>=8.25?0.4:0.05;pull=tt>=8.25;
+    }else if(tt<10.2){ /* volta para a cabine */
+      var f5=(tt-8.6)/1.6;
+      dx2=-1.95;dz2=lerp(-4.5,4.2,f5);dAng=ry;walk=true;
+      walkDist=22.5+f5*8.7;walkSpeed=3.2;
+    }else{ /* sobe na cabine e fecha a porta */
+      var f6=(tt-10.2)/0.8;
+      dx2=lerp(-1.95,0.55,f6);dz2=4.2;dy=lerp(0,1.05,f6);
+      dAng=lerp(Math.PI,ry,f6);walk=false;walkDist=31.2;
     }
     var dp=W(dx2,0,dz2);
     drawPerson(dp[0],dp[2],dAng,{walkPhase:walkDist*GAIT_RAD_PER_M,moving:walk,
-      gaitAmp:walk?1:0,speed:walkSpeed,bend:pull?0.12:0,
+      gaitAmp:walk?1:0,speed:walkSpeed,bend:bendD,reach:reachD,
       carry:false,skin:truck.driver,shirt:truck.shirt,vest:"#ff8c1a",
       helmet:"#2b7fd4",pull:pull,yOff:dy},t);
   }else{
@@ -3502,14 +3613,18 @@ function drawTruck(t){
     }
     bx(0.38,1.45,4.35,0.18,0.16,0.6,"#2c3540");bx(0.72,1.45,4.35,0.18,0.16,0.6,"#2c3540");
   }
+  /* vidro por último: motorista visível através dele, com o tom do vidro */
+  bx(0,2.34,5.18,2.24,0.92,0.08,"#9fd3e8",0,-0.16,0,0.25,0.42,7);
+  bx(-1.27,2.34,4.35,0.06,0.82,1.55,"#9fd3e8",0,0,0,0.25,0.38,7);
+  bx(1.27,2.34,4.35,0.06,0.82,1.55,"#9fd3e8",0,0,0,0.25,0.38,7);
 }
 function drawForklift(t){
   var p=player,ry=p.angle;
   var fx=Math.sin(ry),fz=Math.cos(ry),rx=Math.cos(ry),rz=-Math.sin(ry);
   function W(lx,ly,lz){return [p.x+lx*rx+lz*fx, ly, p.z+lx*rz+lz*fz];}
-  function part(geom,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al){
+  function part(geom,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){
     var w=W(lx,ly,lz);
-    draw(geom,w[0],w[1],w[2],sx,sy,sz,ry+(ery||0),erx||0,erz||0,color,em,al);
+    draw(geom,w[0],w[1],w[2],sx,sy,sz,ry+(ery||0),erx||0,erz||0,color,em,al,mode);
   }
   function bx(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){var mx=Math.max(sx,sy,sz),mn=Math.min(sx,sy,sz);part(mx>mn*6?G_BOX:G_RBOX,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
   function cy(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){part(G_CYL,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
@@ -3553,12 +3668,7 @@ function drawForklift(t){
   bx(0,2.42,-0.24,1.24,0.09,1.62,DK);
   for(var i=-2;i<=2;i++)bx(i*0.26,2.47,-0.24,0.09,0.05,1.5,GY);
   bx(0,2.2,-0.97,1.15,0.08,0.07,DK);
-  if(FM.cab){ /* cabine fechada dos modelos melhores */
-    bx(0,1.95,0.42,1.08,1.0,0.06,"#9fd3e8",0,0,0,0.25,0.42,7);
-    bx(-0.56,1.95,-0.24,0.05,1.0,1.3,"#9fd3e8",0,0,0,0.2,0.38,7);
-    bx(0.56,1.95,-0.24,0.05,1.0,1.3,"#9fd3e8",0,0,0,0.2,0.38,7);
-    bx(0,1.95,-0.93,1.08,1.0,0.06,"#9fd3e8",0,0,0,0.2,0.38,7);
-  }
+  /* vidros da cabine fechada são desenhados no fim, depois do operador */
   if(FM.spoiler){ /* aerofólio e faixas esportivas */
     bx(0,1.78,-1.28,1.15,0.09,0.34,DK);
     bx(-0.42,1.58,-1.24,0.1,0.34,0.1,DK);bx(0.42,1.58,-1.24,0.1,0.34,0.1,DK);
@@ -3630,8 +3740,8 @@ function drawForklift(t){
   bx(-0.42,2.5,0.9,0.2,0.2,0.12,DK);bx(0.42,2.5,0.9,0.2,0.2,0.12,DK);
   bx(-0.42,2.5,0.97,0.15,0.15,0.04,"#fff3b0",0,0,0,1.0);
   bx(0.42,2.5,0.97,0.15,0.15,0.04,"#fff3b0",0,0,0,1.0);
-  var hl=W(0,0,4.6);
-  cyl(hl[0],0.035,hl[2],2.4,0.02,3.4,"#fff3b0",ry,0,0,0.3,0.05);
+  var hl=W(0,0,4.05);
+  cyl(hl[0],0.045,hl[2],2.4,0.02,3.6,"#fff3b0",ry,0,0,0.3,0.09);
   /* carro dos garfos (sobe e desce) */
   var fy=p.fork;
   bx(0,fy+0.62,1.1,1.02,0.14,0.09,"#59636b");
@@ -3644,6 +3754,12 @@ function drawForklift(t){
     bx(off,fy+0.045,1.72,0.15,0.07,1.25,forkCol,0,0,0,forkEm);  /* garfo horizontal */
     bx(off,fy+0.035,2.38,0.15,0.045,0.14,forkCol,0,0,0,forkEm); /* ponta */
   });
+  if(FM.cab){ /* cabine fechada: vidro por cima do operador, sem apagá-lo */
+    bx(0,1.95,0.42,1.08,1.0,0.06,"#9fd3e8",0,0,0,0.25,0.34,7);
+    bx(-0.56,1.95,-0.24,0.05,1.0,1.3,"#9fd3e8",0,0,0,0.2,0.30,7);
+    bx(0.56,1.95,-0.24,0.05,1.0,1.3,"#9fd3e8",0,0,0,0.2,0.30,7);
+    bx(0,1.95,-0.93,1.08,1.0,0.06,"#9fd3e8",0,0,0,0.2,0.30,7);
+  }
 }
 
 /* ---------- câmera e render ---------- */
@@ -3808,7 +3924,7 @@ function frameInner(ts){
   var aspect=canvas.width/canvas.height;
   var fov=(aspect<1?1.25:1.05);
   if(camMode===2&&state!=="menu")fov=clamp(fov*camZoom,0.42,1.35); /* zoom do operador */
-  VP=matMul(matId(),matPersp(fov,aspect,0.1,190),matLook(camPos,lookSmooth,[0,1,0]));
+  VP=matMul(matId(),matPersp(fov,aspect,0.28,180),matLook(camPos,lookSmooth,[0,1,0]));
   /* céu clareia ao sair para o pátio */
   var skyF=(state==="driving"||state==="home")?1:(!LOC||LOC.id==="galpao"?clamp((player.z-16)/9,0,1):(LOC.outdoor?1:0));
   gl.clearColor(lerp(0.13,0.55,skyF),lerp(0.16,0.76,skyF),lerp(0.19,0.90,skyF),1);
@@ -3816,6 +3932,12 @@ function frameInner(ts){
   gl.uniform3f(uCam,camPos[0],camPos[1],camPos[2]);
   gl.uniform1f(uTime,t);
   gl.uniform3f(uFog,lerp(0.16,0.68,skyF),lerp(0.19,0.79,skyF),lerp(0.22,0.90,skyF));
+  gl.uniform1f(uSkyF,skyF);
+  /* cada local tem sua luz: galpão quente, distribuidora fria,
+     atacadão fluorescente claro, rua/pátio/porto/obra sol neutro */
+  var inTint=(LOC&&LOC.id==="atacadao")?[1.07,1.08,1.09]:
+    (LOC&&LOC.id==="distribuidora")?[0.99,1.03,1.07]:[1.06,1.0,0.91];
+  gl.uniform3f(uLight,lerp(inTint[0],1.03,skyF),lerp(inTint[1],1.02,skyF),lerp(inTint[2],0.99,skyF));
   /* céu com gradiente e sol (caixa gigante ao redor da câmera,
      sem escrever profundidade: o cenário desenha por cima) */
   box(camPos[0],camPos[1],camPos[2],200,200,200,"#87b5e0",0,0,0,0,0.99,8);
@@ -3861,6 +3983,8 @@ function frameInner(ts){
     else if(pallet.attached)drawBeacon(mission.target.x,mission.target.z,mission.target.color,t);
     else if(!pallet.hidden)drawBeacon(pallet.x,pallet.z,"#ffd54a",t);
   }
+  for(var dgi=0;dgi<deferredGlow.length;dgi++)deferredGlow[dgi]();
+  deferredGlow.length=0;
   particles.forEach(function(p){
     var s=p.size*(1-p.t/p.life*0.5);
     box(p.x,p.y,p.z,s,s,s,p.color,p.t*4,p.t*3,0,0.3,0.9);
@@ -3876,7 +4000,10 @@ function frameInner(ts){
    aparelho (localStorage), como o jogador pediu.
    ============================================================ */
 var SAVE_KEY="imperioEmpilhadeira.save.v1";
+var SAVE_BACKUP_KEY="imperioEmpilhadeira.save.backup";
 var bankBalance=0,totalWorkSeconds=0,shiftSeconds=0,depositedThisShift=0;
+var pendingCash=0; /* ganho conquistado ainda não depositado (também salvo) */
+var saveLoaded=false; /* só salva depois de carregar: nunca zera o saldo salvo */
 var upgrades={battery:0,speed:0,forks:0,model:0,car:0,home:0};
 var STOCKS=[
   {id:"distribui",icon:"🏬",name:"Distribui+",sub:"grande distribuidora",price:42,open:42,vol:0.011,hist:[]},
@@ -3888,22 +4015,89 @@ var STOCKS=[
 var portfolio={}; /* id -> {qty,avg} */
 var bolsaNews="📰 Mercado aberto. Preços mudam com o tempo — pode subir ou cair!";
 var marketTimer=0,newsTimer=38,dividendTimer=110;
-function saveProgress(){
+function saveData(){
+  return {v:2,savedAt:Date.now(),
+    bank:Math.max(0,Math.round(bankBalance)),
+    pending:Math.max(0,Math.round(pendingCash+
+      Math.max(0,money-depositedThisShift))),
+    hours:Math.max(0,Math.round(totalWorkSeconds)),
+    best:Math.max(0,Math.round(best||0)),
+    upgrades:upgrades,portfolio:portfolio,
+    prices:STOCKS.map(function(st){return Math.round(st.price*100)/100;}),
+    opens:STOCKS.map(function(st){return Math.round(st.open*100)/100;})};
+}
+function parseSave(raw){
+  if(!raw)return null;
   try{
-    var data={bank:Math.round(bankBalance),hours:Math.round(totalWorkSeconds),
-      upgrades:upgrades,portfolio:portfolio,
-      prices:STOCKS.map(function(st){return Math.round(st.price*100)/100;}),
-      opens:STOCKS.map(function(st){return Math.round(st.open*100)/100;})};
-    localStorage.setItem(SAVE_KEY,JSON.stringify(data));
-  }catch(e){}
+    var d=JSON.parse(raw);
+    if(!d||typeof d!=="object")return null;
+    /* aceita formatos antigos (bank/saldo/balance/money) */
+    var bank=[d.bank,d.saldo,d.balance,d.banco].filter(function(v){
+      return typeof v==="number"&&isFinite(v);})[0];
+    if(bank===undefined&&typeof d.money==="number"&&isFinite(d.money)&&
+       (d.hours!==undefined||d.upgrades))bank=d.money;
+    if(bank===undefined)return null;
+    d.bank=Math.max(0,Math.round(bank));
+    return d;
+  }catch(e){return null;}
+}
+function readSavedBank(){
+  var bestBank=0;
+  [SAVE_KEY,SAVE_BACKUP_KEY].forEach(function(k){
+    try{
+      var d=parseSave(localStorage.getItem(k));
+      if(d)bestBank=Math.max(bestBank,d.bank+(d.pending||0));
+    }catch(e){}
+  });
+  return bestBank;
+}
+function saveProgress(){
+  /* antes de carregar (ou com saldo inválido) NUNCA grava por cima:
+     era assim que um saldo salvo podia virar zero na abertura */
+  if(!saveLoaded||typeof bankBalance!=="number"||!isFinite(bankBalance))return;
+  var data=saveData();
+  /* trava anti-zero: estado zerado não apaga um saldo que já existe */
+  var upgradesSum=0;for(var k in data.upgrades)upgradesSum+=data.upgrades[k]||0;
+  if(data.bank===0&&data.pending===0&&data.hours===0&&upgradesSum===0&&
+     readSavedBank()>0)return;
+  var raw=JSON.stringify(data);
+  try{localStorage.setItem(SAVE_BACKUP_KEY,raw);}catch(e){}
+  try{localStorage.setItem(SAVE_KEY,raw);}catch(e){
+    try{localStorage.setItem(SAVE_BACKUP_KEY,raw);}catch(e2){}
+  }
 }
 function loadProgress(){
+  var candidates=[];
   try{
-    var raw=localStorage.getItem(SAVE_KEY);
-    if(!raw)return;
-    var d=JSON.parse(raw);
-    if(typeof d.bank==="number"&&isFinite(d.bank))bankBalance=Math.max(0,Math.round(d.bank));
-    if(typeof d.hours==="number"&&isFinite(d.hours))totalWorkSeconds=Math.max(0,d.hours);
+    var main=parseSave(localStorage.getItem(SAVE_KEY));
+    if(main)candidates.push(main);
+    var backup=parseSave(localStorage.getItem(SAVE_BACKUP_KEY));
+    if(backup)candidates.push(backup);
+    if(!candidates.length){
+      /* migração: procura saldos de chaves antigas do jogo */
+      for(var i=0;i<localStorage.length;i++){
+        var key=localStorage.key(i);
+        if(!key||key===SAVE_KEY||key===SAVE_BACKUP_KEY)continue;
+        if(!/empilhadeira|imperio/i.test(key))continue;
+        var old=parseSave(localStorage.getItem(key));
+        if(old)candidates.push(old);
+      }
+    }
+  }catch(e){}
+  /* vale o salvamento mais recente; empate = o de maior saldo */
+  candidates.sort(function(a,b){
+    var dt=(b.savedAt||0)-(a.savedAt||0);
+    if(dt)return dt;
+    return (b.bank+(b.pending||0))-(a.bank+(a.pending||0));
+  });
+  var d=candidates[0];
+  if(d){
+    bankBalance=Math.max(0,Math.round(d.bank));
+    if(typeof d.pending==="number"&&isFinite(d.pending))
+      pendingCash=Math.max(0,Math.round(d.pending));
+    if(typeof d.hours==="number"&&isFinite(d.hours))
+      totalWorkSeconds=Math.max(0,d.hours);
+    if(typeof d.best==="number"&&isFinite(d.best))best=Math.max(0,d.best);
     if(d.upgrades)for(var k in upgrades)
       if(typeof d.upgrades[k]==="number"&&isFinite(d.upgrades[k]))
         upgrades[k]=clamp(Math.round(d.upgrades[k]),0,k==="home"?4:3);
@@ -3920,7 +4114,9 @@ function loadProgress(){
       if(typeof d.prices[i]==="number"&&d.prices[i]>0)st.price=d.prices[i];
       if(d.opens&&typeof d.opens[i]==="number"&&d.opens[i]>0)st.open=d.opens[i];
     });
-  }catch(e){}
+  }
+  saveLoaded=true;
+  saveProgress(); /* regrava nas duas chaves: conserta/migra o salvamento */
 }
 loadProgress();
 STOCKS.forEach(function(st){
@@ -3932,7 +4128,7 @@ function fmtHours(sec){
   var h=Math.floor(sec/3600),m=Math.floor((sec%3600)/60);
   return h+"h "+("0"+m).slice(-2)+"min";
 }
-function depositable(){return Math.max(0,Math.round(money-depositedThisShift));}
+function depositable(){return Math.max(0,Math.round(pendingCash+Math.max(0,money-depositedThisShift)));}
 function investedValue(){
   var v=0;
   STOCKS.forEach(function(st){
@@ -4138,7 +4334,7 @@ function renderTrabalhos(){
   var pend=depositable();
   document.getElementById("destWarn").innerHTML=
     (state==="playing"&&pend>0)?
-    '<div class="warnLine">⚠️ Você tem <b>'+fmtMoney(pend)+'</b> sem depositar. Deposite no 🏦 Banco antes de trocar de trabalho para não perder!</div>':"";
+    '<div class="warnLine">⚠️ Você tem <b>'+fmtMoney(pend)+'</b> sem depositar. Está guardado: deposite no 🏦 Banco quando quiser.</div>':"";
   var html="";
   DESTINATIONS.forEach(function(d){
     var here=(state!=="driving"&&currentPlaceId===d.id);
@@ -4287,7 +4483,7 @@ document.getElementById("btnDeposit").addEventListener("click",function(){
   try{
   var dep=depositable();
   if(dep<=0)return;
-  bankBalance+=dep;depositedThisShift+=dep;
+  bankBalance+=dep;depositedThisShift+=dep-pendingCash;pendingCash=0;
   saveProgress();updateBankChip();renderPhone();
   tone(660,0.13,"triangle",0.18);tone(990,0.18,"triangle",0.18,0.1);
   toast("🏦 Depositou "+fmtMoney(dep)+" no banco!",2600);
@@ -4457,7 +4653,7 @@ function updateCrane(dt){
     var sl=crane.slot;
     shipStacks[sl.bay][sl.row].push(crane.color);
     crane.carrying=false;crane.vx=0;crane.vz=0;crane.vy=0;
-    money+=CRANE_PAY;deliveries++;
+    addMoney(CRANE_PAY);deliveries++;
     timeLeft=Math.min(720,timeLeft+20);
     rewardPop("+"+fmtMoney(CRANE_PAY));
     spawnParticles(sl.x,sl.baseY+2.2,sl.z,"#7be495",26,3.6,3);
@@ -4465,7 +4661,7 @@ function updateCrane(dt){
     playJingle(true);
     crane.slot=craneNextSlot();
     if(!crane.slot){
-      money+=1200;
+      addMoney(1200);
       toast("🚢 NAVIO CARREGADO! Bônus de "+fmtMoney(1200)+" — chegou outro navio!",3600);
       cranePrefillShip();
       crane.slot=craneNextSlot();
@@ -4501,6 +4697,7 @@ function setControlLabels(craneMode){
 /* ---------- desenho do navio + guindaste + caminhão ---------- */
 function drawShipAndCrane(t){
   var bob=Math.sin(t*0.8)*0.07,sz=-33;
+  box(1.2,-0.18,sz-0.8,58,0.03,9.5,"#0c2a3d",0,0,0,0,0.35); /* sombra do casco na água */
   /* casco do navio */
   box(0,1.55+bob,sz,56,3.3,7.6,"#7d3c2e",0,0,0,0,1,6);
   box(0,0.35+bob,sz,56.4,0.7,7.9,"#96281b",0,0,0,0,1,6);
@@ -4571,6 +4768,7 @@ function drawShipAndCrane(t){
   /* pernas + travessas */
   [-5.8,5.8].forEach(function(off){
     [-7,-17].forEach(function(lz){
+      if(lz===-7)shadow(gx+off,lz,2.4,2.2);
       box(gx+off,7.5,lz,0.95,15,0.95,OR,0,0,0,0,1,6);
       box(gx+off,0.55,lz,2.6,0.7,1.5,DK,0,0,0,0,1,6);        /* bogie */
       cyl(gx+off-0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
@@ -4614,11 +4812,11 @@ function drawShipAndCrane(t){
   cyl(gx-1.7,15.15,tz2+0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
   cyl(gx+1.7,15.15,tz2+0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
   box(gx+3.05,13.55,tz2,1.55,1.9,1.7,"#f4f7f9",0,0,0,0,1,6); /* cabine */
-  box(gx+3.05,13.35,tz2-0.88,1.35,1.05,0.08,"#9fd3e8",0,0,0,0.4,0.8,7);
-  box(gx+3.05,12.85,tz2-0.4,1.3,0.09,0.9,"#9fd3e8",0,0.5,0,0.35,0.7,7);
   cyl(gx+3.05,13.62,tz2-0.25,0.34,0.4,0.34,"#c68863");       /* operador */
   box(gx+3.05,13.15,tz2-0.1,0.46,0.55,0.34,"#e86a2a");
   cyl(gx+3.05,13.88,tz2-0.25,0.42,0.15,0.42,"#ffd54a",0,0,0,0,1,6);
+  box(gx+3.05,13.35,tz2-0.88,1.35,1.05,0.08,"#9fd3e8",0,0,0,0.4,0.55,7);
+  box(gx+3.05,12.85,tz2-0.4,1.3,0.09,0.9,"#9fd3e8",0,0.5,0,0.35,0.5,7);
   box(gx+2.45,14.45,tz2,0.35,0.5,0.5,DK);
   /* cabos + spreader */
   var sy=crane.y,cableTop=14.35,cableLen=Math.max(0.2,cableTop-(sy+0.38));
@@ -4871,18 +5069,21 @@ function ensureAtacTex(){
     buildAtacAtlas();
     var p=gl.createProgram();
     gl.attachShader(p,shader(gl.VERTEX_SHADER,
-      "attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uMVP;varying mediump vec2 vUV;"+
-      "void main(){vUV=aUV;gl_Position=uMVP*vec4(aPos,1.0);}"));
+      "attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uMVP;uniform mat4 uModel;varying mediump vec2 vUV;varying mediump vec3 vW;"+
+      "void main(){vUV=aUV;vW=(uModel*vec4(aPos,1.0)).xyz;gl_Position=uMVP*vec4(aPos,1.0);}"));
     gl.attachShader(p,shader(gl.FRAGMENT_SHADER,
-      "precision mediump float;varying mediump vec2 vUV;uniform sampler2D uTex;"+
-      "uniform vec4 uRect;uniform float uAlpha;"+
+      "precision mediump float;varying mediump vec2 vUV;varying mediump vec3 vW;uniform sampler2D uTex;"+
+      "uniform vec4 uRect;uniform float uAlpha;uniform vec3 uCam;uniform vec3 uFog;"+
       "void main(){vec2 uv=mix(uRect.xy,uRect.zw,vUV);vec4 c=texture2D(uTex,uv);"+
-      "if(c.a<0.03)discard;gl_FragColor=vec4(c.rgb,c.a*uAlpha);}"));
+      "if(c.a<0.03)discard;float fog=smoothstep(46.0,110.0,length(uCam-vW));"+
+      "gl_FragColor=vec4(mix(c.rgb,uFog,fog*0.55),c.a*uAlpha);}"));
     gl.linkProgram(p);
     if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error("tex shader");
     atacTexProg=p;
     atacTexLoc={aPos:gl.getAttribLocation(p,"aPos"),aUV:gl.getAttribLocation(p,"aUV"),
-      uMVP:gl.getUniformLocation(p,"uMVP"),uRect:gl.getUniformLocation(p,"uRect"),
+      uMVP:gl.getUniformLocation(p,"uMVP"),uModel:gl.getUniformLocation(p,"uModel"),
+      uRect:gl.getUniformLocation(p,"uRect"),uCam:gl.getUniformLocation(p,"uCam"),
+      uFog:gl.getUniformLocation(p,"uFog"),
       uAlpha:gl.getUniformLocation(p,"uAlpha"),uTex:gl.getUniformLocation(p,"uTex")};
     function buf(data){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return b;}
@@ -4901,6 +5102,11 @@ function drawTexQuad(key,x,y,z,w,h,ry,rx,rz,alpha){
   matMul(_mvp,VP,m);
   gl.useProgram(atacTexProg);
   gl.uniformMatrix4fv(atacTexLoc.uMVP,false,_mvp);
+  gl.uniformMatrix4fv(atacTexLoc.uModel,false,m);
+  gl.uniform3f(atacTexLoc.uCam,camPos[0],camPos[1],camPos[2]);
+  /* mesma névoa do cenário: placa longe não fica acesa no escuro */
+  var fogSky=(state==="driving"||state==="home")?1:(!LOC||LOC.id==="galpao"?clamp((player.z-16)/9,0,1):(LOC.outdoor?1:0));
+  gl.uniform3f(atacTexLoc.uFog,lerp(0.16,0.68,fogSky),lerp(0.19,0.79,fogSky),lerp(0.22,0.90,fogSky));
   gl.uniform4f(atacTexLoc.uRect,rect.u0,rect.v0,rect.u1,rect.v1);
   gl.uniform1f(atacTexLoc.uAlpha,alpha===undefined?1:alpha);
   gl.activeTexture(gl.TEXTURE0);
@@ -5807,15 +6013,18 @@ function drawContainerAt(x,y,z,ry,color,lenMul){
   bx(0.42,y+0.95,L/2+0.06,0.08,1.6,0.05,"#d7dee3");
   bx(0,y+1.55,0,1.5,0.4,L*0.5,"#f4f7f9",0.12,0.85);
 }
-function drawWreckCar(x,y,z,ry,color,detail){
+function drawWreckCar(x,y,z,ry,color,detail,squash){
+  var sq=squash||0,hs=1-sq*0.78; /* 1 = bloco de sucata achatado */
   var fx=Math.sin(ry),fz=Math.cos(ry),rx=Math.cos(ry),rz=-Math.sin(ry);
   function W(lx,ly,lz){return [x+lx*rx+lz*fx,ly,z+lx*rz+lz*fz];}
   function part(geom,lx,ly,lz,sx,sy,sz,col,erx,erz,em,al,mode){
     var w=W(lx,ly,lz);
     draw(geom,w[0],w[1],w[2],sx,sy,sz,ry,erx||0,erz||0,col,em,al,mode);
   }
-  function bx(lx,ly,lz,sx,sy,sz,col,erx,erz,em,al,mode){part(G_RBOX,lx,ly,lz,sx,sy,sz,col,erx,erz,em,al,mode);}
-  if(y<0.6)shadow(x,z,2.2,4.6,ry);
+  function bx(lx,ly,lz,sx,sy,sz,col,erx,erz,em,al,mode){
+    part(G_RBOX,lx,y+(ly-y)*hs,lz,sx*(1+sq*0.12),sy*hs,sz*(1-sq*0.18),col,erx,erz,em,al,mode);
+  }
+  if(y<0.6&&sq<0.5)shadow(x,z,2.2,4.6,ry);
   bx(0,y+0.45,0,1.78,0.6,4.1,color,0,0.03,0,1,6);
   bx(0,y+0.24,0,1.66,0.28,3.8,"#232a30");
   bx(0,y+0.92,-0.25,1.58,0.5,1.9,color,0.05,0.06,0,1,6);       /* teto amassado */
@@ -5830,8 +6039,8 @@ function drawWreckCar(x,y,z,ry,color,detail){
   bx(0.9,y+0.42,-1.1,0.04,0.3,0.9,"#7d3c1e");
   bx(0.3,y+0.78,-1.9,0.8,0.06,0.5,"#8a4a2b");
   [[-0.82,1.3],[0.82,1.3],[-0.82,-1.3]].forEach(function(wp){
-    part(G_CYL,wp[0],y+0.34,wp[1],0.66,0.26,0.66,"#191d20",0,Math.PI/2);
-    part(G_CYL,wp[0],y+0.34,wp[1],0.34,0.29,0.34,"#6d777f",0,Math.PI/2,0,1,6);
+    part(G_CYL,wp[0],y+0.34*hs,wp[1],0.66,0.26,0.66*hs,"#191d20",0,Math.PI/2);
+    part(G_CYL,wp[0],y+0.34*hs,wp[1],0.34,0.29,0.34*hs,"#6d777f",0,Math.PI/2,0,1,6);
   });
   /* roda faltando: tijolos no lugar */
   bx(0.82,y+0.18,-1.3,0.4,0.36,0.4,"#9a4a2e");
@@ -5862,7 +6071,7 @@ function drawFenceLine(x1,z1,x2,z2){
   var mx=(x1+x2)/2,mz=(z1+z2)/2,ry=Math.atan2(x2-x1,z2-z1);
   box(mx,1.62,mz,0.06,0.08,len,"#8d9aa5",ry);
   box(mx,0.55,mz,0.06,0.08,len,"#8d9aa5",ry);
-  box(mx,1.05,mz,0.03,1.15,len,"#b9c4cb",ry,0,0,0.1,0.14);
+  (function(fx2,fz2,fl2,fr2){deferGlow(function(){box(fx2,1.05,fz2,0.03,1.15,fl2,"#b9c4cb",fr2,0,0,0.1,0.14);});})(mx,mz,len,ry);
 }
 function drawClouds(t,z){
   for(var ni=0;ni<4;ni++){
@@ -5881,6 +6090,7 @@ function drawFarBuildings(z){
   });
 }
 function drawTree(x,z,i,t){
+  shadow(x,z,2.6,2.6);
   cyl(x,1.1,z,0.32,2.2,0.32,"#6d4c2f",0,0,0,0,1,3);
   var sway=Math.sin(t*1.3+i*2.1)*0.05;
   rbox(x+sway,3.1,z,2.3,1.9,2.3,i%2?"#3e7d3a":"#4c8a42",i*0.7);
@@ -5980,6 +6190,7 @@ function drawIndoorShell(t,floorC,wallC,accent){
       cyl(bx,7.55,lz,0.06,0.4,0.06,"#39424a");
       cone(bx,7.3,lz,0.85,0.42,0.85,"#39424a",0,Math.PI,0,0,1,6);
       cyl(bx,7.12,lz,0.42,0.1,0.42,"#fff6d8",0,0,0,1.1);
+      if(qLevel>=1)cyl(bx,0.028,lz,6.2,0.012,4.8,"#fff2c8",0,0,0,0.22,0.08);
     }
   }
 }
@@ -6024,11 +6235,92 @@ function drawDistribuidora(t){
     cyl(rl[0],1.52,rl[1],0.3,0.06,0.3,"#b98a52");
   });
   [[-16,-9.5],[8,-9.5],[-16,9.5],[8,9.5]].forEach(function(p){
+    shadow(p[0],p[1],1.7,1.7);
     box(p[0],3.5,p[1],0.8,7,0.8,"#8d9aa5",0,0,0,0,1,6);
     box(p[0],0.75,p[1],0.88,1.5,0.88,"#f5b301",0,0,0,0,1,6);
   });
   drawTargetAreas(t);
   drawSimpleWorkers(d.workers,t);
+}
+/* Ímã gigante da prensa: desce, gruda no teto do carro entregue,
+   levanta, leva pelo ar até dentro da prensa, solta, a prensa
+   amassa virando bloco de sucata e só então paga/avança a missão.
+   O jogador continua livre para dirigir durante a animação. */
+var pressAnim={active:false,t:0,pay:0,paid:false,
+  carX:20.5,carZ:-6,carY:0,carRy:0,carColor:"#7d3c2e",squash:0,
+  magX:24,magY:6.3,magZ:-6,clamped:false,plateY:4.55};
+var lastScrap=null; /* bloco já amassado, fica dentro da prensa */
+function startPressAnim(pay){
+  pressAnim={active:true,t:0,pay:pay,paid:false,
+    carX:pallet.x,carZ:pallet.z,carY:0,carRy:pallet.ry,
+    carColor:pallet.carColor||"#7d3c2e",squash:0,
+    magX:24,magY:6.3,magZ:-6,clamped:false,plateY:4.55};
+  lastScrap=null;
+  toast("🧲 Baixou! O ímã gigante vai pegar o carro…",2600);
+  tone(220,0.3,"sawtooth",0.08,0,440);
+}
+function pressSeg(t,a,b){return clamp((t-a)/(b-a),0,1);}
+function pressEase(u){return u*u*(3-2*u);}
+function updatePressAnim(dt){
+  if(!pressAnim.active)return;
+  var a=pressAnim;a.t+=dt;var t=a.t;
+  var dropX=a.carX,dropZ=a.carZ;
+  if(t<0.9){ /* carrinho do ímã vai até cima do carro */
+    a.magX=lerp(24,dropX,pressEase(pressSeg(t,0,0.9)));
+    a.magZ=lerp(-6,dropZ,pressEase(pressSeg(t,0,0.9)));
+    a.magY=6.3;
+  }else if(t<2.1){ /* ímã desce até o teto */
+    a.magX=dropX;
+    a.magY=lerp(6.3,1.62,pressEase(pressSeg(t,0.9,2.1)));
+  }else if(t<2.5){ /* gruda no teto */
+    if(!a.clamped){
+      a.clamped=true;
+      tone(140,0.22,"square",0.22,0,70);
+      spawnParticles(dropX,1.7,dropZ,"#ffd54a",18,3,2);
+      toast("🧲 Ímã grudou no teto do carro!",2000);
+    }
+    a.magY=1.62-Math.sin(pressSeg(t,2.1,2.5)*Math.PI)*0.05;
+  }else if(t<3.7){ /* levanta o carro pelo ar */
+    var u1=pressEase(pressSeg(t,2.5,3.7));
+    a.carY=lerp(0,2.5,u1);a.magY=1.62+a.carY;
+  }else if(t<5.1){ /* leva até dentro da prensa */
+    var u2=pressEase(pressSeg(t,3.7,5.1));
+    a.carX=lerp(dropX,27.8,u2);a.carZ=lerp(dropZ,-6,u2);a.magZ=a.carZ;
+    a.carRy+=angDiff(Math.PI/2,a.carRy)*Math.min(1,dt*2.2);
+    a.magX=a.carX;a.magY=1.62+a.carY+Math.sin(t*3)*0.04;
+  }else if(t<5.7){ /* baixa o carro na base da prensa */
+    var u3=pressEase(pressSeg(t,5.1,5.7));
+    a.carY=lerp(2.5,0.4,u3);a.magY=1.62+a.carY;
+  }else if(t<6.3){ /* solta e o ímã sobe */
+    a.clamped=false;
+    a.magY=lerp(2.02,6.3,pressEase(pressSeg(t,5.7,6.3)));
+    a.magX=lerp(27.8,24,pressSeg(t,5.9,6.3));
+  }else if(t<7.3){ /* prensa desce e amassa */
+    var u4=pressSeg(t,6.3,7.3);
+    a.plateY=lerp(4.55,1.32,pressEase(u4));
+    a.squash=pressEase(clamp((u4-0.45)/0.55,0,1));
+    if(u4>0.45&&!a.paid){
+      a.paid=true;
+      tone(70,0.5,"sawtooth",0.25,0,38);
+      shake=Math.max(shake,0.22);
+      spawnParticles(27.8,1.4,-6,"#c9c9c9",26,4,2.6);
+    }
+  }else if(t<8.1){ /* prensa sobe, bloco pronto: paga e avança */
+    a.plateY=lerp(1.32,4.55,pressEase(pressSeg(t,7.3,8.1)));
+    if(!a.paid2){
+      a.paid2=true;
+      addMoney(a.pay);deliveries++;
+      timeLeft=Math.min(720,timeLeft+18);
+      rewardPop("+"+fmtMoney(a.pay));
+      toast("♻️ Carro amassado na prensa! +18s de turno",3000);
+      playJingle(true);
+      spawnParticles(27.8,1.6,-6,"#7be495",28,4,3.2);
+      lastScrap={x:a.carX,z:a.carZ,ry:a.carRy,color:a.carColor};
+      if(state==="playing")newMission();
+    }
+  }else{
+    a.active=false;a.plateY=4.55;
+  }
 }
 function drawPatioCarros(t){
   var p=LOCATIONS.patio;
@@ -6057,24 +6349,47 @@ function drawPatioCarros(t){
     box(px,2.6,pz-4.1,6.2,5.2,1.1,"#c0392b",0,0,0,0,1,6);
     box(px,2.6,pz+4.1,6.2,5.2,1.1,"#c0392b",0,0,0,0,1,6);
     box(px,5.6,pz,6.2,1.1,9.3,"#96281b",0,0,0,0,1,6);
-    var pressY=3.4+Math.sin(t*0.9)*1.15;
+    var pressY=pressAnim.active?pressAnim.plateY:4.55;
     box(px,pressY,pz,5.4,0.8,7.4,"#39424a",0,0,0,0,1,6);
+    box(px-2.2,(pressY+6.15)/2,pz-2.6,0.5,6.15-pressY,0.5,"#8d9aa5",0,0,0,0,1,6);
+    box(px-2.2,(pressY+6.15)/2,pz+2.6,0.5,6.15-pressY,0.5,"#8d9aa5",0,0,0,0,1,6);
+    box(px+2.2,(pressY+6.15)/2,pz,0.5,6.15-pressY,0.5,"#8d9aa5",0,0,0,0,1,6);
     box(px,0.35,pz,6.0,0.7,8.8,"#59636b",0,0,0,0,1,6);
     for(var i=0;i<5;i++)box(px-3.16,1.1,pz-3.6+i*1.8,0.08,0.9,0.9,i%2?"#ffd54a":"#232a30",0,0,0.5,0.2);
-    var warn=Math.sin(t*6)>0?1.0:0.08;
+    var warn=pressAnim.active?(Math.sin(t*7)>0?1.1:0.1):0.25;
     cyl(px-2.6,6.45,pz-3.8,0.34,0.34,0.34,"#ffb020",0,0,0,warn);
     cyl(px-2.6,6.45,pz+3.8,0.34,0.34,0.34,"#ffb020",0,0,0,warn);
     box(px-3.2,4.6,pz,0.12,1.1,4.6,"#f4f7f9",0,0,0,0.3);
   })();
-  /* guindaste com ímã balançando */
+  /* pórtico do eletroímã gigante: trilho da área de entrega até a prensa */
   (function(){
-    var gx=9.5,gz=22;
-    box(gx,3.4,gz,0.7,6.8,0.7,"#d4820a",0,0,0,0,1,6);
-    box(gx-3.4,6.9,gz,7.6,0.45,0.45,"#d4820a",0,0,0,0,1,6);
-    var sway=Math.sin(t*1.1)*0.7;
-    cyl(gx-6.6+sway*0.4,4.9,gz,0.05,3.6,0.05,"#232a30",0,0,sway*0.12);
-    cyl(gx-6.6+sway,3.0,gz,1.5,0.35,1.5,"#39424a");
-    box(gx,0.5,gz,2.2,1.0,2.2,"#8a4a2b");
+    var a=pressAnim;
+    [[18.5,-10.7],[18.5,-1.3]].forEach(function(p){
+      shadow(p[0],p[1],1.6,1.6);
+      box(p[0],3.55,p[1],0.55,7.1,0.55,"#d4820a",0,0,0,0,1,6);
+      box(p[0],0.35,p[1],1.3,0.7,1.3,"#59636b",0,0,0,0,1,6);
+    });
+    box(18.5,7.25,-6,0.6,0.55,10.2,"#d4820a",0,0,0,0,1,6);   /* travessa */
+    box(24.2,7.25,-10.7,12.4,0.5,0.6,"#b96a08",0,0,0,0,1,6); /* trilhos laterais */
+    box(24.2,7.25,-1.3,12.4,0.5,0.6,"#b96a08",0,0,0,0,1,6);
+    /* carrinho + cabo + eletroímã */
+    var mx=a.active?a.magX:24,my=a.active?a.magY:6.3,mz=a.active?a.magZ:-6;
+    box(mx,7.3,-6,0.65,0.5,10.2,"#d4820a",0,0,0,0,1,6);      /* viga móvel da ponte */
+    box(mx,6.95,mz,1.5,0.65,1.15,"#39424a",0,0,0,0,1,6);
+    var blinkM=a.active&&a.clamped?(Math.sin(t*8)>0?1.1:0.3):0.35;
+    cyl(mx,7.42,mz,0.26,0.26,0.26,"#ffb020",0,0,0,blinkM);
+    var cableLen=Math.max(0.25,6.62-(my+0.22));
+    cyl(mx,my+0.22+cableLen/2,mz,0.07,cableLen,0.07,"#1c2126");
+    cyl(mx,my,mz,2.3,0.42,2.3,"#2c3540",0,0,0,0,1,6);        /* eletroímã */
+    cyl(mx,my-0.24,mz,2.05,0.1,2.05,a.active&&a.clamped?"#ffd54a":"#59636b",0,0,0,a.active&&a.clamped?0.85:0.1,1,6);
+    cyl(mx,my+0.32,mz,0.7,0.28,0.7,"#d4820a",0,0,0,0,1,6);
+    /* carro sendo levado/amassado + bloco já pronto na prensa */
+    if(a.active){
+      if(a.carY>0.15)shadow(a.carX,a.carZ,2.2,4.4,a.carRy);
+      drawWreckCar(a.carX,a.carY+0.30,a.carZ,a.carRy,a.carColor,1,a.squash);
+    }else if(lastScrap){
+      drawWreckCar(lastScrap.x,0.7,lastScrap.z,lastScrap.ry,lastScrap.color,1,1);
+    }
   })();
   /* escritório em contêiner */
   drawContainerAt(-27,0,19.5,Math.PI/2,"#2471a3",1.35);
@@ -6082,12 +6397,14 @@ function drawPatioCarros(t){
   box(-24.2,1.05,17.35,0.95,2.1,0.1,"#f4f7f9");
   /* pilhas de pneus e motores */
   [[-18,-16],[14,20],[22,22]].forEach(function(tp){
+    shadow(tp[0],tp[1],1.5,1.5);
     for(var i=0;i<4;i++){
       cyl(tp[0],0.28+i*0.42,tp[1],1.05,0.4,1.05,"#191d20");
       cyl(tp[0],0.28+i*0.42,tp[1],0.55,0.42,0.55,"#39424a");
     }
   });
   [[-8,-18],[4,18]].forEach(function(m){
+    shadow(m[0]+0.4,m[1]+0.2,2.6,2.0);
     rbox(m[0],0.5,m[1],1.3,1.0,1.1,"#3a4149",0.4,0,0,0,1,6);
     rbox(m[0]+0.9,0.4,m[1]+0.5,1.0,0.8,0.9,"#565f6a",-0.3,0,0,0,1,6);
   });
@@ -6172,6 +6489,11 @@ function drawAtacZone(tg,t,strong){
 function drawAtacadao(t){
   var a=LOCATIONS.atacadao;
   drawIndoorShell(t,"#b4bcc0","#d3dde2","#c0392b");
+  /* réguas de luz fluorescente sobre os corredores */
+  [-16,-8,0,8,16].forEach(function(lz){
+    box(-8,7.62,lz,58,0.09,0.55,"#f4fbff",0,0,0,0.95);
+    box(-8,7.72,lz,58,0.12,0.8,"#8d9aa5",0,0,0,0,1,6);
+  });
   /* piso quadriculado da loja */
   for(var x=-32;x<=32;x+=8)box(x,0.02,0,0.09,0.015,46,"#98a4ab",0,0,0,0,0.5);
   for(var z=-22;z<=22;z+=8)box(0,0.02,z,66,0.015,0.09,"#98a4ab",0,0,0,0,0.5);
@@ -6252,6 +6574,7 @@ function drawAtacadao(t){
     shadow(-8,-20.2,33,3.4);
     box(-8,1.3,-21.85,32.4,2.6,0.5,"#d7e6ee",0,0,0,0,1,6);       /* fundo do balcão */
     box(-8,2.72,-21.2,32.4,0.32,1.9,sec.color,0,0,0,0.28,1,6);
+    box(-8,2.5,-20.45,32.2,0.09,0.14,"#dff4ff",0,0,0,1.0); /* luz fria do balcão de frios */
     box(-8,0.16,-21.2,32.4,0.32,1.9,"#59636b",0,0,0,0,1,6);
     [0.45,1.05,1.65].forEach(function(y){
       box(-8,y,-21.15,32,0.07,1.25,"#c9d4da",0,0,0,0,1,6);
@@ -6367,6 +6690,10 @@ function drawAtacadao(t){
   box(33.05,2.5,0,0.14,5.0,7.4,"#6d777f",0,0,0,0,1,6);
   box(32.95,5.3,0,0.18,0.55,7.8,"#2f9e5f",0,0,0,0.35);
   drawAtacSign("sign:doca",32.9,6.15,0,5.2,1.3,-Math.PI/2,false);
+  var dockBlink=Math.sin(t*4)>0?0.95:0.06;
+  cyl(32.75,5.85,-3.6,0.3,0.3,0.3,"#ffb020",0,0,0,dockBlink);
+  cyl(32.75,5.85,3.6,0.3,0.3,0.3,"#ffb020",0,0,0,dockBlink);
+  if(qLevel>=1)cyl(28.6,0.028,0,6.4,0.012,6.0,"#fff2c8",0,0,0,0.22,0.09);
   drawParkedTruck(31.2,0,-Math.PI/2,"#c0392b");
   /* marca no chão onde o palete do caminhão espera */
   box(25.2,0.04,0,2.3,0.03,2.3,"#ffd54a",0,0,0,0.25,0.35);
@@ -6409,6 +6736,7 @@ function drawObra(t){
     cyl(o2[0],0.025,o2[1],4.2,0.02,2.8,"#6d5c44",0,0,0,0,0.5);
   });
   /* prédio em construção com andaime */
+  shadow(0,-20.5,42,7);
   (function(){
     for(var fx=-18;fx<=18;fx+=6){
       box(fx,5.4,-20.4,0.7,10.8,0.7,"#b9c4cb",0,0,0,0,1,1);
@@ -6434,6 +6762,7 @@ function drawObra(t){
   /* guindaste de torre girando com carga */
   (function(){
     var gx=14,gz=-12,ang=t*0.14;
+    shadow(gx,gz,3.4,3.4);
     box(gx,0.5,gz,2.6,1.0,2.6,"#59636b");
     for(var i=0;i<6;i++)box(gx,1.8+i*2.1,gz,0.85,2.0,0.85,i%2?"#d4820a":"#b96a08",i*0.12,0,0,0,1,6);
     var jx=gx+Math.sin(ang)*8.5,jz=gz+Math.cos(ang)*8.5;
@@ -6446,6 +6775,7 @@ function drawObra(t){
   /* betoneira girando, areia e brita */
   (function(){
     var mx=-12,mz=19;
+    shadow(mx,mz,3.2,2.6);
     box(mx,0.5,mz,2.6,1.0,1.8,"#39424a");
     cyl(mx,1.55,mz,1.7,2.3,1.7,"#e8eef2",0,t*1.6,Math.PI/2.6,0,1,6);
     cyl(mx,1.55,mz,1.76,0.5,1.76,"#e86a2a",0,t*1.6,Math.PI/2.6);
