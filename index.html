@@ -3195,7 +3195,7 @@ function drawPerson(x,z,angle,o,t){
     bx((x1+x2)/2,(y1+y2)/2,(z1+z2)/2,thick,len+thick*0.55,thick*1.08,
        color,0,Math.atan2(dz,dy),0,0,1,mode);
   }
-  if(y0<0.1)shadow(x,z,0.85,0.85,angle);
+  if(y0<0.1){if(o.cheapShadow)rbox(x+0.12,0.02,z+0.08,0.9,0.015,0.9,"#0c0f11",angle,0,0,0,0,0.22);else shadow(x,z,0.85,0.85,angle);}
   var bend=o.bend||0;
   var amp=(o.gaitAmp!==undefined?o.gaitAmp:(o.moving?1:0));
   var spd=o.speed!==undefined?o.speed:(o.moving?1.55:0);
@@ -4803,21 +4803,22 @@ function buildAtacAtlas(){
       ctx.fillText(text,tx,h/2+2);
     });
   }
-  signCell("sign:atacadao","ATACADÃO","🛒","#c0392b","#ffd54a",896,112);
+  signCell("sign:atacadao","ATACADÃO","🛒","#c0392b","#ffd54a",896,96);
   ATAC_SECTORS.forEach(function(sec){
-    signCell("sign:"+sec.id,sec.sign,sec.icon,sec.color,"#ffffff",512,96);
+    signCell("sign:"+sec.id,sec.sign,sec.icon,sec.color,"#ffffff",496,80);
   });
-  signCell("sign:ofertas","OFERTAS","🏷️","#ffd54a","#c0392b",512,96);
-  signCell("sign:doca","DOCA","🚛","#2f9e5f","#ffffff",384,96);
-  signCell("sign:entrada","ENTRADA","🚪","#2b7fd4","#ffffff",384,96);
-  signCell("sign:repor","FALTA · REPOR","⚠️","#c0392b","#ffffff",384,96);
+  signCell("sign:ofertas","OFERTAS","🏷️","#ffd54a","#c0392b",320,80);
+  signCell("sign:doca","DOCA","🚛","#2f9e5f","#ffffff",320,80);
+  signCell("sign:entrada","ENTRADA","🚪","#2b7fd4","#ffffff",320,80);
+  signCell("sign:repor","FALTA · REPOR","⚠️","#c0392b","#ffffff",320,80);
   [1,2,3].forEach(function(n){
-    signCell("sign:caixa"+n,"CAIXA "+n,"🧾","#2f9e5f","#ffffff",384,96);
+    signCell("sign:caixa"+n,"CAIXA "+n,"🧾","#2f9e5f","#ffffff",320,80);
   });
   /* rótulo de cada produto: marca fictícia, nome e peso */
   for(var id in ATAC_PRODUCTS){
     (function(prod){
-      cell("label:"+prod.id,192,128,function(w,h){
+      cell("label:"+prod.id,160,112,function(w,h){
+        ctx.scale(w/192,h/128);w=192;h=128;
         ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);
         ctx.fillStyle=prod.accent;ctx.fillRect(0,0,w,30);
         ctx.fillStyle="#ffffff";ctx.textAlign="center";ctx.textBaseline="middle";
@@ -4834,7 +4835,12 @@ function buildAtacAtlas(){
         atacFitFont(ctx,prod.sub,w-16,18);
         ctx.fillText(prod.sub,w/2,h-11);
       });
-      cell("price:"+prod.id,160,90,function(w,h){
+    })(ATAC_PRODUCTS[id]);
+  }
+  for(var id2 in ATAC_PRODUCTS){
+    (function(prod){
+      cell("price:"+prod.id,128,72,function(w,h){
+        ctx.scale(w/160,h/90);w=160;h=90;
         ctx.fillStyle="#ffd54a";ctx.fillRect(0,0,w,h);
         ctx.strokeStyle="#c0392b";ctx.lineWidth=5;ctx.strokeRect(3,3,w-6,h-6);
         ctx.fillStyle="#7a1f1f";ctx.textAlign="center";ctx.textBaseline="middle";
@@ -4846,7 +4852,7 @@ function buildAtacAtlas(){
         ctx.fillStyle="#7a1f1f";ctx.font="bold 13px Arial, sans-serif";
         ctx.fillText("cada",w/2,78);
       });
-    })(ATAC_PRODUCTS[id]);
+    })(ATAC_PRODUCTS[id2]);
   }
   var tex=gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -4966,7 +4972,7 @@ function drawProductUnit(prod,x,y,z,ry,detail,withLabel,scale){
     if(f!=="jar"){
       var sh=draw; /* ombro cônico da garrafa */
       var q=W(0,y+bodyH+(h-bodyH)*0.32,0);
-      draw(G_CONE,q[0],q[1],q[2],w,(h-bodyH)*0.68,w,B,ry,0,0,0.05,0.96,7);
+      draw(G_CONE,q[0],q[1],q[2],w,(h-bodyH)*0.68,w,ry,0,0,B,0.05,0.96,7);
       cy(0,h-0.05*s,0,w*0.34,0.1*s,w*0.34,f==="oil"?"#2f9e5f":"#c0392b",0,0,0,0.25,1,6);
     }else{
       cy(0,h-0.035*s,0,w*1.04,0.07*s,w*1.04,"#d4a017",0,0,0,0.3,1,6);
@@ -5058,13 +5064,13 @@ function drawAtacShelfSlot(prod,cx,baseY,gz,sd,slotW){
   if(dist>37)return;
   var frontZ=gz+sd*0.70;
   var facingCam=(camPos[2]-gz)*sd>0;
-  var near=facingCam&&dist<(qLevel===0?16.5:20);
+  var near=facingCam&&dist<(state==="menu"?10:(qLevel===0?13.5:18));
   if(near){
-    var n=clamp(Math.round(slotW/(prod.sw+0.05)),2,3);
+    var n=clamp(Math.round(slotW/(prod.sw+0.05)),2,qLevel===0?2:3);
     for(var i=0;i<n;i++){
       var ux=cx-slotW/2+(i+0.5)*(slotW/n);
-      /* rótulo só na unidade do meio: legível sem trocar de programa à toa */
-      drawProductUnit(prod,ux,baseY,frontZ,sd>0?0:Math.PI,1,i===Math.floor(n/2),1);
+      /* rótulo só numa unidade: legível sem trocar de programa à toa */
+      drawProductUnit(prod,ux,baseY,frontZ,sd>0?0:Math.PI,dist<11?1:0,i===0,1);
     }
     if(dist<11) /* fileira de trás, só o volume */
       rbox(cx,baseY+prod.sh*0.46,gz+sd*0.24,slotW*0.96,prod.sh*0.92,0.5,prod.body,0,0,0,0,1,6);
@@ -5075,20 +5081,25 @@ function drawAtacShelfSlot(prod,cx,baseY,gz,sd,slotW){
 /* rótulo grande do segmento quando longe (um só por segmento/nível) */
 function drawAtacSegLabel(prod,segCx,baseY,gz,sd){
   var dist=dist2(segCx,gz,camPos[0],camPos[2]);
-  var nearDist=qLevel===0?16.5:20;
-  if(dist<nearDist||dist>35)return;
+  var nearDist=state==="menu"?10:(qLevel===0?13.5:18);
+  if(dist<nearDist||dist>34)return;
   if((camPos[2]-gz)*sd<=0)return;
-  drawProdLabel(prod,segCx,baseY+prod.sh*0.5,gz+sd*1.09,1.7,sd>0?0:Math.PI);
+  drawProdLabel(prod,segCx,baseY+prod.sh*0.5,gz+sd*1.09,0.92,sd>0?0:Math.PI);
 }
 /* palete cheio do produto certo, combinando com o setor de destino */
 function drawAtacPallet(p,t){
   var prod=atacProduct(p.cargo.product);
   var cfg=prod.pallet,cheap=p.cheap;
-  drawPalletBase(p.x,p.z,p.y,p.ry,cheap);
+  if(cheap){
+    if(p.y<0.05)shadow(p.x,p.z,1.85,1.85,p.ry);
+    box(p.x,p.y+0.3,p.z,1.48,0.07,1.48,"#a37c42",p.ry,0,0,0,1,3);
+    box(p.x,p.y+0.12,p.z,1.4,0.24,0.24,"#7d5c30",p.ry,0,0,0,1,3);
+    box(p.x,p.y+0.12,p.z,0.24,0.24,1.4,"#7d5c30",p.ry,0,0,0,1,3);
+  }else drawPalletBase(p.x,p.z,p.y,p.ry,false);
   var c=Math.cos(p.ry),s=Math.sin(p.ry);
   function L(lx,lz){return [p.x+lx*c+lz*s,p.z-lx*s+lz*c];}
   var baseY=p.y+0.36;
-  var layers=cheap?Math.min(2,cfg.layers):cfg.layers;
+  var layers=cheap?(cfg.kind==="sacks"?2:1):cfg.layers;
   var totalH=0;
   if(cfg.kind==="sacks"){
     var pu=cfg.pu;
@@ -5148,7 +5159,7 @@ function drawAtacPallet(p,t){
     rbox(p.x,baseY+totalH/2,p.z,1.42,totalH,1.42,"#ffffff",p.ry,0,0,0.05,0.07);
 }
 function drawAtacDecorPallet(x,z,ry,prodId){
-  if(dist2(x,z,camPos[0],camPos[2])>38)return;
+  if(dist2(x,z,camPos[0],camPos[2])>34)return;
   drawAtacPallet({x:x,z:z,y:0,ry:ry,cheap:true,cargo:{product:prodId}},0);
 }
 
@@ -5271,7 +5282,7 @@ function drawShoppingCart(x,z,ry,wheel,seed){
   shadow(x,z,0.85,1.15,ry);
   /* cesto de arame: fundo, barras horizontais e verticais */
   bx(0,0.52,0,0.62,0.05,0.92,"#8d9aa5",0,1,6);
-  [0.62,0.78,0.94].forEach(function(y){
+  [0.62,0.94].forEach(function(y){
     bx(-0.34,y,0,0.035,0.035,0.98,"#b9c4cb",0.15,1,6);
     bx(0.34,y,0,0.035,0.035,0.98,"#b9c4cb",0.15,1,6);
     bx(0,y,0.49,0.7,0.035,0.035,"#b9c4cb",0.15,1,6);
@@ -5290,24 +5301,34 @@ function drawShoppingCart(x,z,ry,wheel,seed){
   });
   /* compras dentro do carrinho */
   var itemCols=["#f4f7f9","#c0392b","#2f9e5f","#ffd54a","#2b7fd4","#e05a7a"];
-  for(var k=0;k<4;k++){
+  for(var k=0;k<3;k++){
     var ix=-0.18+(k%2)*0.36,iz=-0.24+Math.floor(k/2)*0.44;
     var col=itemCols[Math.floor(hashRand(seed+k*3.7)*itemCols.length)];
     if(k===1)cy(ix,0.86,iz,0.2,0.5,0.2,col,0,0);
     else bx(ix,0.82,iz,0.3,0.42,0.34,col,0.1,1,6);
   }
 }
+function drawShoppingCartCheap(x,z,ry,seed){
+  var fx=Math.sin(ry),fz=Math.cos(ry);
+  shadow(x,z,0.85,1.15,ry);
+  box(x,0.78,z,0.68,0.5,0.98,"#9fb0ba",ry,0,0,0.08,0.55,6);
+  box(x-fx*0.58,0.98,z-fz*0.58,0.66,0.06,0.08,"#c0392b",ry,0,0,0.2,1,6);
+  box(x,0.34,z,0.56,0.05,0.8,"#6d777f",ry,0,0,0,1,6);
+  box(x,0.92,z,0.4,0.34,0.5,["#f4f7f9","#c0392b","#2f9e5f","#ffd54a"][seed%4],ry,0,0,0,1,6);
+}
 function drawAtacCustomers(t){
   ATAC_CUSTOMERS.forEach(function(c){
-    if(dist2(c.x,c.z,camPos[0],camPos[2])>40)return;
+    var cdist=dist2(c.x,c.z,camPos[0],camPos[2]);
+    if(cdist>34)return;
     var browsing=c.browseT>0;
     drawPerson(c.x,c.z,c.angle,{
       walkPhase:c.walkPhase,moving:c.moving,gaitAmp:c.gaitAmp||0,speed:c.speedCur||0,
       bend:browsing?0.16+Math.sin(t*1.7+c.seed)*0.08:0,
-      casual:true,hair:c.hair,pants:c.pants,skin:c.skin,shirt:c.shirt,
+      casual:true,cheapShadow:true,hair:c.hair,pants:c.pants,skin:c.skin,shirt:c.shirt,
       push:!browsing,reach:browsing,look:browsing?0.2:0
     },t);
-    drawShoppingCart(c.cartX,c.cartZ,c.cartAngle,c.wheel,c.seed);
+    if(cdist<17)drawShoppingCart(c.cartX,c.cartZ,c.cartAngle,c.wheel,c.seed);
+    else drawShoppingCartCheap(c.cartX,c.cartZ,c.cartAngle,c.seed);
   });
 }
 
@@ -6152,11 +6173,11 @@ function drawAtacadao(t){
   var a=LOCATIONS.atacadao;
   drawIndoorShell(t,"#b4bcc0","#d3dde2","#c0392b");
   /* piso quadriculado da loja */
-  for(var x=-32;x<=32;x+=4)box(x,0.02,0,0.09,0.015,46,"#98a4ab",0,0,0,0,0.5);
-  for(var z=-22;z<=22;z+=4)box(0,0.02,z,66,0.015,0.09,"#98a4ab",0,0,0,0,0.5);
+  for(var x=-32;x<=32;x+=8)box(x,0.02,0,0.09,0.015,46,"#98a4ab",0,0,0,0,0.5);
+  for(var z=-22;z<=22;z+=8)box(0,0.02,z,66,0.015,0.09,"#98a4ab",0,0,0,0,0.5);
   /* letreiro principal e placas da parede */
-  drawAtacSign("sign:atacadao",0,5.75,-22.92,17,2.12,0,false);
-  drawAtacSign("sign:ofertas",-8,5.1,22.92,10,1.87,Math.PI,false);
+  drawAtacSign("sign:atacadao",0,5.75,-22.92,17,1.82,0,false);
+  drawAtacSign("sign:ofertas",-8,5.1,22.92,8,2.0,Math.PI,false);
   drawAtacSign("sign:entrada",-32.92,5.3,0,8,2.0,Math.PI/2,false);
 
   var empty=(state==="playing"||state==="paused")&&mission.type==="repor"?mission.empty:null;
@@ -6192,14 +6213,18 @@ function drawAtacadao(t){
             drawProductUnit(prod,segCx-3.35,baseY,gz+sd*0.7,sd>0?0:Math.PI,1,true,1);
             if(dist2(segCx,gz,camPos[0],camPos[2])<30)
               drawAtacSign("sign:repor",segCx,baseY+0.42,gz+sd*1.34,1.9,0.48,sd>0?0:Math.PI,false);
-          }else{
+          }else if(dist2(segCx,gz,camPos[0],camPos[2])<(state==="menu"?12:(qLevel===0?16:21))){
             for(var col=0;col<5;col++)
               drawAtacShelfSlot(prod,segCx-3.04+col*1.52,baseY,gz,sd,1.48);
+            drawAtacSegLabel(prod,segCx,baseY,gz,sd);
+          }else if(dist2(segCx,gz,camPos[0],camPos[2])<34){
+            /* longe: um bloco só por segmento/nível + rótulo */
+            rbox(segCx,baseY+prod.sh/2,gz+sd*0.7,7.7,prod.sh,0.72,prod.body,0,0,0,0,1,6);
             drawAtacSegLabel(prod,segCx,baseY,gz,sd);
             if(refill&&refill.sector===sec.id&&refill.seg===seg&&refill.side===sd&&refill.level===lv)
               box(segCx,baseY+0.3,gz+sd*1.3,7.6,0.62,0.05,"#58d68a",0,0,0,0.55,0.28+Math.sin(t*6)*0.12);
           }
-          if((camPos[2]-gz)*sd>0&&dist2(segCx,gz,camPos[0],camPos[2])<24)
+          if((camPos[2]-gz)*sd>0&&dist2(segCx,gz,camPos[0],camPos[2])<21)
             drawPriceTag(prod,segCx+2.7,baseY+0.13,gz+sd*1.31,sd>0?0:Math.PI,0.64);
         }
       });
@@ -6215,10 +6240,10 @@ function drawAtacadao(t){
     /* placas do setor nas duas pontas do corredor */
     cyl(8.7,1.8,gz-2.3,0.06,3.6,0.06,"#39424a");
     cyl(8.7,1.8,gz+2.3,0.06,3.6,0.06,"#39424a");
-    drawAtacSign("sign:"+sec.id,8.7,3.2,gz,5.4,1.01,Math.PI/2,true);
+    drawAtacSign("sign:"+sec.id,8.7,3.2,gz,5.4,0.87,Math.PI/2,true);
     cyl(-24.55,1.65,gz-2.0,0.06,3.3,0.06,"#39424a");
     cyl(-24.55,1.65,gz+2.0,0.06,3.3,0.06,"#39424a");
-    drawAtacSign("sign:"+sec.id,-24.55,3.05,gz,4.6,0.86,-Math.PI/2,true);
+    drawAtacSign("sign:"+sec.id,-24.55,3.05,gz,4.6,0.74,-Math.PI/2,false);
   });
 
   /* ---------- frios e congelados (parede norte) ---------- */
@@ -6242,27 +6267,32 @@ function drawAtacadao(t){
           drawProductUnit(prod,segCx-3.35,baseY,-20.6,0,1,true,1);
           if(dist2(segCx,-20.6,camPos[0],camPos[2])<30)
             drawAtacSign("sign:repor",segCx,baseY+0.42,-20.28,1.9,0.48,0,false);
-        }else{
+        }else if(dist2(segCx,-21.3,camPos[0],camPos[2])<(state==="menu"?12:(qLevel===0?16:21))){
           for(var col=0;col<5;col++)
             drawAtacShelfSlot(prod,segCx-3.04+col*1.52,baseY,-21.3,1,1.48);
           drawAtacSegLabel(prod,segCx,baseY,-21.3,1);
+        }else if(dist2(segCx,-21.3,camPos[0],camPos[2])<34){
+          rbox(segCx,baseY+prod.sh/2,-20.6,7.7,prod.sh,0.72,prod.body,0,0,0,0,1,6);
+          drawAtacSegLabel(prod,segCx,baseY,-21.3,1);
         }
-        if(dist2(segCx,-20.6,camPos[0],camPos[2])<24)
+        if(dist2(segCx,-20.6,camPos[0],camPos[2])<21)
           drawPriceTag(prod,segCx+2.7,baseY+0.13,-20.42,0,0.64);
       }
       /* freezer horizontal com frango/carne congelada */
       var fprod=atacProduct(seg%2?"carne":"frango");
       box(segCx,0.48,-19.25,7.4,0.96,1.35,"#eef4f7",0,0,0,0,1,6);
       box(segCx,0.72,-18.56,7.4,0.3,0.05,sec.color,0,0,0,0.25);
-      for(var fi=0;fi<5;fi++)
-        drawProductUnit(fprod,segCx-2.9+fi*1.45,0.82,-19.25,0,dist2(segCx,-19.25,camPos[0],camPos[2])<18?1:0,fi===2,1.1);
+      if(dist2(segCx,-19.25,camPos[0],camPos[2])<24){
+        for(var fi=0;fi<5;fi++)
+          drawProductUnit(fprod,segCx-2.9+fi*1.45,0.82,-19.25,0,dist2(segCx,-19.25,camPos[0],camPos[2])<18?1:0,fi===2,1.1);
+      }else rbox(segCx,0.98,-19.25,7.0,0.34,1.1,fprod.body,0,0,0,0,1,6);
       box(segCx,1.13,-19.25,7.3,0.05,1.3,"#bfe3f2",0,0.1,0,0.3,0.30,7); /* tampa de vidro */
       drawPriceTag(fprod,segCx,0.42,-18.5,0,0.8);
     }
     for(var mx=-24;mx<=8;mx+=4)
       box(mx,1.35,-20.36,0.14,2.3,0.08,"#8d9aa5",0,0,0,0,1,6);   /* caixilhos */
     box(-8,1.35,-20.34,32.2,2.3,0.04,"#bfe3f2",0,0,0,0.22,0.14,7); /* vidro do balcão */
-    drawAtacSign("sign:frios",-8,3.55,-21.7,8.2,1.54,0,false);
+    drawAtacSign("sign:frios",-8,3.55,-21.7,8.2,1.32,0,false);
   })();
 
   /* ---------- pilhas de oferta (parede sul + ilha nordeste) ---------- */
@@ -6272,7 +6302,7 @@ function drawAtacadao(t){
   drawAtacDecorPallet(19.8,-15.8,-Math.PI/2,"cerveja");
   drawAtacDecorPallet(21.9,-15.8,-Math.PI/2,"biscoito");
   cyl(20.85,1.9,-15.8,0.06,3.8,0.06,"#39424a");
-  drawAtacSign("sign:ofertas",20.85,3.5,-15.8,4.6,0.86,-Math.PI/2,true);
+  drawAtacSign("sign:ofertas",20.85,3.5,-15.8,4.6,1.15,-Math.PI/2,false);
 
   /* ---------- caixas funcionando com operador e fila ---------- */
   [-8,0,8].forEach(function(cz,idx){
@@ -6284,7 +6314,7 @@ function drawAtacadao(t){
     box(-29.3,1.98,cz+0.32,0.72,0.52,0.07,"#232a30",Math.PI/2,0,0,0,1,6);
     drawPriceTag(atacProduct(["arroz","leite","cafe"][idx]),-29.25,1.98,cz+0.32,Math.PI/2,0.62);
     /* produtos andando na esteira */
-    for(var k=0;k<3;k++){
+    for(var k=0;k<(dist2(-28.6,cz,camPos[0],camPos[2])<36?3:0);k++){
       var ph=(t*0.13+idx*0.31+k/3)%1;
       var ix=lerp(-26.85,-29.7,ph);
       var icols=["#f4f7f9","#c0392b","#2f9e5f","#ffd54a"];
@@ -6295,7 +6325,7 @@ function drawAtacadao(t){
       /* operador passando as compras */
       drawPerson(-28.9,cz+0.95,Math.PI,{
         walkPhase:0,moving:false,gaitAmp:0,speed:0,bend:0.08,
-        casual:true,hair:["#232a30","#4a3220","#191d20"][idx],
+        casual:true,cheapShadow:true,hair:["#232a30","#4a3220","#191d20"][idx],
         pants:"#39424a",skin:["#c68863","#8a5a3b","#e8b08a"][idx],shirt:"#c0392b",
         scan:true,scanPhase:idx*2.1,look:0.2
       },t);
@@ -6304,19 +6334,19 @@ function drawAtacadao(t){
       drawPerson(-25.7,cz-0.4+q.off,-Math.PI/2,{
         walkPhase:0,moving:false,gaitAmp:0,speed:0,
         bend:Math.max(0,Math.sin(t*0.9+idx*2.4))*0.42,
-        casual:true,hair:q.hair,pants:q.pants,skin:q.skin,shirt:q.shirt,
+        casual:true,cheapShadow:true,hair:q.hair,pants:q.pants,skin:q.skin,shirt:q.shirt,
         reach:Math.sin(t*0.9+idx*2.4)>0.25,look:0.1
       },t);
       drawShoppingCart(-25.95,cz-1.6+q.off,-Math.PI/2,0,q.seed);
     }
     cyl(-28.6,4.4,cz,0.04,2.2,0.04,"#39424a");
-    drawAtacSign("sign:caixa"+(idx+1),-28.6,3.25,cz,3.6,0.9,Math.PI/2,true);
+    drawAtacSign("sign:caixa"+(idx+1),-28.6,3.25,cz,3.6,0.9,Math.PI/2,false);
   });
   /* segundo da fila no caixa do meio */
   if(dist2(-23.8,0.6,camPos[0],camPos[2])<36){
     drawPerson(-23.8,0.6+Math.sin(t*0.7)*0.08,-Math.PI/2,{
       walkPhase:t*1.2,moving:false,gaitAmp:0,speed:0,bend:0.05,
-      casual:true,hair:"#6d4c2f",pants:"#2c4a73",skin:"#d99e73",shirt:"#7d3c98",push:true
+      casual:true,cheapShadow:true,hair:"#6d4c2f",pants:"#2c4a73",skin:"#d99e73",shirt:"#7d3c98",push:true
     },t);
     drawShoppingCart(-24.75,0.6+Math.sin(t*0.7)*0.08,-Math.PI/2,0,51);
   }
@@ -6331,7 +6361,7 @@ function drawAtacadao(t){
     box(-33.05,3.0,wz,0.12,3.4,7,"#9fd3e8",0,0,0,0.3,0.4,7);
   });
   for(var ci2=0;ci2<3;ci2++)
-    drawShoppingCart(-30.9+ci2*0.28,14.2+ci2*1.25,Math.PI/2,0,70+ci2);
+    drawShoppingCartCheap(-30.9+ci2*0.28,14.2+ci2*1.25,Math.PI/2,70+ci2);
 
   /* ---------- doca leste com caminhão e fila de paletes ---------- */
   box(33.05,2.5,0,0.14,5.0,7.4,"#6d777f",0,0,0,0,1,6);
@@ -6351,7 +6381,7 @@ function drawAtacadao(t){
   /* banners de oferta sobre os corredores */
   [-8,0,8].forEach(function(bz,i){
     cyl(-8,6.6,bz,0.035,1.6,0.035,"#39424a");
-    drawAtacSign("sign:ofertas",-8,5.55,bz,4.4,0.83,Math.PI/2,true);
+    drawAtacSign("sign:ofertas",-8,5.55,bz,4.4,1.1,Math.PI/2,false);
   });
 
   /* áreas dos setores (fracas) + destino da missão (forte) */
