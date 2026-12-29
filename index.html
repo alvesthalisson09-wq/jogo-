@@ -147,6 +147,48 @@
   /* zoom da câmera: +/− simples na lateral, além da pinça de 2 dedos */
   #btnSound{display:none}
   #btnCamera{display:grid}
+  /* botão GRANDE de primeira pessoa: centro inferior, no alcance dos
+     polegares, sempre visível no turno (empilhadeira, guindaste e
+     carro). Um toque entra na cabine; outro volta p/ câmera externa.
+     Laranja = você ESTÁ em primeira pessoa. */
+  #btnFirstPerson{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:max(22px,calc(10px + max(var(--sab),var(--bottom-padding,0px))));
+    pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;
+    width:196px;min-height:60px;padding:7px 10px 8px;border-radius:18px;
+    border:2px solid rgba(255,213,74,.85);background:rgba(16,20,24,.88);color:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  #btnFirstPerson .fpMain{font-size:19px;font-weight:900;letter-spacing:.03em;line-height:1.1;white-space:nowrap}
+  #btnFirstPerson .fpSub{font-size:11px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;color:#ffd54a;line-height:1.1;white-space:nowrap}
+  #btnFirstPerson:active{transform:translateX(-50%) translateY(2px)}
+  #btnFirstPerson.fp-on{background:linear-gradient(#ff9a2a,#e86a2a);border-color:#ffd54a;color:#fff}
+  #btnFirstPerson.fp-on .fpSub{color:#fff3d6}
+  body.fp-hint-on #btnFirstPerson{animation:fpPulse .7s ease-in-out infinite alternate}
+  @keyframes fpPulse{from{box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 0 rgba(255,154,42,.0)}
+    to{box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 0 9px rgba(255,154,42,.55)}}
+  @media (prefers-reduced-motion:reduce){body.fp-hint-on #btnFirstPerson{animation:none}}
+  /* aviso curto ao entrar no Porto, apontando p/ o botão */
+  #fpHint{position:absolute;left:50%;transform:translateX(-50%);
+    bottom:calc(96px + max(var(--sab),var(--bottom-padding,0px)));
+    padding:10px 18px;border-radius:999px;background:rgba(245,179,1,.97);color:#171c20;
+    font-size:15.5px;font-weight:800;white-space:nowrap;max-width:94vw;
+    overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none}
+  body.fp-hint-on #hint{opacity:0}
+  html.force-land #btnFirstPerson{bottom:max(22px,calc(8px + var(--sab)))}
+  html.force-land #fpHint{bottom:calc(96px + var(--sab))}
+  @media (max-width:760px){
+    #btnFirstPerson{width:178px;min-height:56px;border-radius:16px}
+    #btnFirstPerson .fpMain{font-size:17.5px}
+    #fpHint{font-size:14px;padding:9px 14px}
+  }
+  /* selo de versão na tela inicial: confirma se é a versão nova */
+  #versionSeal{position:absolute;z-index:2;
+    right:calc(12px + var(--sar));bottom:calc(10px + max(var(--sab),var(--bottom-padding,0px)));
+    padding:4px 11px;border-radius:999px;background:rgba(16,20,24,.82);
+    border:1px solid rgba(255,213,74,.55);color:#ffd54a;
+    font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap;pointer-events:none}
+  html.force-land #versionSeal{top:calc(6px + var(--sat));bottom:auto;
+    left:calc(8px + var(--sal));right:auto;font-size:10.5px;padding:3px 9px}
   /* tela de pausa: acima de HUD/controles/faixas-guarda, abaixo do telefone;
      botoes respondem ao toque direto, sem gesto do navegador no meio */
   #pauseMenu{z-index:15}
@@ -391,6 +433,7 @@
   <div id="speedo" class="panel"><div id="speed">0</div><div class="lbl">km/h</div></div>
   <div id="forkMeter" class="panel"><div class="lbl" id="forkLbl">Garfos</div><div id="forkTrack"><div id="forkFill"></div></div><div class="lbl" id="forkH">0,0 m</div></div>
   <div id="hint" class="hidden"></div>
+  <div id="fpHint" class="hidden">👁 Toque em <b>1ª PESSOA</b> para entrar na cabine 👇</div>
   <div id="camHint" class="hidden">👆 Arraste p/ girar · 🤏 pinça p/ zoom</div>
   <div id="rotateHint">📱 Vire o iPhone de lado para jogar melhor</div>
   <div id="toast"></div>
@@ -403,6 +446,7 @@
     <button class="ctl" data-k="right" aria-label="Virar para a direita">▶<small>Direita</small></button>
   </div>
   <button class="ctl" id="btnBrake" data-k="brake">🛑 FREIO</button>
+  <button id="btnFirstPerson" aria-label="Entrar ou sair da primeira pessoa" title="Primeira pessoa (C)"><span class="fpMain">👁 1ª PESSOA</span><small class="fpSub">entrar na cabine</small></button>
   <div id="rightCtl">
     <div id="forkCtl">
       <button class="ctl" data-k="forkUp" aria-label="Levantar garfos">▲<small>Garfo</small></button>
@@ -435,18 +479,19 @@
       <div class="step"><div class="n">3</div><div><b>Entregue e baixe</b><span>Pare na área colorida e baixe os garfos até o chão.</span></div></div>
     </div>
     <div class="keys">
-      <span class="keysDesktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas dirigem · <kbd>R</kbd>/<kbd>F</kbd> garfos · <kbd>Espaço</kbd> freio · <kbd>C</kbd> câmera<br></span>👆 <b>Arraste a tela</b> para girar a câmera · 🤏 <b>pinça com 2 dedos</b> para o <b>zoom</b> · toque 2x para voltar atrás
+      <span class="keysDesktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas dirigem · <kbd>R</kbd>/<kbd>F</kbd> garfos · <kbd>Espaço</kbd> freio · <kbd>C</kbd> câmera<br></span>👆 <b>Arraste a tela</b> para girar a câmera · 👁 botão <b>1ª PESSOA</b> entra na cabine · 🤏 <b>pinça com 2 dedos</b> para o <b>zoom</b>
     </div>
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
   </div>
+  <div id="versionSeal">v22 • cabine do guindaste + navio + botão 1ª pessoa</div>
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
   <div class="card">
     <span class="badge">Pausa</span>
     <h1>Turno <span>pausado</span></h1>
-    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e <b>C</b> troca a câmera. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Cuidado: bater com carga danifica o palete e reduz o pagamento.</p>
+    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e o botão grande <b>👁 1ª PESSOA</b> (embaixo, no meio) entra na cabine — toque de novo para voltar à câmera externa. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Cuidado: bater com carga danifica o palete e reduz o pagamento.</p>
     <button class="bigBtn" id="btnResume">▶ Continuar trabalhando</button>
     <button class="ghostBtn" id="btnRestart">↻ Reiniciar o turno</button>
     <button class="ghostBtn" id="btnChangeLoc">🚗 Trocar de local de trabalho</button>
@@ -1623,7 +1668,7 @@ function startShift(){
   state="playing";
   show("menu",false);show("pauseMenu",false);show("endMenu",false);
   show("hud",true);show("controls",true);
-  camMode=0;resetCamera();autoFork=null;
+  camMode=0;resetCamera();autoFork=null;updateFpButton();hideFpHint();
   if(isCraneMode()){
     /* Porto: o funcionário opera o guindaste, só contêiner no navio */
     resetCrane();
@@ -1636,6 +1681,7 @@ function startShift(){
     camSmooth=[0,17.5,11];lookSmooth=[0,4.5,-22];
     updateMissionHUD();
     toast("🏗️ Turno no guindaste! Pegue o contêiner do caminhão",3200);
+    showFpHint(); /* aponta o botão grande: cabine em 1 toque */
   }else{
     setControlLabels(false);
     newMission();
@@ -1729,7 +1775,7 @@ var KEYMAP={KeyW:"forward",ArrowUp:"forward",KeyS:"reverse",ArrowDown:"reverse",
 document.addEventListener("keydown",function(e){
   if(typeof phoneOpen!=="undefined"&&phoneOpen&&KEYMAP[e.code])return;
   if(KEYMAP[e.code]){input[KEYMAP[e.code]]=true;e.preventDefault();}
-  if(e.code==="KeyC"&&state==="playing")cycleCamera();
+  if(e.code==="KeyC"&&(state==="playing"||state==="driving"))toggleFirstPerson();
   if(state==="playing"&&(e.code==="Equal"||e.code==="NumpadAdd"))setZoom(camZoomTarget*0.82);
   if(state==="playing"&&(e.code==="Minus"||e.code==="NumpadSubtract"))setZoom(camZoomTarget*1.22);
   if(e.code==="KeyT"||e.code==="KeyB"){phoneOpen?closePhone():openPhone();}
@@ -1775,11 +1821,48 @@ document.querySelectorAll(".ctl").forEach(function(btn){
 });
 function cycleCamera(){
   camMode=(camMode+1)%3;
-  resetCamera();
+  resetCamera();updateFpButton();
   if(isCraneMode())
-    toast(camMode===0?"📷 Câmera do cais — arraste a tela para girar":camMode===1?"📷 Câmera alta do porto":"📷 Cabine do guindaste — arraste p/ olhar p/ baixo",1900);
+    toast(camMode===0?"📷 Câmera do cais — arraste a tela para girar":camMode===1?"📷 Câmera alta do porto":"👁 Cabine do guindaste — arraste p/ olhar p/ baixo",1900);
+  else if(state==="driving")
+    toast(camMode===2?"👁 Dentro do carro — arraste p/ olhar":"📷 Câmera externa do carro",1900);
   else
-    toast(camMode===0?"📷 Câmera atrás — arraste a tela para girar":camMode===1?"📷 Câmera alta — arraste a tela para girar":"📷 Banco do operador — garfos à vista, arraste p/ olhar",1900);
+    toast(camMode===0?"📷 Câmera atrás — arraste a tela para girar":camMode===1?"📷 Câmera alta — arraste a tela para girar":"👁 Banco do operador — garfos à vista, arraste p/ olhar",1900);
+}
+/* botão grande 👁 1ª PESSOA: um toque entra direto na cabine
+   (empilhadeira, guindaste ou carro), outro toque volta p/ fora.
+   Laranja = está em primeira pessoa. */
+function updateFpButton(){
+  var b=document.getElementById("btnFirstPerson");if(!b)return;
+  var on=camMode===2;
+  b.classList.toggle("fp-on",on);
+  b.innerHTML=on
+    ?'<span class="fpMain">📷 CÂMERA EXTERNA</span><small class="fpSub">você está em 1ª pessoa</small>'
+    :'<span class="fpMain">👁 1ª PESSOA</span><small class="fpSub">entrar na cabine</small>';
+}
+function toggleFirstPerson(){
+  if(state!=="playing"&&state!=="driving")return;
+  hideFpHint();
+  camMode=camMode===2?0:2;
+  resetCamera();updateFpButton();initAudio();
+  if(camMode===2)
+    toast(isCraneMode()?"👁 Cabine do guindaste — arraste p/ olhar p/ baixo"
+      :state==="driving"?"👁 Dentro do carro — arraste p/ olhar"
+      :"👁 Banco do operador — garfos à vista, arraste p/ olhar",2000);
+  else
+    toast("📷 Câmera externa — arraste a tela para girar",1600);
+}
+var fpHintTimer=0;
+function showFpHint(){
+  var h=document.getElementById("fpHint");if(!h)return;
+  h.classList.remove("hidden");
+  document.body.classList.add("fp-hint-on");
+  clearTimeout(fpHintTimer);fpHintTimer=setTimeout(hideFpHint,7000);
+}
+function hideFpHint(){
+  var h=document.getElementById("fpHint");if(h)h.classList.add("hidden");
+  document.body.classList.remove("fp-hint-on");
+  clearTimeout(fpHintTimer);
 }
 function resetCamera(){camYawOffset=0;camHeightOffset=0;}
 function showCamHint(){
@@ -2066,6 +2149,8 @@ bindTap("btnResume",resumeGame);
 bindTap("btnRestart",startGame);
 bindTap("btnPause",function(){(state==="playing"||state==="driving")?pauseGame():resumeGame();});
 bindTap("btnCamera",cycleCamera);
+bindTap("btnFirstPerson",toggleFirstPerson);
+updateFpButton();
 document.getElementById("btnSound").addEventListener("click",function(){
   soundOn=!soundOn;this.textContent=soundOn?"🔊":"🔇";
   if(master)master.gain.value=soundOn?0.9:0;
@@ -4560,6 +4645,16 @@ function frameInner(ts){
                -21+Math.cos(camYawOffset)*cDist];
       look=[focusX,4.2,-21.5];
     }
+  }else if(camMode===2&&(state==="driving"||(state==="paused"&&pausedFrom==="driving"))){
+    /* banco do motorista: painel, volante e rua à vista */
+    var lookA2=player.angle+camYawOffset;
+    desired=[player.x+Math.cos(player.angle)*0.38-fx*0.12,1.27,
+             player.z-Math.sin(player.angle)*0.38-fz*0.12];
+    var carPitch=clamp(-0.03+camHeightOffset*0.055,-0.55,0.45);
+    look=[desired[0]+Math.sin(lookA2)*9,
+          1.27+Math.tan(carPitch)*9,
+          desired[2]+Math.cos(lookA2)*9];
+    snap=true;
   }else if(camMode===2){
     /* banco do operador: torre, garfos e carga sempre a vista;
        a cabeca inclina acompanhando os garfos subindo */
@@ -4584,7 +4679,7 @@ function frameInner(ts){
   }
   if(isCraneMode()&&(state==="playing"||state==="paused"||state==="menu"||state==="ended")){
     desired[1]=Math.max(desired[1],2.4);
-  }else if(camMode!==2||state==="menu"||state==="driving"){
+  }else if(camMode!==2||state==="menu"){
     if(state==="driving"){
       desired[0]=clamp(desired[0],-70,70);
       desired[2]=clamp(desired[2],-17,17);
@@ -4716,8 +4811,11 @@ function frameInner(ts){
     box(p.x,p.y,p.z,s,s,s,p.color,p.t*4,p.t*3,0,0.3,0.9);
   });
   /* interior da cabine por cima da cena (1a pessoa) */
-  if(camMode===2&&(state==="playing"||state==="paused"))
-    drawCabInterior(isCraneMode()?"crane":"fork",t);
+  if(camMode===2&&(state==="playing"||state==="paused"||state==="driving")){
+    var cabKind=(state==="driving"||(state==="paused"&&pausedFrom==="driving"))?"car"
+      :isCraneMode()?"crane":"fork";
+    drawCabInterior(cabKind,t);
+  }
   flushInst(true);flushInst(false);
   window.__fxStats={draws:frameDraws,instDraws:frameInstDraws,instances:frameInstances,
     fxLevel:fxLevel,qLevel:qLevel,dprScale:dprScale,instancing:!!instExt};
@@ -5337,6 +5435,18 @@ function startShipDeparture(){
 }
 function smooth01(v){v=clamp(v,0,1);return v*v*(3-2*v);}
 function updateShip(dt){
+  /* fumaça leve da chaminé sempre; mais forte navegando */
+  if(ship.phase!=="away"){
+    ship.smokeT-=dt;
+    if(ship.smokeT<=0){
+      ship.smokeT=ship.speed>1?0.45:1.15;
+      var fn0=shipLocal(26.6,-1.35);
+      particles.push({x:fn0[0],y:11.55,z:fn0[1],vx:-0.55-Math.random()*0.4,
+        vy:1.0+Math.random()*0.45,vz:0.22,t:0,life:2.6,
+        size:ship.speed>1?0.55:0.4,color:"#9aa4ab"});
+      if(particles.length>220)particles.splice(0,particles.length-220);
+    }
+  }
   if(ship.phase==="docked"){
     ship.x=0;ship.z=-33;ship.ry=0;ship.moor=1;ship.speed=0;
     ship.gullT-=dt;
@@ -5355,15 +5465,6 @@ function updateShip(dt){
   }
   ship.wake.forEach(function(w){w.age+=dt;});
   ship.wake=ship.wake.filter(function(w){return w.age<9;});
-  /* fumaca da chamine com o navio em movimento */
-  ship.smokeT-=dt;
-  if(ship.speed>1&&ship.smokeT<=0){
-    ship.smokeT=0.5;
-    var fn=shipLocal(26.4,-1.6);
-    particles.push({x:fn[0],y:10.6,z:fn[1],vx:-0.6-Math.random()*0.4,
-      vy:1.1+Math.random()*0.5,vz:0.25,t:0,life:2.6,size:0.55,color:"#9aa4ab"});
-    if(particles.length>220)particles.splice(0,particles.length-220);
-  }
   if(ship.phase==="depart"){
     if(!ship.horned&&t>0.5){ship.horned=true;shipHorn(true);}
     ship.moor=1-smooth01((t-0.9)/1.9);            /* cabos soltos */
@@ -5745,6 +5846,67 @@ function drawCabInterior(kind,t){
     });
     bx(-0.42,-0.82,0.34,0.34,0.22,0.4,"#2c4a73");   /* joelhos */
     bx(0.42,-0.82,0.34,0.34,0.22,0.4,"#2c4a73");
+  }else if(kind==="car"){
+    /* ===== carro do funcionário: painel, volante, espelhos, capô ===== */
+    bx(-0.64,0.04,0.80,0.09,1.3,0.09,DK,0,1,6,0,0.20);   /* coluna A esq. */
+    bx(1.08,0.04,0.98,0.09,1.3,0.09,DK,0,1,6,0,-0.20);   /* coluna A dir. */
+    bx(0.22,0.64,0.88,1.95,0.13,0.13,DK,0,1,6);          /* teto/parabrisa */
+    bx(0.22,0.10,0.90,1.80,0.98,0.012,"#bfe0f2",0.10,0.05,7); /* vidro */
+    bx(-0.10,0.18,0.86,0.18,0.85,0.01,"#ffffff",0.22,0.09,7,0,0.55);
+    bx(0.38,-0.64,1.80,1.78,0.07,1.55,carModel().color,0,1,6); /* capô */
+    bx(0.22,-0.54,0.74,1.90,0.36,0.44,PN,0,1,6);         /* painel */
+    bx(0.22,-0.37,0.68,1.84,0.06,0.52,"#39424a",0,1,6,-0.35);
+    /* quadro de instrumentos: velocidade + avisos */
+    bx(-0.02,-0.40,0.54,0.44,0.17,0.03,"#10161c",0.4);
+    var spdW=0.34*clamp(Math.abs(player.speed)/22,0,1);
+    bx(-0.02-0.17+spdW/2,-0.375,0.52,Math.max(spdW,0.012),0.035,0.012,"#58d68a",0.9);
+    bx(-0.14,-0.435,0.52,0.045,0.03,0.012,"#ffb020",input.brake?1.0:0.15);
+    bx(-0.06,-0.435,0.52,0.045,0.03,0.012,"#7be495",input.forward?0.95:0.2);
+    bx(0.02,-0.435,0.52,0.045,0.03,0.012,"#9fd3e8",0.5);
+    bx(0.10,-0.435,0.52,0.045,0.03,0.012,"#ff5a4a",player.speed<-0.2?1.0:0.12);
+    /* multimídia com rota até o trabalho */
+    bx(0.50,-0.36,0.64,0.36,0.24,0.035,DK,0,1,6);
+    bx(0.50,-0.36,0.615,0.32,0.20,0.015,"#0d2b3d",0.6);
+    segP(0.38,-0.43,0.605,0.48,-0.38,0.605,0.016,"#58d68a");
+    segP(0.48,-0.38,0.605,0.60,-0.30,0.605,0.016,"#58d68a");
+    bx(0.38,-0.43,0.60,0.035,0.035,0.012,"#ffd54a",0.9);
+    bx(0.60,-0.30,0.60,0.04,0.04,0.012,"#e86a2a",0.9);
+    /* saídas de ar + pisca-alerta */
+    [-0.48,0.86].forEach(function(vx){bx(vx,-0.42,0.60,0.16,0.06,0.02,"#10161c",0.25);});
+    bx(0.50,-0.52,0.56,0.07,0.05,0.02,"#e03c31",0.55);
+    /* volante que gira com o esterço + mãos de 5 dedos */
+    var cwc=[0,-0.44,0.54],cwr=0.21,cSteer=player.steer*2.2;
+    for(var ci=0;ci<16;ci++){
+      var ca1=ci/16*Math.PI*2+cSteer,ca2=(ci+1)/16*Math.PI*2+cSteer;
+      segP(cwc[0]+Math.cos(ca1)*cwr,cwc[1]+Math.sin(ca1)*cwr,cwc[2],
+           cwc[0]+Math.cos(ca2)*cwr,cwc[1]+Math.sin(ca2)*cwr,cwc[2],0.034,"#191d20");
+    }
+    [Math.PI,0,Math.PI*1.5].forEach(function(base){
+      var sa2=base+cSteer;
+      segP(cwc[0],cwc[1],cwc[2],cwc[0]+Math.cos(sa2)*cwr,cwc[1]+Math.sin(sa2)*cwr,cwc[2],0.03,"#39424a");
+    });
+    bx(cwc[0],cwc[1],cwc[2]-0.01,0.13,0.10,0.05,"#39424a",0,1,6);
+    segP(cwc[0],cwc[1]-0.03,cwc[2]+0.03,cwc[0],-0.54,0.70,0.05,"#59636b");
+    [[Math.PI,-1],[0,1]].forEach(function(hd){
+      var ha2=hd[0]+cSteer;
+      var hp2=[cwc[0]+Math.cos(ha2)*cwr,cwc[1]+Math.sin(ha2)*cwr,cwc[2]-0.015];
+      drawHandAt(P(hp2[0],hp2[1],hp2[2]),R,U,F,1.05,0.85,skin,null,hd[1]>0);
+      var elb=P(hd[1]*0.52,-0.84,0.12),wri=P(hp2[0],hp2[1]-0.08,hp2[2]-0.06);
+      drawSeg(elb[0],elb[1],elb[2],wri[0],wri[1],wri[2],0.10,"#2c4a73");
+    });
+    /* espelho interno + retrovisor esquerdo */
+    segP(0.38,0.58,0.86,0.38,0.49,0.82,0.025,DK);
+    bx(0.38,0.43,0.82,0.36,0.12,0.03,DK,0,1,6);
+    bx(0.38,0.43,0.80,0.33,0.095,0.012,"#9fd3e8",0.4,0.95,7);
+    bx(-0.80,0.14,0.72,0.17,0.12,0.035,DK,0,1,6);
+    bx(-0.80,0.14,0.70,0.15,0.10,0.012,"#9fd3e8",0.4,0.95,7);
+    /* porta, console, câmbio e joelhos */
+    bx(-0.74,-0.48,0.32,0.08,0.58,0.95,PN,0,1,6);
+    bx(0.44,-0.78,0.40,0.30,0.20,0.62,PN,0,1,6);
+    segP(0.44,-0.70,0.46,0.44,-0.56,0.42,0.028,"#11161a");
+    bx(0.44,-0.545,0.42,0.06,0.06,0.06,"#39424a",0.2,1,6);
+    bx(-0.28,-0.88,0.32,0.32,0.22,0.4,"#2c4a73");
+    bx(0.24,-0.88,0.32,0.32,0.22,0.4,"#2c4a73");
   }else{
     /* ===== empilhadeira: volante, painel, alavancas, espelhos ===== */
     bx(-0.60,0.02,0.64,0.065,1.15,0.07,DK);bx(0.60,0.02,0.64,0.065,1.15,0.07,DK);
@@ -5827,12 +5989,19 @@ function drawShip(t){
   var bob=Math.sin(t*0.8)*0.07+(ship.speed>1?Math.sin(t*1.3)*0.05:0);
   var ry=ship.ry,hull=SHIP_HULLS[ship.hull%SHIP_HULLS.length];
   function S(lx,ly,lz){var w=shipLocal(lx,lz);return[w[0],ly+bob,w[1]];}
+  /* instanciado: navio detalhado sem pesar no iPhone (Skin 30) */
   function bx(lx,ly,lz,sx,sy,sz,col,ery,em,al,mode){
-    var w=S(lx,ly,lz);box(w[0],w[1],w[2],sx,sy,sz,col,ry+(ery||0),0,0,em||0,al===undefined?1:al,mode||0);
+    var w=S(lx,ly,lz);ibox(w[0],w[1],w[2],sx,sy,sz,col,ry+(ery||0),0,0,em||0,al===undefined?1:al,mode||0);
   }
   function cy(lx,ly,lz,sx,sy,sz,col,em,al,mode){
-    var w=S(lx,ly,lz);cyl(w[0],w[1],w[2],sx,sy,sz,col,ry,0,0,em||0,al===undefined?1:al,mode||0);
+    var w=S(lx,ly,lz);icyl(w[0],w[1],w[2],sx,sy,sz,col,ry,0,0,em||0,al===undefined?1:al,mode||0);
   }
+  function seg(x1,y1,z1,x2,y2,z2,th,col,em,al){
+    var p=S(x1,y1,z1),q=S(x2,y2,z2);
+    drawSeg(p[0],p[1],p[2],q[0],q[1],q[2],th,col,em||0,al);
+  }
+  var shipDist=dist2(ship.x,ship.z,camPos[0],camPos[2]);
+  var detail=qLevel>=1||shipDist<46; /* miudezas só de perto/no iPhone */
   /* esteira na agua atras da popa */
   ship.wake.forEach(function(w){
     var a=clamp(0.42-w.age*0.045,0,0.42)*(0.5+w.sp*0.06);
@@ -5843,41 +6012,223 @@ function drawShip(t){
   });
   var sh=S(1.2,0,-0.8);
   box(sh[0],-0.16,sh[2],58,0.03,9.5,"#0c2a3d",ry,0,0,0,0.35);
-  /* casco com ferrugem real (Rust006) + linha d'agua + marcas de calado */
+  /* ===== casco: ferrugem real (Rust006), linha de flutuação,
+     faixa, nome em letras, ferrugem escorrendo e marcas de calado ===== */
   bx(0,1.55,0,56,3.3,7.6,hull,0,0,1,12);
-  bx(0,0.35,0,56.4,0.7,7.9,"#96281b",0,0,1,6);
-  bx(0,CRANE_DECK_Y-0.22,0,56,0.45,8.1,"#39424a",0,0,1,6);
-  bx(-29.6,1.8,0,4.6,2.7,5.4,"#96281b",0.55,0,1,6);       /* proa */
-  bx(-31.2,0.7,0,2.2,0.9,1.4,"#7d3c2e",0,0,1,12);         /* bulbo */
-  [-26,-18,-10,10,18,26].forEach(function(lx){
-    bx(lx,1.1,3.84,0.5,1.7,0.06,"#f4f7f9",0,0.18,0.85);  /* calado */
+  bx(0,0.35,0,56.4,0.7,7.9,"#96281b",0,0,1,6);            /* fundo vermelho */
+  bx(0,CRANE_DECK_Y-0.22,0,56,0.45,8.1,"#39424a",0,0,1,6); /* convés */
+  [3.83,-3.83].forEach(function(sz){
+    bx(0,0.82,sz,56,0.24,0.06,"#171c20");                 /* linha de flutuação */
+    bx(0,3.32,sz+ (sz>0?0.03:-0.03),54,0.16,0.08,"#ffd54a",0,0.25,0.9);
+    if(detail)[[-23,1.7],[-15,2.2],[-6,1.4],[4,2.0],[12,1.5],[20,2.3]].forEach(function(rs){
+      bx(rs[0],3.1-rs[1]/2,sz+(sz>0?0.02:-0.02),0.42,rs[1],0.05,"#7d4526",0,0,0.45);
+    });
+    /* nome do navio em letras brancas sobre placa escura */
+    bx(-3,2.52,sz+(sz>0?0.02:-0.02),19,0.85,0.06,"#1d2733");
+    if(detail)for(var li=0;li<11;li++){
+      if(li===5)continue; /* espaço entre palavras */
+      bx(-11.2+li*1.62,2.52,sz+(sz>0?0.06:-0.06),0.95,0.52,0.04,"#f4f7f9",0,0.28,0.95);
+    }
+    /* marcas de calado na proa e na popa */
+    if(detail)for(var di=0;di<4;di++){
+      bx(-26.6,0.65+di*0.55,sz+(sz>0?0.03:-0.03),0.6,0.1,0.05,"#f4f7f9",0,0.15,0.9);
+      bx(26.9,0.65+di*0.55,sz+(sz>0?0.03:-0.03),0.6,0.1,0.05,"#f4f7f9",0,0.15,0.9);
+    }
   });
-  bx(-27.5,2.6,3.84,1.1,1.1,0.08,"#232a30",0,0,1,6);      /* ancora */
-  bx(0,2.5,3.86,30,0.85,0.08,"#f4f7f9",0,0.22,0.9);       /* nome no casco */
-  bx(0,3.32,3.86,54,0.16,0.08,"#ffd54a",0,0.25,0.9);      /* faixa */
-  /* superestrutura com ponte, radar girando, baleeira, chamine */
-  bx(24.8,6.3,0,5.2,5.4,6.2,"#f4f7f9",0,0,1,6);
-  bx(24.8,8.15,3.15,4.4,0.9,0.1,"#2c4a73",0,0.4,0.9,7);
-  bx(24.8,6.9,3.15,4.4,0.7,0.1,"#9fd3e8",0,0.35,0.85,7);
-  bx(24.8,5.6,3.15,4.4,0.6,0.1,"#9fd3e8",0,0.3,0.85,7);
-  bx(22.15,7.4,0,0.1,1.1,5.4,"#2c4a73",0,0.35,0.9,7);
-  cy(24.8,10,0,0.13,2.4,0.13,"#39424a");
-  var rad=S(24.8,11.25,0);
-  box(rad[0],rad[1],rad[2],2.3,0.12,0.34,"#e8eef2",ry+t*1.9,0,0,0.2);
-  cy(26.4,9.3,-1.6,0.85,1.9,0.85,"#232a30",0,1,6);
-  bx(26.4,10.05,-1.6,0.88,0.4,0.88,hull,0,0.1,1,6);
-  bx(24.8,4.55,3.35,3.6,0.85,0.95,"#e86a2a",0,0.12,1,6);  /* baleeira */
-  bx(24.8,5.05,3.35,3.2,0.2,0.8,"#f4f7f9",0,0.1,1,6);
-  /* luzes de navegacao: verde boreste, vermelha bombordo, branca no mastro */
-  cy(-28.6,4.6,2.6,0.26,0.26,0.26,"#58d68a",1.1);
-  cy(-28.6,4.6,-2.6,0.26,0.26,0.26,"#ff5a4a",1.1);
-  cy(24.8,11.5,0,0.24,0.24,0.24,"#fff6d8",1.0);
-  glow(rad[0],rad[1]+0.3,rad[2],2.6,"#fff6d8",0.35);
-  /* parapeito do conves */
-  if(qLevel>=1)for(var px=-27;px<=27;px+=3.4){
-    bx(px,4.15,3.95,0.07,0.85,0.07,"#8d9aa5");
+  /* ===== proa afilada em degraus + roda de proa + bulbo ===== */
+  bx(-28.4,1.62,0,3.4,3.25,6.9,hull,0,0,1,12);
+  bx(-30.2,1.62,0,3.2,3.25,4.9,hull,0,0,1,12);
+  bx(-31.7,1.62,0,2.6,3.25,2.7,hull,0,0,1,12);
+  bx(-30.2,0.35,0,3.3,0.7,5.1,"#96281b",0,0,1,6);
+  bx(-31.7,0.35,0,2.7,0.7,2.9,"#96281b",0,0,1,6);
+  bx(-29.8,CRANE_DECK_Y-0.22,0,6.9,0.45,5.7,"#39424a",0,0,1,6);
+  bx(-32.2,CRANE_DECK_Y-0.22,0,2.7,0.45,3.0,"#39424a",0,0,1,6);
+  seg(-32.85,0.15,0,-33.35,3.95,0,0.36,"#2c3540");        /* roda de proa */
+  seg(-33.7,0.38,0,-31.3,0.38,0,0.88,"#96281b");          /* bulbo */
+  cy(-33.75,0.38,0,0.82,0.82,0.82,"#96281b",0,1,6);
+  /* nome pequeno na proa, dos dois bordos */
+  [1,-1].forEach(function(sd){
+    bx(-29.3,2.95,sd*2.62,3.4,0.55,0.06,"#1d2733",sd*0.42);
+    if(detail)for(var ni=0;ni<5;ni++)
+      bx(-30.4+ni*0.62,2.95,sd*(2.95-ni*0.26),0.4,0.34,0.04,"#f4f7f9",sd*0.42,0.25,0.95);
+  });
+  /* ===== popa: espelho, nome, leme e hélice que gira navegando ===== */
+  bx(28.15,1.7,0,0.7,3.3,7.1,hull,0,0,1,12);
+  bx(28.55,2.72,0,0.08,0.75,3.6,"#1d2733");
+  if(detail)for(var si=0;si<5;si++)
+    bx(28.6,2.72,-1.25+si*0.62,0.05,0.42,0.4,"#f4f7f9",0,0.25,0.95);
+  bx(28.35,-0.55,0,0.95,1.5,0.18,"#5b3a2e",0,0,1,6);      /* leme */
+  seg(27.6,-0.55,0,28.62,-0.55,0,0.22,"#39424a");         /* eixo */
+  var propA=t*(0.4+ship.speed*1.6);
+  for(var pb=0;pb<4;pb++){
+    var pa=propA+pb*Math.PI/2;
+    seg(28.68,-0.55,0,28.68,-0.55+Math.sin(pa)*0.95,Math.cos(pa)*0.95,0.17,"#b08a3e");
   }
-  bx(0,4.55,3.95,55,0.07,0.07,"#8d9aa5");
+  cy(28.68,-0.55,0,0.34,0.34,0.34,"#8a6a2e",0,1,6);
+  /* ===== amurada + corrimão dos dois bordos e da proa ===== */
+  [3.98,-3.98].forEach(function(sz){
+    bx(0,4.06,sz,55,0.66,0.12,hull,0,0,1,6);
+    bx(0,4.43,sz,55,0.09,0.22,"#8d9aa5",0,0,1,6);
+    seg(-27.4,4.86,sz,27.4,4.86,sz,0.055,"#aeb9c0");
+    if(detail)for(var rp=-26;rp<=26;rp+=4)
+      bx(rp,4.64,sz,0.06,0.44,0.06,"#8d9aa5");
+    seg(-27.4,4.86,sz,-32.7,4.86,sz>0?0.85:-0.85,0.055,"#aeb9c0");
+    seg(-27.4,4.42,sz,-32.7,4.42,sz>0?0.85:-0.85,0.16,hull);
+  });
+  /* passarelas ao longo das pilhas + corrimão interno */
+  [2.88,-2.95].forEach(function(wz){
+    bx(0,3.92,wz,46,0.12,0.72,"#59636b",0,0,1,6);
+    seg(-23,4.48,wz+(wz>0?0.34:-0.34),23,4.48,wz+(wz>0?0.34:-0.34),0.05,"#ffd54a");
+    if(detail)for(var wp=-22;wp<=22;wp+=5.5)
+      bx(wp,4.22,wz+(wz>0?0.34:-0.34),0.06,0.52,0.06,"#8d9aa5");
+  });
+  /* ===== castelo de proa: guincho da âncora, corrente, âncoras,
+     cabeços, escotilha e mastro de proa com luz ===== */
+  [1.75,-1.75].forEach(function(wz){
+    bx(-26.5,4.12,wz,1.6,0.78,1.15,"#39424a",0,0,1,6);    /* guincho */
+    cy(-26.5,4.62,wz,0.92,0.5,0.92,"#59636b",0,1,6);      /* tambor */
+    cy(-26.5,4.62,wz,0.4,0.62,0.4,"#232a30",0,1,6);
+    seg(-26.9,4.45,wz,-27.9,3.35,wz>0?3.75:-3.75,0.1,"#232a30"); /* corrente */
+    if(detail)for(var ci2=0;ci2<5;ci2++){
+      var ck=ci2/4;
+      bx(lerp(-26.9,-27.9,ck),lerp(4.45,3.35,ck),lerp(wz,wz>0?3.75:-3.75,ck),
+         0.17,0.12,0.17,"#171c20");
+    }
+  });
+  [1,-1].forEach(function(sd){
+    var az=sd*3.86;
+    bx(-27.85,2.8,az,0.8,0.8,0.12,"#171c20",0,0,1,6);     /* escovém */
+    seg(-27.85,3.18,az+sd*0.1,-27.85,2.02,az+sd*0.1,0.14,"#2c3540"); /* haste */
+    seg(-28.32,3.02,az+sd*0.1,-27.38,3.02,az+sd*0.1,0.11,"#2c3540"); /* cepo */
+    seg(-27.85,2.08,az+sd*0.1,-28.42,2.52,az+sd*0.1,0.12,"#2c3540"); /* braços */
+    seg(-27.85,2.08,az+sd*0.1,-27.28,2.52,az+sd*0.1,0.12,"#2c3540");
+    bx(-28.48,2.62,az+sd*0.1,0.34,0.42,0.09,"#2c3540",0.55,0,1,6);  /* unhas */
+    bx(-27.22,2.62,az+sd*0.1,0.34,0.42,0.09,"#2c3540",-0.55,0,1,6);
+    cy(-27.85,3.3,az+sd*0.1,0.2,0.2,0.2,"#39424a",0,1,6); /* anete */
+  });
+  [[-25.1,3.35],[-25.1,-3.35],[27.3,3.35],[27.3,-3.35]].forEach(function(bp){
+    cy(bp[0],4.02,bp[1]-0.22,0.24,0.62,0.24,"#232a30",0,1,6); /* cabeços */
+    cy(bp[0],4.02,bp[1]+0.22,0.24,0.62,0.24,"#232a30",0,1,6);
+    bx(bp[0],4.36,bp[1],0.3,0.1,0.72,"#39424a",0,0,1,6);
+  });
+  bx(-24.7,3.98,0,2.3,0.42,2.7,"#59636b",0,0,1,6);        /* escotilha */
+  bx(-24.7,4.24,0,2.0,0.12,2.4,"#39424a",0,0,1,6);
+  cy(-27.7,6.7,0,0.15,6.0,0.15,"#39424a",0,1,6);          /* mastro de proa */
+  bx(-27.7,8.75,0,0.1,0.1,2.3,"#39424a");
+  seg(-27.7,9.55,0,-33.1,4.1,0,0.035,"#2c3540");          /* estai */
+  seg(-27.7,9.2,0,-24.2,4.0,3.6,0.03,"#2c3540");
+  seg(-27.7,9.2,0,-24.2,4.0,-3.6,0.03,"#2c3540");
+  cy(-27.7,9.85,0,0.25,0.25,0.25,"#fff6d8",1.05);         /* luz de mastro */
+  /* guindaste de bordo no castelo (provisão) */
+  cy(-23.9,5.25,-2.85,0.58,3.1,0.58,"#e07b12",0,1,6);
+  bx(-23.9,6.95,-2.85,0.85,0.75,0.85,"#f4f7f9",0,0,1,6);
+  bx(-24.35,7.05,-2.85,0.08,0.5,0.65,"#17384f",0,0.4,0.9,7);
+  seg(-23.9,7.25,-2.85,-27.6,9.6,-2.85,0.24,"#e07b12");   /* lança */
+  seg(-23.9,7.7,-2.85,-26.2,8.75,-2.85,0.05,"#2c3540");   /* tirante */
+  seg(-27.6,9.6,-2.85,-27.6,6.4,-2.85,0.04,"#2c3540");    /* cabo + gancho */
+  bx(-27.6,6.25,-2.85,0.22,0.34,0.22,"#39424a",0,0,1,6);
+  /* cogumelos de ventilação no convés */
+  if(detail)[-16,0,16].forEach(function(vx){
+    cy(vx,4.55,-3.45,0.34,1.15,0.34,"#f4f7f9",0,1,6);
+    cy(vx,5.28,-3.45,0.6,0.34,0.6,"#c0392b",0,1,6);
+  });
+  /* ===== superestrutura em andares + ponte de comando alta ===== */
+  bx(24.8,6.3,0,5.2,5.4,6.2,"#f4f7f9",0,0,1,6);
+  bx(24.8,4.32,0,5.7,1.05,6.7,"#e8eef2",0,0,1,6);
+  [5.88,7.18].forEach(function(dy){
+    bx(24.8,dy,0,5.75,0.18,6.75,"#d7dee3",0,0,1,6);       /* lajes dos andares */
+  });
+  bx(24.6,8.52,0,5.5,0.22,7.7,"#d7dee3",0,0,1,6);         /* convés da ponte */
+  bx(24.6,9.08,0,4.7,1.55,7.3,"#f4f7f9",0,0,1,6);         /* ponte */
+  bx(24.6,9.95,0,5.0,0.2,7.6,"#39424a",0,0,1,6);          /* teto da ponte */
+  /* fileira de janelas da ponte: frente e lados, vidro refletindo */
+  bx(22.22,9.32,0,0.1,0.88,6.7,"#17384f",0,0.55,0.94,7);
+  bx(22.16,9.52,-1.3,0.05,0.3,2.7,"#cfeaf7",0,0.75,0.5,7); /* reflexo */
+  [3.68,-3.68].forEach(function(wz){
+    bx(24.6,9.32,wz,4.3,0.88,0.1,"#17384f",0,0.5,0.94,7);
+    bx(23.9,9.52,wz+(wz>0?0.06:-0.06),1.9,0.28,0.05,"#cfeaf7",0,0.7,0.45,7);
+  });
+  if(detail){
+    for(var mi=-3;mi<=3;mi++)
+      bx(22.16,9.32,mi*0.96,0.06,0.88,0.1,"#f4f7f9");     /* caixilhos */
+    [3.74,-3.74].forEach(function(wz){
+      for(var mj=0;mj<4;mj++)
+        bx(23.15+mj*0.98,9.32,wz,0.1,0.88,0.06,"#f4f7f9");
+    });
+  }
+  /* asas da ponte + luzes de navegação (verde boreste, vermelha bombordo) */
+  [1,-1].forEach(function(sd){
+    bx(23.3,8.78,sd*3.85,2.4,0.72,0.55,"#f4f7f9",0,0,1,6);
+    bx(22.18,9.05,sd*3.85,0.08,0.62,0.5,"#17384f",0,0.5,0.94,7);
+    cy(22.45,8.5,sd*4.18,0.27,0.27,0.27,sd>0?"#ff5a4a":"#58d68a",1.15);
+  });
+  /* janelas dos andares, porta e escadas externas */
+  if(detail)[5.25,6.55].forEach(function(wy){
+    [3.14,-3.14].forEach(function(wz){
+      for(var wi2=0;wi2<5;wi2++)
+        bx(22.95+wi2*0.95,wy,wz,0.52,0.44,0.07,"#2c4a73",0,0.38,0.92,7);
+    });
+  });
+  bx(23.15,4.62,3.42,0.78,1.6,0.1,"#39424a",0,0,1,6);     /* porta */
+  bx(23.15,5.05,3.48,0.5,0.5,0.05,"#9fd3e8",0,0.35,0.9,7);
+  if(detail){
+    for(var st2=0;st2<4;st2++)
+      bx(23.15,4.35-st2*0.3,3.78+st2*0.3,0.9,0.09,0.36,"#59636b",0,0,1,6);
+    seg(22.65,5.15,3.62,22.65,4.15,4.85,0.05,"#ffd54a");  /* corrimão da escada */
+    seg(26.9,5.95,3.3,24.6,7.25,3.3,0.07,"#59636b");      /* escada entre andares */
+    for(var st3=0;st3<6;st3++)
+      bx(26.55-st3*0.42,6.08+st3*0.22,3.3,0.44,0.07,0.55,"#8d9aa5",0,0,1,6);
+    seg(26.9,6.75,3.58,24.6,8.05,3.58,0.05,"#ffd54a");
+  }
+  /* corrimões dos conveses da superestrutura */
+  [3.42,-3.42].forEach(function(rz){
+    seg(22.1,8.05,rz,27.5,8.05,rz,0.05,"#aeb9c0");
+    seg(22.1,6.78,rz,27.5,6.78,rz,0.05,"#aeb9c0");
+  });
+  /* botes salva-vidas laranja nos turcos, dos dois bordos */
+  [1,-1].forEach(function(sd){
+    bx(24.8,7.5,sd*3.92,3.95,0.98,1.08,"#e86a2a",0,0.1,1,6);
+    bx(24.8,8.08,sd*3.92,3.55,0.24,0.92,"#f4f7f9",0,0.08,1,6);
+    bx(24.8,7.78,sd*4.48,3.25,0.3,0.06,"#17384f",0,0.35,0.92,7);
+    bx(22.95,7.5,sd*3.92,0.5,0.8,0.9,"#d4820a",0,0.08,1,6);
+    bx(26.65,7.5,sd*3.92,0.5,0.8,0.9,"#d4820a",0,0.08,1,6);
+    [23.25,26.35].forEach(function(dx){
+      seg(dx,8.62,sd*3.35,dx,8.28,sd*3.92,0.09,"#39424a"); /* turco */
+      seg(dx,8.28,sd*3.92,dx,7.95,sd*3.92,0.04,"#2c3540"); /* cabo */
+    });
+  });
+  /* ===== chaminé, mastro principal, radar girando e antenas ===== */
+  cy(26.6,9.85,-1.35,1.18,2.7,1.18,"#232a30",0,1,6);
+  cy(26.6,10.95,-1.35,1.22,0.6,1.22,hull,0,1,6);
+  cy(26.6,11.32,-1.35,1.02,0.2,1.02,"#11161a",0,1,6);
+  cy(26.6,10.55,-1.35,1.24,0.16,1.24,"#f4f7f9",0,1,6);
+  cy(23.55,11.45,0,0.13,3.3,0.13,"#39424a",0,1,6);        /* mastro principal */
+  bx(23.55,12.35,0,1.15,0.12,1.15,"#59636b",0,0,1,6);
+  cy(23.55,12.58,0,0.32,0.38,0.32,"#39424a",0,1,6);
+  var rad=S(23.55,12.88,0);
+  ibox(rad[0],rad[1],rad[2],2.7,0.13,0.38,"#e8eef2",ry+t*1.9,0,0,0.2,1,6); /* radar */
+  cy(23.55,13.35,0,0.25,0.25,0.25,"#fff6d8",1.05);        /* luz do mastro */
+  glow(rad[0],rad[1]+0.55,rad[2],2.6,"#fff6d8",0.35);
+  seg(23.55,13.1,0,22.3,10.05,3.4,0.03,"#2c3540");
+  seg(23.55,13.1,0,22.3,10.05,-3.4,0.03,"#2c3540");
+  [2.7,-2.7].forEach(function(az2){
+    cy(25.7,11.55,az2,0.05,3.5,0.05,"#8d9aa5",0,1,6);     /* antenas chicote */
+    cy(25.7,13.35,az2,0.11,0.11,0.11,"#ff5a4a",0.8);
+  });
+  cy(25.15,10.55,2.25,0.72,0.28,0.72,"#f4f7f9",0,1,6);    /* antena satélite */
+  cy(24.95,10.3,-2.45,0.46,0.52,0.46,"#e8eef2",0,1,6);    /* domo GPS */
+  /* buzinas e holofote no teto da ponte */
+  [0.75,-0.75].forEach(function(hz){
+    bx(23.25,10.28,hz,0.75,0.3,0.3,"#d7dee3",0,0.08,1,6);
+    bx(22.82,10.28,hz,0.2,0.46,0.46,"#39424a",0,0,1,6);
+  });
+  bx(22.55,10.32,1.95,0.38,0.38,0.38,"#232a30",0,0,1,6);
+  bx(22.34,10.32,1.95,0.07,0.3,0.3,"#fff6d8",0,0.95,1,7);
+  /* bandeira na popa, tremulando */
+  seg(28.45,3.9,0,28.85,6.1,0,0.05,"#39424a");
+  var flagW=0.95+Math.sin(t*6)*0.12;
+  bx(29.32,5.72,0,flagW,0.58,0.045,"#2f9e5f",Math.sin(t*6)*0.18,0.12,1,6);
+  bx(29.32,5.72,0,flagW*0.55,0.3,0.05,"#ffd54a",Math.sin(t*6)*0.18,0.15,1,6);
   /* conteineres embarcados acompanham o navio */
   for(var b=0;b<CRANE_BAYS.length;b++)
     for(var r=0;r<CRANE_ROWS.length;r++)
@@ -5901,6 +6252,19 @@ function drawShip(t){
       drawSeg(cleat[0],cleat[1],cleat[2],mx,my,mz,0.09,"#2c3540",0,al);
       drawSeg(mx,my,mz,pr[1],0.85,-22.7,0.09,"#2c3540",0,al);
     });
+  }
+  /* escada de acesso (portaló) até o cais, só com o navio atracado */
+  if(ship.phase==="docked"){
+    for(var gi=0;gi<10;gi++)
+      ibox(23.6,3.72-gi*0.32,-29.35+gi*0.52,1.15,0.09,0.44,"#59636b",0,0,0,0,1,6);
+    [-0.62,0.62].forEach(function(go){
+      drawSeg(23.6+go,3.95,-29.5,23.6+go,0.8,-24.55,0.08,"#39424a");
+      drawSeg(23.6+go,4.9,-29.5,23.6+go,1.75,-24.55,0.05,"#ffd54a");
+      drawSeg(23.6+go,4.42,-29.5,23.6+go,1.27,-24.55,0.04,"#aeb9c0");
+    });
+    ibox(23.6,0.5,-24.25,1.45,0.18,1.1,"#39424a",0,0,0,0,1,6);
+    icyl(23.05,0.24,-24.25,0.48,0.18,0.48,"#191d20",0,0,Math.PI/2);
+    icyl(24.15,0.24,-24.25,0.48,0.18,0.48,"#191d20",0,0,Math.PI/2);
   }
   /* rebocador ajudando na manobra */
   if(ship.phase==="depart"&&ship.t>1.2){
@@ -7260,6 +7624,11 @@ function drawContainerAt(x,y,z,ry,color,lenMul){
   bx(0,y+0.95,L/2+0.02,1.7,1.7,0.06,"#39424a");
   bx(-0.42,y+0.95,L/2+0.06,0.08,1.6,0.05,"#d7dee3");
   bx(0.42,y+0.95,L/2+0.06,0.08,1.6,0.05,"#d7dee3");
+  /* travas de canto (twistlocks) e cantoneiras: pilha travada */
+  [[-0.86,-1],[0.86,-1],[-0.86,1],[0.86,1]].forEach(function(cc){
+    bx(cc[0],y+1.88,cc[1]*(L/2-0.14),0.18,0.15,0.18,"#232a30");
+    bx(cc[0],y+0.04,cc[1]*(L/2-0.14),0.18,0.12,0.18,"#232a30");
+  });
   bx(0,y+1.55,0,1.5,0.4,L*0.5,"#f4f7f9",0.12,0.85);
 }
 function drawWreckCar(x,y,z,ry,color,detail,squash){
@@ -8348,7 +8717,7 @@ function startDriving(destId){
   }
   show("menu",false);show("pauseMenu",false);show("endMenu",false);show("homeMenu",false);
   show("hud",true);show("controls",true);
-  camMode=0;resetCamera();
+  camMode=0;resetCamera();updateFpButton();hideFpHint();
   camSmooth=[player.x-10,5.6,player.z];lookSmooth=[player.x+4,1.1,player.z];
   var d=destInfo(destId);
   el.missionTitle.textContent="🚗 Dirija até: "+d.icon+" "+d.name;
@@ -8499,7 +8868,7 @@ function drawDrivingScene(t){
   traffic.forEach(function(c){
     drawCarAt(c.x,c.z,c.dir,c.color,c.type,c.wheel);
   });
-  drawEmployeeCarAt(player.x,player.z,player.angle,player.wheelSpin);
+  if(camMode!==2)drawEmployeeCarAt(player.x,player.z,player.angle,player.wheelSpin);
   drawClouds(t,66);
 }
 
