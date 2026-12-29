@@ -484,7 +484,7 @@
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
   </div>
-  <div id="versionSeal">v25 • personagens atléticos • painel fixo • espelhos reais</div>
+  <div id="versionSeal">v26 • braços redondos e suaves • personagens musculosos</div>
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
@@ -843,7 +843,7 @@ var FRAG_BODY=
  "else if(uMode>9.5&&uMode<10.5){tile=2.0;tscale=1.0;tuv=vec2(vL.z*2.2,vL.y*1.1);texMix=0.72;}"+
  "else if(uMode>12.5&&uMode<13.5){tile=3.0;tscale=0.16;tuv=vec2(abs(N.x)>0.5?vW.z:vW.x,vW.y);texMix=0.92;texTint=0.0;}"+
  "else if(uMode>2.5&&uMode<3.5){tile=4.0;tscale=1.0;tuv=vec2(vL.z*1.6+vL.x,vL.y*1.2);texMix=0.62;}"+
- "else if(uMode>17.5){tile=5.0;tscale=0.11;tuv=vW.xz;texMix=0.80;texTint=0.35;}"+
+ "else if(uMode>17.5&&uMode<18.5){tile=5.0;tscale=0.11;tuv=vW.xz;texMix=0.80;texTint=0.35;}"+
  "else if(uMode>11.5&&uMode<12.5){tile=6.0;tscale=0.10;tuv=wuv;texMix=0.78;texTint=0.30;}"+
  "else if(uMode>3.5&&uMode<4.5){tile=7.0;tscale=0.12;tuv=vec2(abs(N.x)>0.5?vW.z:vW.x,vW.y);texMix=0.78;}"+
  "else if(uMode>13.5&&uMode<14.5){tile=0.0;tscale=0.13;tuv=vW.xz;texMix=0.55;}"+
@@ -893,7 +893,7 @@ var FRAG_BODY=
    "base*=1.0-tj*0.16;"+
    "float streak=pow(0.5+0.5*sin(vW.x*0.85),6.0)+pow(0.5+0.5*sin(vW.z*0.85+1.7),6.0);"+
    "base+=vec3(1.0,0.95,0.85)*streak*0.045*detail;specK=0.85;specP=72.0;}"+
- "else if(uMode>17.5){"+ /* terra batida / grama: torrões e manchas */
+ "else if(uMode>17.5&&uMode<18.5){"+ /* terra batida / grama: torrões e manchas */
    "base*=1.0+(hash(floor(vW.xz*15.0))-0.5)*0.18*detail;"+
    "float clod=hash(floor(vW.xz*3.0));base*=0.92+clod*0.16;"+
    "float dry=sin(vW.x*0.19-0.8)*sin(vW.z*0.15+2.1);base*=1.0-smoothstep(0.4,0.9,dry)*0.12;specK=0.04;}"+
@@ -931,6 +931,7 @@ var FRAG_BODY=
    "float scr=step(0.965,hash(vec2(floor((vW.x+vW.z)*38.0),floor(vW.y*3.0))));"+
    "base+=scr*0.07*detail;specK=0.42;specP=34.0;}"+
  "else if(uMode>6.5&&uMode<7.5){specK=0.8;specP=52.0;}"+ /* vidro */
+ "else if(uMode>18.5){specK=0.20;specP=28.0;}"+ /* pele/tecido do corpo: liso, sem ruido em celulas */
  /* aplica a textura real: tiles de tinta multiplicam a cor do objeto
     (conteiner continua da cor dele, asfalto continua escuro), tijolo/
     grama/ferrugem usam a cor fotografada. Normal do mapa quebra a luz
@@ -945,12 +946,12 @@ var FRAG_BODY=
  "else N=normalize(N+vec3(texNxy.x,texNxy.y,0.0)*nstr);"+
  "specK*=clamp(1.30-texRough,0.35,1.15);}"+
  /* normal procedural barata nos pisos: a luz quebra como relevo */
- "if(N.y>0.7&&(uMode<1.5||(uMode>10.5&&uMode<11.5)||uMode>13.5))"+
+ "if(N.y>0.7&&uMode<18.5&&(uMode<1.5||(uMode>10.5&&uMode<11.5)||uMode>13.5))"+
    "N=normalize(N+vec3(sin(vW.z*12.7+sin(vW.x*3.1)*2.0),0.0,sin(vW.x*11.3))*0.035*detail);"+
  "vec3 L=normalize(vec3(-0.45,0.85,0.35));vec3 L2=normalize(vec3(0.65,0.35,-0.55));"+
  "float diff=pow(dot(N,L)*0.5+0.5,1.7);float fill=pow(dot(N,L2)*0.5+0.5,2.2);"+
  "vec3 hemi=mix(vec3(0.41,0.39,0.36),vec3(0.57,0.63,0.71),N.y*0.5+0.5);"+
- "float rough=0.7+0.6*hash(floor(vW.xz*9.0)+floor(vW.yy*9.0));"+
+ "float rough=uMode>18.5?1.0:0.7+0.6*hash(floor(vW.xz*9.0)+floor(vW.yy*9.0));"+
  "float spec=pow(max(dot(reflect(-L,N),V),0.0),specP)*specK*rough;"+
  "float fres=pow(1.0-max(dot(N,V),0.0),3.0);"+
  "vec3 R=reflect(-V,N);"+
@@ -1007,7 +1008,7 @@ var FRAG_BODY_LITE=
    "gl_FragColor=vec4(base,a);return;}"+
  "if(uMode>16.5&&uMode<17.5){vec2 e=abs(vL.xz)*2.0;"+
    "gl_FragColor=vec4(base,uAlpha*smoothstep(1.0,0.5,max(e.x,e.y)));return;}"+
- "base*=1.0+(hash(floor(vW.xz*13.0)+floor(vW.yy*13.0))-0.5)*0.10;"+
+ "if(uMode<18.5)base*=1.0+(hash(floor(vW.xz*13.0)+floor(vW.yy*13.0))-0.5)*0.10;"+
  "if(uMode>8.5&&uMode<9.5){base*=0.94+0.06*sin(vW.x*0.8+uTime*1.3+vW.z);specK=0.85;specP=56.0;}"+
  "else if(uMode>9.5&&uMode<10.5){if(abs(vL.x)>0.47)base*=0.90+sin(vL.z*44.0)*0.075;specK=0.38;specP=30.0;}"+
  "else if(uMode>12.5&&uMode<13.5){float bu=abs(N.x)>0.5?vW.z:vW.x;"+
@@ -1222,8 +1223,45 @@ function taperGeom(seg){
   for(i=0;i<seg;i++)idx.push(top,top+1+i,top+2+i);
   return makeGeom(pos,nor,idx);
 }
+/* membro esculpido (v26): superficie de revolucao com perfil anatomico
+   suave (Catmull-Rom) — ponta da articulacao grossa arredondada em
+   -Y, ventre do musculo, afunilando ate a articulacao fina tambem
+   arredondada em +Y. Sem tampas planas, sem faces de caixa: e o
+   braco/antebraco/coxa/canela/dedo da escultura de referencia. */
+function limbGeom(seg){
+  var cp=[[-0.50,0.015],[-0.485,0.17],[-0.46,0.30],[-0.40,0.435],
+          [-0.30,0.495],[-0.15,0.51],[0.00,0.485],[0.15,0.435],
+          [0.28,0.38],[0.39,0.325],[0.46,0.26],[0.485,0.17],[0.50,0.015]];
+  function cr(p0,p1,p2,p3,t){
+    var t2=t*t,t3=t2*t;
+    return 0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+  }
+  var rings=14,prof=[],j,i;
+  for(j=0;j<=rings;j++){
+    var u=j/rings*(cp.length-1),k=Math.min(cp.length-2,Math.floor(u)),f=u-k;
+    var a=cp[Math.max(0,k-1)],b=cp[k],c=cp[k+1],d=cp[Math.min(cp.length-1,k+2)];
+    prof.push([clamp(cr(a[0],b[0],c[0],d[0],f),-0.5,0.5),
+               Math.max(0.012,cr(a[1],b[1],c[1],d[1],f))]);
+  }
+  var pos=[],nor=[],idx=[];
+  for(j=0;j<=rings;j++){
+    var pr=prof[Math.max(0,j-1)],nx=prof[Math.min(rings,j+1)];
+    var dy=nx[0]-pr[0],dr=nx[1]-pr[1],nl=Math.hypot(dy,dr)||1;
+    var nr=dy/nl,ny=-dr/nl; /* normal do perfil: radial x altura */
+    for(i=0;i<=seg;i++){
+      var an=i/seg*Math.PI*2,ca=Math.cos(an),sa=Math.sin(an);
+      pos.push(ca*prof[j][1],prof[j][0],sa*prof[j][1]);
+      nor.push(ca*nr,ny,sa*nr);
+    }
+  }
+  for(j=0;j<rings;j++)for(i=0;i<seg;i++){
+    var bs=j*(seg+1)+i;
+    idx.push(bs,bs+seg+1,bs+1,bs+1,bs+seg+1,bs+seg+2);
+  }
+  return makeGeom(pos,nor,idx);
+}
 var G_BOX=boxGeom(),G_RBOX=rboxGeom(),G_CYL=cylGeom(24,false),G_CONE=cylGeom(20,true),
-    G_SPH=sphGeom(18,12),G_TAPER=taperGeom(18);
+    G_SPH=sphGeom(18,12),G_TAPER=taperGeom(18),G_LIMB=limbGeom(18);
 var VP=matId(),camPos=[0,8,-14];
 var _lastGeom=null,_lastAlpha=1;
 var frameDraws=0,frameInstDraws=0,frameInstances=0;
@@ -1266,8 +1304,8 @@ function sph(x,y,z,sx,sy,sz,color,ry,rx,rz,em,al,mode){draw(G_SPH,x,y,z,sx,sy,sz
    ============================================================ */
 var G_QUAD=makeGeom([-0.5,-0.5,0,0.5,-0.5,0,0.5,0.5,0,-0.5,0.5,0],
   [0,0,1,0,0,1,0,0,1,0,0,1],[0,1,2,0,2,3]);
-[G_BOX,G_RBOX,G_CYL,G_CONE,G_SPH,G_TAPER].forEach(function(g,i){g.iid=i;});
-var INST_GEOMS=[G_BOX,G_RBOX,G_CYL,G_CONE,G_SPH,G_TAPER];
+[G_BOX,G_RBOX,G_CYL,G_CONE,G_SPH,G_TAPER,G_LIMB].forEach(function(g,i){g.iid=i;});
+var INST_GEOMS=[G_BOX,G_RBOX,G_CYL,G_CONE,G_SPH,G_TAPER,G_LIMB];
 var instExt=null,progInst=null,instLoc=null,instBuf=null;
 try{if(fullShader&&!SOFTWARE_GL)instExt=gl.getExtension("ANGLE_instanced_arrays");}catch(e){instExt=null;} /* sem GPU, compilar o 2o programa trava a abertura */
 if(instExt){
@@ -1313,10 +1351,11 @@ function instDraw(geom,x,y,z,sx,sy,sz,ry,rx,rz,color,em,al,mode){
   var m=composeModel(x,y,z,ry||0,rx||0,rz||0,sx,sy,sz);
   var c=rgb(color);
   var h=Math.sin(x*12.9898+z*78.233+y*37.719)*43758.5453;h=h-Math.floor(h);
-  var jit=0.94+h*0.10; /* variação procedural por posição */
+  var smooth=(mode>18.5); /* corpo: cor continua entre as pecas, sem degrau */
+  var jit=smooth?1:0.94+h*0.10; /* variação procedural por posição */
   var q=(a>=1?instQO:instQT)[geom.iid];
   for(var i=0;i<16;i++)q.push(m[i]);
-  q.push(c[0]*jit,c[1]*(0.97+h*0.05),c[2]*(1.03-h*0.05),em||0,a,mode||0);
+  q.push(c[0]*jit,c[1]*(smooth?1:0.97+h*0.05),c[2]*(smooth?1:1.03-h*0.05),em||0,a,mode||0);
   frameInstances++;
   if(q.length>22*900)flushInst(a>=1);
 }
@@ -1326,6 +1365,7 @@ function icyl(x,y,z,sx,sy,sz,color,ry,rx,rz,em,al,mode){instDraw(G_CYL,x,y,z,sx,
 function icone(x,y,z,sx,sy,sz,color,ry,rx,rz,em,al,mode){instDraw(G_CONE,x,y,z,sx,sy,sz,ry,rx,rz,color,em,al,mode);}
 function isph(x,y,z,sx,sy,sz,color,ry,rx,rz,em,al,mode){instDraw(G_SPH,x,y,z,sx,sy,sz,ry,rx,rz,color,em,al,mode);}
 function itaper(x,y,z,sx,sy,sz,color,ry,rx,rz,em,al,mode){instDraw(G_TAPER,x,y,z,sx,sy,sz,ry,rx,rz,color,em,al,mode);}
+function ilimb(x,y,z,sx,sy,sz,color,ry,rx,rz,em,al,mode){instDraw(G_LIMB,x,y,z,sx,sy,sz,ry,rx,rz,color,em,al,mode);}
 function flushInst(opaque){
   if(!instExt)return;
   var queues=opaque?instQO:instQT,any=false,qi;
@@ -4015,12 +4055,15 @@ function drawPerson(x,z,angle,o,t){
   function W(lx,ly,lz){return [x+lx*rx+lz*fx,ly+y0,z+lx*rz+lz*fz];}
   function part(geom,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){
     var w=W(lx,ly,lz);
+    /* pecas curvas do corpo entram no modo liso (19): sombreamento
+       continuo, sem ruido em celulas quadradas sobre a pele/tecido */
+    if(mode===undefined&&geom!==G_BOX&&geom!==G_RBOX)mode=19;
     draw(geom,w[0],w[1],w[2],sx,sy,sz,angle+(ery||0),erx||0,erz||0,color,em,al,mode);
   }
   function bx(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){var mx=Math.max(sx,sy,sz),mn=Math.min(sx,sy,sz);part(mx>mn*6?G_BOX:G_RBOX,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
   function cy(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){part(G_CYL,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
   function sp(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){part(G_SPH,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
-  /* v25 — estetica da referencia (escultura anatomica): corpo atletico
+  /* v26 — estetica da referencia (escultura anatomica): corpo atletico
      de heroi sob a roupa de trabalho. Membro afunila da articulacao
      grossa p/ a fina (cone truncado) e ganha o ventre do musculo
      (elipsoide liso): quadriceps, panturrilha, biceps, antebraco.
@@ -4033,14 +4076,17 @@ function drawPerson(x,z,angle,o,t){
   var skinC=o.hero?HERO.skin:o.skin;
   var foreC=(o.hero||o.casual)?skinC:o.shirt;         /* manga curta x longa */
   var pantsC=o.pants||"#2c3540";
+  /* membro arredondado entre duas articulacoes, orientado em 3D de
+     verdade (inclui o desvio lateral: braco afastado nao vira degrau) */
   function limb(x1,y1,z1,x2,y2,z2,thick,color,mode){
-    var dy=y2-y1,dz=z2-z1,len=Math.hypot(dy,dz)||0.001;
-    part(G_TAPER,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,thick,len+thick*0.5,thick*1.06,
-         color,0,Math.atan2(dz,dy),0,0,1,mode);
+    var dx=x2-x1,dy=y2-y1,dz=z2-z1,len=Math.hypot(dx,dy,dz)||0.001;
+    part(G_LIMB,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,thick,len+thick*0.45,thick*1.03,
+         color,0,Math.atan2(dz,dy),-Math.asin(clamp(dx/len,-1,1)),0,1,mode);
   }
   function muscle(x1,y1,z1,x2,y2,z2,f,w,l,fwd,color){
-    var dy=y2-y1,dz=z2-z1;
-    sp(x1+(x2-x1)*f,y1+dy*f,z1+dz*f+fwd,w,l,w*0.95,color,0,Math.atan2(dz,dy),0);
+    var dx=x2-x1,dy=y2-y1,dz=z2-z1,len=Math.hypot(dx,dy,dz)||0.001;
+    sp(x1+dx*f,y1+dy*f,z1+dz*f+fwd,w,l,w*0.95,color,0,Math.atan2(dz,dy),
+       -Math.asin(clamp(dx/len,-1,1)));
   }
   /* mao com 5 dedos: palma + 4 dedos de 2 falanges + polegar,
      fechando conforme a pegada (grip). Longe, vira luva simples. */
@@ -4086,26 +4132,26 @@ function drawPerson(x,z,angle,o,t){
     limb(hx,hipY+0.04,hz,kx,ky,kz,0.26*B,pantsC);
     muscle(hx,hipY,hz,kx,ky,kz,0.30,0.245*B,0.36,0.05,pantsC);      /* quadriceps */
     if(det)muscle(hx,hipY,hz,kx,ky,kz,0.34,0.21*B,0.30,-0.055,pantsC); /* posterior */
-    sp(kx,ky,kz,0.155*B,0.16,0.16,pantsC);                            /* joelho */
+    sp(kx,ky,kz,0.17*B,0.175,0.175,pantsC);                            /* joelho */
     limb(kx,ky,kz,ax,ay,az,0.185*B,pantsC);
     muscle(kx,ky,kz,ax,ay,az,0.26,0.18*B,0.27,-0.042,pantsC);        /* panturrilha */
     /* bota acompanha o pé, ponta levanta no balanço */
     var toe=amp*0.35*Math.max(0,Math.cos(ph));
-    bx(ax,Math.max(0.06,ay-0.01),az+0.075,0.185,0.125,0.37,"#191d20",0,toe-shank*0.35,0);
-    bx(ax,Math.max(0.035,ay-0.045),az+0.06,0.195,0.05,0.39,"#232a30",0,toe-shank*0.35,0); /* solado */
+    sp(ax,Math.max(0.075,ay),az+0.07,0.19,0.15,0.39,"#191d20",0,toe-shank*0.35,0);
+    sp(ax,Math.max(0.032,ay-0.05),az+0.06,0.20,0.065,0.41,"#232a30",0,toe-shank*0.35,0); /* solado */
   });
   /* quadril/pelve e cinto */
   sp(0,hipY+0.05,hipZ-0.01,0.48*B,0.32,0.34,pantsC,hipYaw,-lean*0.5,0);
   if(det)[-1,1].forEach(function(sd){
     sp(sd*0.115*B,hipY+0.03,hipZ-0.135,0.21*B,0.25,0.17,pantsC,hipYaw,0,0); /* gluteo */
   });
-  bx(0,hipY+0.185,hipZ+0.005,0.455*B,0.085,0.325,"#232a30",hipYaw,-lean*0.6,0);
+  sp(0,hipY+0.185,hipZ+0.005,0.47*B,0.12,0.345,"#232a30",hipYaw,-lean*0.6,0); /* cinto */
   /* tronco em V: peitoral/dorsal largos, cintura estreita, trapezio.
      Respiracao leve quando parado. */
   var torsoY=1.30+bob-lean*0.16,torsoZ=lean*0.30;
   var br=1+(1-amp)*Math.sin(t*2.1+x)*0.014;
-  bx(0,torsoY-0.22,torsoZ-0.01,0.435*B,0.36,0.295,shirtC,shYaw*0.6,-lean,0);      /* abdomen/cintura */
-  bx(0,torsoY+0.12,torsoZ,0.585*B*br,0.43,0.345,shirtC,shYaw*0.6,-lean,0);         /* caixa toracica */
+  sp(0,torsoY-0.20,torsoZ-0.01,0.45*B,0.44,0.315,shirtC,shYaw*0.6,-lean,0);        /* abdomen/cintura */
+  sp(0,torsoY+0.12,torsoZ,0.60*B*br,0.50,0.37,shirtC,shYaw*0.6,-lean,0);           /* caixa toracica */
   sp(0,torsoY+0.17,torsoZ-0.115,0.54*B,0.38,0.24,shirtC,shYaw*0.6,-lean,0);        /* dorsal/lats */
   sp(0,torsoY+0.375,torsoZ-0.03,0.47*B,0.21,0.31,shirtC,shYaw*0.6,-lean,0);        /* trapezio */
   if(o.hero||o.casual){
@@ -4125,39 +4171,39 @@ function drawPerson(x,z,angle,o,t){
     /* colete aberto: camiseta branca e peitoral aparecendo no meio,
        paineis do colete dos lados com faixas refletivas */
     [-1,1].forEach(function(sd){
-      bx(sd*0.205*B,torsoY+0.02,torsoZ+0.015,0.205,0.54,0.375,o.vest,shYaw*0.6,-lean,0,0.12);
-      bx(sd*0.205*B,torsoY+0.13,torsoZ+0.205,0.205,0.09,0.03,"#f4f7f9",shYaw*0.6,-lean,0,0.4);
-      bx(sd*0.205*B,torsoY-0.11,torsoZ+0.205,0.205,0.08,0.03,"#ffd54a",shYaw*0.6,-lean,0,0.35);
+      sp(sd*0.205*B,torsoY+0.02,torsoZ+0.015,0.23,0.58,0.40,o.vest,shYaw*0.6,-lean,0,0.12);
+      sp(sd*0.205*B,torsoY+0.13,torsoZ+0.185,0.21,0.095,0.075,"#f4f7f9",shYaw*0.6,-lean,0,0.4);
+      sp(sd*0.205*B,torsoY-0.11,torsoZ+0.185,0.21,0.085,0.075,"#ffd54a",shYaw*0.6,-lean,0,0.35);
     });
-    bx(0,torsoY+0.02,torsoZ-0.155,0.57*B,0.54,0.11,o.vest,shYaw*0.6,-lean,0,0.12); /* costas */
+    sp(0,torsoY+0.02,torsoZ-0.14,0.58*B,0.58,0.17,o.vest,shYaw*0.6,-lean,0,0.12); /* costas */
     /* corrente fina prateada em V sobre a camiseta */
     bx(-0.065,torsoY+0.21,torsoZ+0.20,0.018,0.30,0.014,HERO.silver,shYaw*0.6,-lean,0.42,0.55);
     bx(0.065,torsoY+0.21,torsoZ+0.20,0.018,0.30,0.014,HERO.silver,shYaw*0.6,-lean,-0.42,0.55);
     bx(0,torsoY+0.055,torsoZ+0.205,0.035,0.05,0.016,HERO.silver,shYaw*0.6,-lean,0,0.65);
   }else if(!o.casual){
-    bx(0,torsoY+0.03,torsoZ+0.01,0.625*B,0.55,0.385,o.vest,shYaw*0.6,-lean,0,0.12);
-    bx(0,torsoY+0.14,torsoZ+0.21,0.635*B,0.09,0.03,"#f4f7f9",shYaw*0.6,-lean,0,0.4);
-    bx(0,torsoY-0.10,torsoZ+0.21,0.635*B,0.08,0.03,"#ffd54a",shYaw*0.6,-lean,0,0.35);
+    sp(0,torsoY+0.03,torsoZ+0.01,0.64*B,0.60,0.41,o.vest,shYaw*0.6,-lean,0,0.12);
+    sp(0,torsoY+0.14,torsoZ+0.185,0.60*B,0.095,0.085,"#f4f7f9",shYaw*0.6,-lean,0,0.4);
+    sp(0,torsoY-0.10,torsoZ+0.185,0.60*B,0.085,0.085,"#ffd54a",shYaw*0.6,-lean,0,0.35);
   }
   /* deltoides redondos marcando o ombro largo */
   var shY=1.56+bob-lean*0.20,shZ=lean*0.40;
   [-1,1].forEach(function(sd){
-    sp(sd*0.355*B,shY+0.035,shZ-sd*0.355*B*Math.sin(shYaw)*2.0,
-       0.275*B,0.31,0.275*B,shirtC,shYaw*0.6,0,0);
+    sp(sd*0.35*B,shY+0.03,shZ-sd*0.35*B*Math.sin(shYaw)*2.0,
+       0.30*B,0.35,0.30*B,shirtC,shYaw*0.6,0,0);
   });
   /* cabeça + capacete, estável enquanto o corpo gira */
   var hy=1.82+bob-lean*0.34,hz=0.03+lean*0.52;
   var look=(o.look||0)-shYaw*0.55;
   /* pescoco grosso de atleta saindo do trapezio */
-  cy(0,hy-0.27,hz-0.01,0.20,0.22,0.20,o.hero?HERO.skinD:skinC);
+  sp(0,hy-0.27,hz-0.01,0.21,0.27,0.21,o.hero?HERO.skinD:skinC);
   /* cranio liso esculpido; rosto fino do funcionario como antes */
   sp(0,hy,hz,o.hero?0.31:0.335,0.40,o.hero?0.33:0.35,skinC,look);
   if(o.hero){
     var fSin=Math.sin(look),fCos=Math.cos(look);
     function FP(sd,up,fwd){return [fSin*fwd+fCos*sd,hy+up,hz+fCos*fwd-fSin*sd];}
     var np=FP(0,-0.03,0.165);
-    bx(np[0],np[1],np[2],0.065,0.11,0.07,HERO.skinD,look);       /* nariz */
-    bx(0,hy-0.17,hz+0.03,0.21,0.15,0.23,HERO.skin,look);          /* mandibula fina */
+    sp(np[0],np[1],np[2],0.07,0.12,0.08,HERO.skinD,look);         /* nariz */
+    sp(0,hy-0.17,hz+0.03,0.22,0.16,0.24,HERO.skin,look);          /* mandibula fina */
     [-1,1].forEach(function(sd){
       var ep=FP(sd*0.07,0.025,0.155);
       bx(ep[0],ep[1],ep[2],0.052,0.034,0.03,"#2a1608",look);      /* olho castanho */
@@ -4166,7 +4212,7 @@ function drawPerson(x,z,angle,o,t){
       var mp=FP(sd*0.048,-0.108,0.16);
       bx(mp[0],mp[1],mp[2],0.095,0.022,0.026,HERO.hair,look,0,sd*0.38); /* bigode fino */
       var ear=FP(sd*0.16,-0.01,-0.01);
-      bx(ear[0],ear[1],ear[2],0.035,0.09,0.06,HERO.skin,look);    /* orelha */
+      sp(ear[0],ear[1],ear[2],0.04,0.095,0.065,HERO.skin,look);    /* orelha */
     });
     var lip=FP(0,-0.145,0.158);
     bx(lip[0],lip[1],lip[2],0.075,0.016,0.024,"#8a5548",look);    /* boca */
@@ -4181,8 +4227,7 @@ function drawPerson(x,z,angle,o,t){
       bx(rp[0],rp[1],rp[2],0.012,0.016,0.016,HERO.silver,look,0,0,0.6);
     }
     /* touca de la azul-marinho: copa + barra canelada */
-    cy(0,hy+0.175,hz,0.37,0.20,0.39,HERO.beanie,0,0,0,0,1,5);
-    cy(0,hy+0.265,hz,0.30,0.09,0.32,HERO.beanie,0,0,0,0,1,5);
+    sp(0,hy+0.19,hz,0.38,0.27,0.40,HERO.beanie,0,0,0,0,1,5);      /* copa arredondada */
     cy(0,hy+0.085,hz,0.40,0.11,0.42,HERO.beanieD,0,0,0,0,1,5);
     for(var bi2=0;bi2<12;bi2++){
       var ba=bi2/12*Math.PI*2;
@@ -4190,7 +4235,7 @@ function drawPerson(x,z,angle,o,t){
       bx(rib[0],rib[1],rib[2],0.022,0.105,0.022,HERO.beanie,look+ba,0,0,0,1,5);
     }
   }else{
-    bx(Math.sin(look)*0.17,hy-0.02,hz+Math.cos(look)*0.17,0.09,0.09,0.09,o.skin);
+    sp(Math.sin(look)*0.17,hy-0.02,hz+Math.cos(look)*0.17,0.095,0.10,0.095,o.skin);
     sp(0,hy-0.155,hz+0.02,0.25,0.19,0.25,o.skin,look);            /* mandibula */
     [-1,1].forEach(function(sd){
       bx(Math.sin(look)*0.165+Math.cos(look)*sd*0.068,hy+0.03,
@@ -4198,15 +4243,15 @@ function drawPerson(x,z,angle,o,t){
          0.034,0.042,0.034,"#191d20",look);
       var ear3=[Math.sin(look)*-0.01+Math.cos(look)*sd*0.165,hy-0.01,
                 hz+Math.cos(look)*-0.01-Math.sin(look)*sd*0.165];
-      bx(ear3[0],ear3[1],ear3[2],0.035,0.085,0.055,o.skin,look);  /* orelha */
+      sp(ear3[0],ear3[1],ear3[2],0.04,0.09,0.06,o.skin,look);      /* orelha */
     });
     if(o.hair){
       sp(-Math.sin(look)*0.03,hy+0.115,hz-Math.cos(look)*0.03,0.37,0.30,0.37,o.hair,look,0,0,0,1,5);
-      bx(-Math.sin(look)*0.145,hy-0.03,hz-Math.cos(look)*0.145,0.33,0.36,0.12,o.hair,look,0,0,0,1,5);
+      sp(-Math.sin(look)*0.145,hy-0.03,hz-Math.cos(look)*0.145,0.35,0.38,0.17,o.hair,look,0,0,0,1,5);
     }else{
       sp(0,hy+0.145,hz,0.435,0.31,0.435,o.helmet,look,0,0,0,1,6); /* capacete abaulado */
-      bx(Math.sin(look)*0.10,hy+0.115,hz+Math.cos(look)*0.10,0.46,0.045,0.46,o.helmet,look,0,0,0,1,6);
-      bx(0,hy+0.20,hz,0.10,0.10,0.40,o.helmet,look,0,0,0,1,6);    /* crista do capacete */
+      cy(Math.sin(look)*0.10,hy+0.115,hz+Math.cos(look)*0.10,0.47,0.045,0.47,o.helmet,look,0,0,0,1,6); /* aba redonda */
+      sp(0,hy+0.20,hz,0.11,0.11,0.42,o.helmet,look,0,0,0,1,6);    /* crista do capacete */
     }
   }
   /* braços musculosos: ombro -> cotovelo -> mão. Manga curta mostra
@@ -4214,14 +4259,15 @@ function drawPerson(x,z,angle,o,t){
      dos trabalhadores marca o volume sob o tecido. Andando, braço
      balança em oposição à perna do mesmo lado. */
   function armParts(side,sx2,sz2,ex,ey,ez,hx2,hy2,hz2,grip){
-    limb(sx2,shY,sz2,ex,ey,ez,0.205*B,foreC);                                  /* braco */
-    muscle(sx2,shY,sz2,ex,ey,ez,0.36,0.205*B,0.27,0.042,foreC);                /* biceps */
-    if(det)muscle(sx2,shY,sz2,ex,ey,ez,0.34,0.175*B,0.26,-0.05,foreC);         /* triceps */
+    limb(sx2,shY,sz2,ex,ey,ez,0.21*B,foreC);                                   /* braco */
+    muscle(sx2,shY,sz2,ex,ey,ez,0.38,0.215*B,0.30,0.045,foreC);                /* biceps */
+    if(det)muscle(sx2,shY,sz2,ex,ey,ez,0.36,0.185*B,0.28,-0.052,foreC);        /* triceps */
     limb(sx2,shY+0.02,sz2,sx2+(ex-sx2)*0.46,shY+(ey-shY)*0.46,sz2+(ez-sz2)*0.46,
-         0.23*B,shirtC);                                                       /* manga */
-    sp(ex,ey,ez,0.13*B,0.14,0.13,foreC);                                       /* cotovelo */
-    limb(ex,ey,ez,hx2,hy2,hz2,0.16*B,foreC);                                   /* antebraco */
-    muscle(ex,ey,ez,hx2,hy2,hz2,0.28,0.16*B,0.24,0.02,foreC);                  /* ventre do antebraco */
+         0.235*B,shirtC);                                                      /* manga */
+    muscle(sx2,shY,sz2,ex,ey,ez,0.46,0.24*B,0.15,0,shirtC);                    /* punho da manga */
+    sp(ex,ey,ez,0.145*B,0.155,0.145,foreC);                                    /* cotovelo */
+    limb(ex,ey,ez,hx2,hy2,hz2,0.165*B,foreC);                                  /* antebraco */
+    muscle(ex,ey,ez,hx2,hy2,hz2,0.27,0.17*B,0.26,0.02,foreC);                  /* ventre do antebraco */
     hand(side,hx2,hy2,hz2,hy2-ey,hz2-ez,grip);
   }
   function armTo(side,handX,handY,handZ,elbowOut,grip){
@@ -4317,7 +4363,12 @@ function drawTruck(t){
   }
   function bx(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){var mx=Math.max(sx,sy,sz),mn=Math.min(sx,sy,sz);part(mx>mn*6?G_BOX:G_RBOX,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
   function cy(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){part(G_CYL,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
-  function sp(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){part(G_SPH,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
+  function sp(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){part(G_SPH,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode===undefined?19:mode);}
+  function limbL(x1,y1,z1,x2,y2,z2,thick,color){
+    var dx=x2-x1,dy=y2-y1,dz=z2-z1,len=Math.hypot(dx,dy,dz)||0.001;
+    part(G_LIMB,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,thick,len+thick*0.45,thick*1.03,
+         color,0,Math.atan2(dz,dy),-Math.asin(clamp(dx/len,-1,1)),0,1,19);
+  }
   var C=truck.color,DK="#232a30",GY="#39424a";
   shadow(truck.x,truck.z,3.6,11.6,ry);
   /* chassi e baú aberto (carroceria) */
@@ -4510,35 +4561,38 @@ function drawTruck(t){
     }else if(truck.state==="entering"||truck.state==="exiting"){
       lookT=Math.sin(t*0.9)*0.35;
     }
-    bx(0.55,1.93+bobD,4.05,0.60,0.72,0.34,truck.shirt,0,-0.06,0);
+    sp(0.55,1.93+bobD,4.05,0.62,0.76,0.37,truck.shirt,0,-0.06,0);
     sp(0.55,2.24+bobD,4.02,0.50,0.20,0.30,truck.shirt,0,-0.06,0);        /* trapezio */
     sp(0.215,2.18+bobD,4.05,0.27,0.30,0.27,truck.shirt);                  /* deltoides */
     sp(0.885,2.18+bobD,4.05,0.27,0.30,0.27,truck.shirt);
-    bx(0.55,2.0+bobD,4.24,0.62,0.42,0.06,"#ff8c1a",0,0,0,0.15);
+    sp(0.55,2.0+bobD,4.20,0.60,0.46,0.12,"#ff8c1a",0,0,0,0.15);
     cy(0.55,2.34+bobD,4.07,0.20,0.18,0.20,truck.driver);                  /* pescoco */
     sp(0.55,2.52+bobD,4.08,0.335,0.40,0.35,truck.driver,lookT);
-    cy(0.55,2.74+bobD,4.08,0.42,0.13,0.42,"#2b7fd4",0,0,0,0,1,6);
-    bx(0.55+Math.sin(lookT)*0.22,2.66+bobD,4.08+Math.cos(lookT)*0.22,0.4,0.045,0.3,"#2b7fd4",lookT,0,0,0,1,6);
-    bx(0.55+Math.sin(lookT)*0.18,2.5+bobD,4.08+Math.cos(lookT)*0.18,0.09,0.09,0.09,truck.driver);
+    sp(0.55,2.72+bobD,4.08,0.43,0.25,0.43,"#2b7fd4",0,0,0,0,1,6);
+    cy(0.55+Math.sin(lookT)*0.22,2.66+bobD,4.08+Math.cos(lookT)*0.22,0.42,0.04,0.32,"#2b7fd4",lookT,0,0,0,1,6);
+    sp(0.55+Math.sin(lookT)*0.18,2.5+bobD,4.08+Math.cos(lookT)*0.18,0.095,0.10,0.095,truck.driver);
     var steerW=(truck.state==="entering"||truck.state==="exiting")?Math.sin(t*1.7)*0.28:0;
     cy(0.55,1.98,4.62,0.56,0.07,0.56,DK,steerW,1.15,0);
     cy(0.55,1.98,4.62,0.18,0.1,0.18,GY,steerW,1.15,0);
     if(truck.thumbT>0){
-      bx(0.22,2.05+bobD,4.45,0.175,0.55,0.19,truck.shirt,0,-0.7,0.5);
-      sp(0.20,2.14+bobD,4.38,0.20,0.26,0.20,truck.shirt,0,-0.5,0.4);    /* biceps */
-      cy(0.08,2.42+bobD,4.62,0.14,0.2,0.14,truck.driver); /* joinha 👍 */
-      bx(0.88,2.02+bobD,4.42,0.175,0.6,0.19,truck.shirt,0,-0.95,0);
-      sp(0.88,2.10+bobD,4.36,0.20,0.26,0.20,truck.shirt,0,-0.6,0);
+      limbL(0.215,2.18+bobD,4.05,0.16,1.98+bobD,4.38,0.20,truck.shirt);
+      limbL(0.16,1.98+bobD,4.38,0.08,2.34+bobD,4.58,0.165,truck.shirt);
+      sp(0.20,2.14+bobD,4.30,0.21,0.27,0.21,truck.shirt,0,-0.5,0.4);    /* biceps */
+      sp(0.08,2.44+bobD,4.62,0.14,0.21,0.14,truck.driver); /* joinha */
+      limbL(0.885,2.18+bobD,4.05,0.86,1.96+bobD,4.38,0.20,truck.shirt);
+      limbL(0.86,1.96+bobD,4.38,0.80,2.12+bobD,4.64,0.165,truck.shirt);
+      sp(0.88,2.10+bobD,4.30,0.21,0.27,0.21,truck.shirt,0,-0.6,0);
     }else{
-      bx(0.24,2.02+bobD,4.42,0.175,0.62,0.19,truck.shirt,0,-0.95,0.25);
-      bx(0.86,2.02+bobD,4.42,0.175,0.62,0.19,truck.shirt,0,-0.95,-0.25);
-      sp(0.24,2.10+bobD,4.36,0.20,0.26,0.20,truck.shirt,0,-0.6,0.2);
-      sp(0.86,2.10+bobD,4.36,0.20,0.26,0.20,truck.shirt,0,-0.6,-0.2);
-      cy(0.3,2.12+bobD,4.66,0.13,0.13,0.13,truck.driver);
-      cy(0.8,2.12+bobD,4.66,0.13,0.13,0.13,truck.driver);
+      limbL(0.215,2.18+bobD,4.05,0.24,1.94+bobD,4.38,0.20,truck.shirt);
+      limbL(0.885,2.18+bobD,4.05,0.86,1.94+bobD,4.38,0.20,truck.shirt);
+      limbL(0.24,1.94+bobD,4.38,0.30,2.12+bobD,4.64,0.165,truck.shirt);
+      limbL(0.86,1.94+bobD,4.38,0.80,2.12+bobD,4.64,0.165,truck.shirt);
+      sp(0.24,2.10+bobD,4.30,0.21,0.27,0.21,truck.shirt,0,-0.6,0.2);
+      sp(0.86,2.10+bobD,4.30,0.21,0.27,0.21,truck.shirt,0,-0.6,-0.2);
+      sp(0.3,2.12+bobD,4.66,0.135,0.135,0.135,truck.driver);
+      sp(0.8,2.12+bobD,4.66,0.135,0.135,0.135,truck.driver);
     }
-    bx(0.38,1.45,4.35,0.20,0.17,0.6,"#2c3540");bx(0.72,1.45,4.35,0.20,0.17,0.6,"#2c3540");
-    sp(0.38,1.47,4.32,0.24,0.20,0.52,"#2c3540");sp(0.72,1.47,4.32,0.24,0.20,0.52,"#2c3540"); /* quadriceps */
+    sp(0.38,1.47,4.32,0.25,0.21,0.58,"#2c3540");sp(0.72,1.47,4.32,0.25,0.21,0.58,"#2c3540"); /* quadriceps */
   }
   /* vidro por último: motorista visível através dele, com o tom do vidro */
   bx(0,2.34,5.18,2.24,0.92,0.08,"#9fd3e8",0,-0.16,0,0.25,0.42,7);
@@ -4556,7 +4610,12 @@ function drawForklift(t){
   }
   function bx(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){var mx=Math.max(sx,sy,sz),mn=Math.min(sx,sy,sz);part(mx>mn*6?G_BOX:G_RBOX,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
   function cy(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){part(G_CYL,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
-  function sp(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){part(G_SPH,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);}
+  function sp(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){part(G_SPH,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode===undefined?19:mode);}
+  function limbL(x1,y1,z1,x2,y2,z2,thick,color){
+    var dx=x2-x1,dy=y2-y1,dz=z2-z1,len=Math.hypot(dx,dy,dz)||0.001;
+    part(G_LIMB,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,thick,len+thick*0.45,thick*1.03,
+         color,0,Math.atan2(dz,dy),-Math.asin(clamp(dx/len,-1,1)),0,1,19);
+  }
   var FM=forkliftModel();var Y=FM.color,YD=FM.dark,DK="#232a30",GY="#39424a";
   shadow(p.x,p.z,2.1,3.3,ry);
   /* chassi e carroceria */
@@ -4637,14 +4696,14 @@ function drawForklift(t){
   var leanO=clamp(p.speed*0.018,-0.06,0.09), tiltO=-p.steer*0.16;
   /* funcionario (o jogador) atletico: peitoral/deltoides sob a
      camiseta branca + colete aberto + corrente */
-  bx(0,1.40+bob,-0.58+leanO,0.52,0.62,0.32,HERO.tee,0,-leanO,tiltO);
+  sp(0,1.40+bob,-0.58+leanO,0.55,0.66,0.35,HERO.tee,0,-leanO,tiltO);
   sp(0,1.66+bob,-0.60+leanO,0.50,0.20,0.30,HERO.tee,0,-leanO,tiltO);   /* trapezio */
   [-1,1].forEach(function(sd){
     sp(sd*0.155,1.54+bob,-0.455+leanO,0.29,0.25,0.18,HERO.tee,0,-leanO,tiltO); /* peitoral */
     sp(sd*0.345,1.60+bob,-0.57+leanO,0.28,0.31,0.28,HERO.tee,0,0,tiltO);       /* deltoide */
-    bx(sd*0.215,1.40+bob,-0.56+leanO,0.19,0.58,0.36,"#e86a2a",0,-leanO,tiltO);
-    bx(sd*0.215,1.46+bob,-0.375+leanO,0.19,0.09,0.03,"#f4f7f9",0,-leanO,tiltO,0.35);
-    bx(sd*0.215,1.24+bob,-0.375+leanO,0.19,0.08,0.03,"#ffd54a",0,-leanO,tiltO,0.35);
+    sp(sd*0.215,1.40+bob,-0.56+leanO,0.21,0.60,0.38,"#e86a2a",0,-leanO,tiltO);
+    sp(sd*0.215,1.46+bob,-0.40+leanO,0.20,0.095,0.07,"#f4f7f9",0,-leanO,tiltO,0.35);
+    sp(sd*0.215,1.24+bob,-0.40+leanO,0.20,0.085,0.07,"#ffd54a",0,-leanO,tiltO,0.35);
   });
   bx(-0.06,1.56+bob,-0.40+leanO,0.016,0.26,0.014,HERO.silver,0,-leanO,0.42,0.55);
   bx(0.06,1.56+bob,-0.40+leanO,0.016,0.26,0.014,HERO.silver,0,-leanO,-0.42,0.55);
@@ -4663,32 +4722,31 @@ function drawForklift(t){
   /* rosto fino moreno claro + touca azul-marinho (sem capacete) */
   cy(0,1.70+bob,-0.56+leanO,0.20,0.20,0.20,HERO.skinD);   /* pescoco grosso */
   sp(hx,1.92+bob,hz2,0.31,0.40,0.33,HERO.skin,headYaw);
-  cy(hx,2.10+bob,hz2,0.37,0.20,0.39,HERO.beanie,0,0,0,0,1,5);
-  cy(hx,2.185+bob,hz2,0.30,0.09,0.32,HERO.beanie,0,0,0,0,1,5);
+  sp(hx,2.11+bob,hz2,0.38,0.27,0.40,HERO.beanie,0,0,0,0,1,5);
   cy(hx,2.015+bob,hz2,0.40,0.11,0.42,HERO.beanieD,0,0,0,0,1,5);
-  bx(-0.16,1.02,-0.28,0.19,0.16,0.55,"#2c4a73");                        /* pernas */
-  bx(0.16,1.02,-0.28,0.19,0.16,0.55,"#2c4a73");
-  sp(-0.16,1.05,-0.24,0.24,0.20,0.52,"#2c4a73");                        /* quadriceps sentado */
-  sp(0.16,1.05,-0.24,0.24,0.20,0.52,"#2c4a73");
-  bx(-0.16,0.92,-0.02,0.18,0.1,0.3,"#191d20");bx(0.16,0.92,-0.02,0.18,0.1,0.3,"#191d20");
+  limbL(-0.16,1.03,-0.54,-0.16,1.02,-0.04,0.23,"#2c4a73");              /* coxas */
+  limbL(0.16,1.03,-0.54,0.16,1.02,-0.04,0.23,"#2c4a73");
+  sp(-0.16,1.05,-0.26,0.25,0.21,0.54,"#2c4a73");                        /* quadriceps sentado */
+  sp(0.16,1.05,-0.26,0.25,0.21,0.54,"#2c4a73");
+  sp(-0.16,0.92,-0.02,0.19,0.11,0.32,"#191d20");sp(0.16,0.92,-0.02,0.19,0.11,0.32,"#191d20");
   /* braço esquerdo no volante (acompanha o esterço) */
   var handLx=-0.19+Math.sin(p.steer*1.7)*0.09;
-  bx(-0.35,1.44+bob,-0.34,0.175,0.175,0.5,HERO.tee,0.3,0.55,0);
-  sp(-0.35,1.47+bob,-0.38,0.21,0.22,0.34,HERO.tee,0,0.4,0);             /* biceps/manga */
-  bx(handLx,1.40+bob,0.02,0.145,0.145,0.34,HERO.skin,0,0.35,0);
-  sp(handLx,1.42+bob,-0.05,0.165,0.17,0.26,HERO.skin,0,0.35,0);         /* antebraco */
+  limbL(-0.345,1.60+bob,-0.57,-0.37,1.33+bob,-0.16,0.215,HERO.tee);     /* braco/manga */
+  sp(-0.36,1.48+bob,-0.40,0.22,0.24,0.32,HERO.tee,0,0.4,0);             /* biceps/manga */
+  limbL(-0.37,1.33+bob,-0.16,handLx,1.42+bob,0.08,0.16,HERO.skin);      /* antebraco */
+  sp(-0.34,1.38+bob,-0.06,0.17,0.18,0.27,HERO.skin,0,0.35,0);           /* ventre do antebraco */
   /* braço direito: na alavanca dos garfos ao subir/descer, senão no volante */
   var onLever=input.forkUp||input.forkDown||autoFork!==null;
   if(onLever){
-    bx(0.37,1.40+bob,-0.2,0.175,0.175,0.55,HERO.tee,-0.25,0.5,0);
-    sp(0.37,1.44+bob,-0.30,0.21,0.22,0.34,HERO.tee,0,0.4,0);
-    sp(0.42,1.42+bob,0.16,0.165,0.17,0.30,HERO.skin,0,0.3,0);
-    cy(0.42,1.42+bob,0.32+(input.forkUp?-0.07:(input.forkDown?0.07:0)),0.13,0.13,0.13,HERO.skin);
+    limbL(0.345,1.60+bob,-0.57,0.39,1.33+bob,-0.14,0.215,HERO.tee);
+    sp(0.37,1.48+bob,-0.40,0.22,0.24,0.32,HERO.tee,0,0.4,0);
+    limbL(0.39,1.33+bob,-0.14,0.42,1.42+bob,0.28,0.16,HERO.skin);
+    sp(0.41,1.40+bob,0.08,0.17,0.18,0.30,HERO.skin,0,0.3,0);
   }else{
-    bx(0.35,1.44+bob,-0.34,0.175,0.175,0.5,HERO.tee,-0.3,0.55,0);
-    sp(0.35,1.47+bob,-0.38,0.21,0.22,0.34,HERO.tee,0,0.4,0);
-    bx(0.19-Math.sin(p.steer*1.7)*0.09,1.40+bob,0.02,0.145,0.145,0.34,HERO.skin,0,0.35,0);
-    sp(0.19-Math.sin(p.steer*1.7)*0.09,1.42+bob,-0.05,0.165,0.17,0.26,HERO.skin,0,0.35,0);
+    limbL(0.345,1.60+bob,-0.57,0.37,1.33+bob,-0.16,0.215,HERO.tee);
+    sp(0.36,1.48+bob,-0.40,0.22,0.24,0.32,HERO.tee,0,0.4,0);
+    limbL(0.37,1.33+bob,-0.16,0.19-Math.sin(p.steer*1.7)*0.09,1.42+bob,0.08,0.16,HERO.skin);
+    sp(0.33,1.38+bob,-0.06,0.17,0.18,0.27,HERO.skin,0,0.35,0);
   }
   /* volante */
   var sw=W(0,1.38,0.08);
@@ -4714,8 +4772,8 @@ function drawForklift(t){
        bigode fino, cavanhaque e argola na orelha esquerda */
     var hs=Math.sin(headYaw),hc=Math.cos(headYaw);
     function HP(sd,up,fwd){return [hx+hs*fwd+hc*sd,1.92+bob+up,hz2+hc*fwd-hs*sd];}
-    var nose=HP(0,-0.03,0.165);bx(nose[0],nose[1],nose[2],0.065,0.11,0.07,HERO.skinD,headYaw);
-    var jaw=HP(0,-0.17,0.03);bx(jaw[0],jaw[1],jaw[2],0.21,0.15,0.23,HERO.skin,headYaw);
+    var nose=HP(0,-0.03,0.165);sp(nose[0],nose[1],nose[2],0.07,0.12,0.08,HERO.skinD,headYaw);
+    var jaw=HP(0,-0.17,0.03);sp(jaw[0],jaw[1],jaw[2],0.22,0.16,0.24,HERO.skin,headYaw);
     [-1,1].forEach(function(sd){
       var e2=HP(sd*0.07,0.025,0.155);
       bx(e2[0],e2[1],e2[2],0.052,0.034,0.03,"#2a1608",headYaw);
@@ -4724,7 +4782,7 @@ function drawForklift(t){
       var m2=HP(sd*0.048,-0.108,0.16);
       bx(m2[0],m2[1],m2[2],0.095,0.022,0.026,HERO.hair,headYaw,0,sd*0.38);
       var ear2=HP(sd*0.16,-0.01,-0.01);
-      bx(ear2[0],ear2[1],ear2[2],0.035,0.09,0.06,HERO.skin,headYaw);
+      sp(ear2[0],ear2[1],ear2[2],0.04,0.095,0.065,HERO.skin,headYaw);
     });
     var lip2=HP(0,-0.145,0.158);bx(lip2[0],lip2[1],lip2[2],0.075,0.016,0.024,"#8a5548",headYaw);
     var gt2=HP(0,-0.215,0.125);bx(gt2[0],gt2[1],gt2[2],0.11,0.075,0.06,HERO.hair,headYaw);
@@ -6016,20 +6074,30 @@ function drawSeg(x1,y1,z1,x2,y2,z2,thick,color,em,al){
   icyl((x1+x2)/2,(y1+y2)/2,(z1+z2)/2,thick,len,thick,color,
     Math.atan2(dx,dz),Math.acos(clamp(dy/len,-1,1)),0,em||0,al===undefined?1:al);
 }
+/* segmento de corpo (antebraco/dedo em 1a pessoa): capsula anatomica
+   afunilando do ponto grosso p/ o fino, pontas arredondadas */
+function drawLimbSeg(x1,y1,z1,x2,y2,z2,thick,color){
+  var dx=x2-x1,dy=y2-y1,dz=z2-z1,len=Math.hypot(dx,dy,dz)||0.001;
+  ilimb((x1+x2)/2,(y1+y2)/2,(z1+z2)/2,thick,len+thick*0.45,thick,color,
+    Math.atan2(dx,dz),Math.acos(clamp(dy/len,-1,1)),0,0,1,19);
+}
 /* antebraco atletico em 1a pessoa (v25): manga curta da camiseta
    perto do cotovelo (com faixa do colete se houver), antebraco de
    pele afunilando p/ o punho com o ventre do musculo perto do
    cotovelo — a mesma estetica esculpida dos personagens */
 function drawMuscleForearm(E,Wr,sleeve,cuff){
   function L(f){return [E[0]+(Wr[0]-E[0])*f,E[1]+(Wr[1]-E[1])*f,E[2]+(Wr[2]-E[2])*f];}
-  var a=L(0.30),b=L(0.62);
-  drawSeg(E[0],E[1],E[2],Wr[0],Wr[1],Wr[2],0.098,HERO.skin);
-  drawSeg(E[0],E[1],E[2],b[0],b[1],b[2],0.125,HERO.skin);
-  var m=L(0.34);
-  isph(m[0],m[1],m[2],0.145,0.16,0.145,HERO.skin);
-  drawSeg(E[0],E[1],E[2],a[0],a[1],a[2],0.148,sleeve);
-  if(cuff){var c1=L(0.16),c2=L(0.34);
-    drawSeg(c1[0],c1[1],c1[2],c2[0],c2[1],c2[2],0.152,cuff);}
+  var a=L(0.32);
+  /* uma capsula so: ventre perto do cotovelo afunilando ate o punho,
+     sem degraus de cilindro nem tampas planas */
+  drawLimbSeg(E[0],E[1],E[2],Wr[0],Wr[1],Wr[2],0.128,HERO.skin);
+  var m=L(0.30),dx=Wr[0]-E[0],dy=Wr[1]-E[1],dz=Wr[2]-E[2];
+  var len=Math.hypot(dx,dy,dz)||0.001;
+  isph(m[0],m[1],m[2],0.14,0.20,0.14,HERO.skin,
+       Math.atan2(dx,dz),Math.acos(clamp(dy/len,-1,1)),0,0,1,19); /* ventre */
+  drawLimbSeg(E[0],E[1],E[2],a[0],a[1],a[2],0.158,sleeve);        /* manga curta */
+  if(cuff){var c1=L(0.18),c2=L(0.36);
+    drawLimbSeg(c1[0],c1[1],c1[2],c2[0],c2[1],c2[2],0.162,cuff);} /* faixa do colete */
 }
 function drawTug(x,z,ry,t,pushing){
   var bob=Math.sin(t*1.7+x*0.1)*0.06;
@@ -6080,13 +6148,13 @@ function drawHandAt(C,R,U,F,scale,curl,skin,glove,mirror){
            C[2]+(R[2]*a+U[2]*b+F[2]*c)*sc];
   }
   function seg(p1,p2,th,col){
-    drawSeg(p1[0],p1[1],p1[2],p2[0],p2[1],p2[2],th*sc,col);
+    drawLimbSeg(p1[0],p1[1],p1[2],p2[0],p2[1],p2[2],th*sc,col);
   }
   var ry=Math.atan2(F[0],F[2]),rx=-Math.asin(clamp(F[1],-1,1));
   var pc=P(0,0,0);
-  irbox(pc[0],pc[1],pc[2],0.088*sc,0.098*sc,0.034*sc,glove||skin,ry,rx,0);
+  isph(pc[0],pc[1],pc[2],0.088*sc,0.10*sc,0.03*sc,glove||skin,ry,rx,0,0,1,19);
   var bc=P(0,-0.055,-0.004); /* punho + manga da luva */
-  irbox(bc[0],bc[1],bc[2],0.082*sc,0.045*sc,0.04*sc,glove||skin,ry,rx,0);
+  isph(bc[0],bc[1],bc[2],0.082*sc,0.052*sc,0.04*sc,glove||skin,ry,rx,0,0,1,19);
   /* dedos: [desvio lateral, comprimento total, grossura] */
   var fingers=[[-0.033,0.082,0.0165],[-0.011,0.092,0.0175],
                [0.011,0.086,0.0165],[0.032,0.068,0.0145]];
@@ -6105,13 +6173,13 @@ function drawHandAt(C,R,U,F,scale,curl,skin,glove,mirror){
          p[1]+(U[1]*Math.cos(a)+F[1]*Math.sin(a))*len*joints[j]*sc,
          p[2]+(U[2]*Math.cos(a)+F[2]*Math.sin(a))*len*joints[j]*sc];
       seg(p,q,th*(1-j*0.16),skin);
-      icyl(q[0],q[1],q[2],th*1.06*sc,th*1.06*sc,th*1.06*sc,skin,ry,rx,0);
+      isph(q[0],q[1],q[2],th*1.12*sc,th*1.12*sc,th*1.12*sc,skin,ry,rx,0,0,1,19);
       p=q;
       if(j===2){ /* unha na ponta */
         var np=[p[0]-F[0]*0.006*sc+U[0]*0.004*sc,
                 p[1]-F[1]*0.006*sc+U[1]*0.004*sc,
                 p[2]-F[2]*0.006*sc+U[2]*0.004*sc];
-        ibox(np[0],np[1],np[2],0.013*sc,0.016*sc,0.005*sc,"#e8c9b8",ry,rx,0,0.12);
+        isph(np[0],np[1],np[2],0.013*sc,0.016*sc,0.006*sc,"#e8c9b8",ry,rx,0,0.12,1,19);
       }
     }
   });
@@ -6126,7 +6194,7 @@ function drawHandAt(C,R,U,F,scale,curl,skin,glove,mirror){
            tq[1]+(R[1]*mi*0.18+U[1]*Math.cos(tAng+0.8)+F[1]*Math.sin(tAng+0.8))*0.034*sc,
            tq[2]+(R[2]*mi*0.18+U[2]*Math.cos(tAng+0.8)+F[2]*Math.sin(tAng+0.8))*0.034*sc];
   seg(tq,tq2,0.016,skin);
-  ibox(tq2[0],tq2[1],tq2[2],0.014*sc,0.017*sc,0.005*sc,"#e8c9b8",ry,rx,0,0.12);
+  isph(tq2[0],tq2[1],tq2[2],0.014*sc,0.017*sc,0.006*sc,"#e8c9b8",ry,rx,0,0.12,1,19);
 }
 /* ---------- cameras ao vivo da empilhadeira (monitor + espelhos) ----------
    Renderizacao real, leve: a cena simplificada (chao, obstaculos/
@@ -6460,7 +6528,7 @@ function drawCabInterior(kind,t){
   }
   function spP(a,b,c,sx,sy,sz,col){
     var w=P(a*ia,b,c);
-    sph(w[0],w[1],w[2],sx*ia,sy,sz,col,ry,rx,0);
+    sph(w[0],w[1],w[2],sx*ia,sy,sz,col,ry,rx,0,0,1,19);
   }
   var DK="#232a30",PN="#2e363d",skin=HERO.skin,glove="#e86a2a";
   if(kind==="crane"){
@@ -6524,10 +6592,8 @@ function drawCabInterior(kind,t){
       var elbow=P(j[3]*0.62*ia,-0.84,0.52);
       drawMuscleForearm(elbow,wrist,HERO.tee,"#c6e02e");
     });
-    bx(-0.44,-0.88,0.66,0.36,0.22,0.42,"#2c4a73");   /* joelhos */
-    bx(0.44,-0.88,0.66,0.36,0.22,0.42,"#2c4a73");
-    spP(-0.44,-0.86,0.62,0.37,0.25,0.48,"#2c4a73");  /* quadriceps */
-    spP(0.44,-0.86,0.62,0.37,0.25,0.48,"#2c4a73");
+    spP(-0.44,-0.86,0.62,0.39,0.27,0.52,"#2c4a73");  /* joelhos/quadriceps */
+    spP(0.44,-0.86,0.62,0.39,0.27,0.52,"#2c4a73");
   }else if(kind==="car"){
     /* ===== carro do funcionário: painel, volante, espelhos, capô ===== */
     bx(-0.64,0.04,0.80,0.09,1.3,0.09,DK,0,1,6,0,0.20);   /* coluna A esq. */
@@ -6587,10 +6653,8 @@ function drawCabInterior(kind,t){
     bx(0.44,-0.78,0.40,0.30,0.20,0.62,PN,0,1,6);
     segP(0.44,-0.70,0.46,0.44,-0.56,0.42,0.028,"#11161a");
     bx(0.44,-0.545,0.42,0.06,0.06,0.06,"#39424a",0.2,1,6);
-    bx(-0.28,-0.88,0.32,0.32,0.22,0.4,"#2c4a73");
-    bx(0.24,-0.88,0.32,0.32,0.22,0.4,"#2c4a73");
-    spP(-0.28,-0.86,0.30,0.35,0.25,0.46,"#2c4a73");  /* quadriceps */
-    spP(0.24,-0.86,0.30,0.35,0.25,0.46,"#2c4a73");
+    spP(-0.28,-0.86,0.30,0.37,0.27,0.50,"#2c4a73");  /* joelhos/quadriceps */
+    spP(0.24,-0.86,0.30,0.37,0.27,0.50,"#2c4a73");
   }else{
     /* ===== empilhadeira: PAINEL EMBAIXO, TRABALHO LIVRE EM CIMA =====
        Grade fina so nas bordas (nada atravessando o meio), volante/
@@ -6726,14 +6790,12 @@ function drawCabInterior(kind,t){
     /* pedais, botas e joelhos na faixa inferior */
     bx(-0.20,-0.84,0.92,0.16,0.05,0.22,DK,0,1,6,input.reverse?0.35:0.1);
     bx(0.10,-0.84,0.92,0.16,0.05,0.22,DK,0,1,6,input.forward?0.35:0.1);
-    bx(-0.20,-0.79,0.86,0.13,0.07,0.26,"#191d20");
-    bx(0.10,-0.79,0.86,0.13,0.07,0.26,"#191d20");
-    bx(-0.42,-0.90,0.62,0.34,0.22,0.40,"#2c4a73");
-    bx(0.42,-0.90,0.62,0.34,0.22,0.40,"#2c4a73");
-    spP(-0.42,-0.88,0.58,0.37,0.25,0.48,"#2c4a73");  /* quadriceps */
-    spP(0.42,-0.88,0.58,0.37,0.25,0.48,"#2c4a73");
+    spP(-0.20,-0.79,0.86,0.14,0.08,0.28,"#191d20");  /* botas */
+    spP(0.10,-0.79,0.86,0.14,0.08,0.28,"#191d20");
+    spP(-0.42,-0.88,0.58,0.39,0.27,0.52,"#2c4a73");  /* joelhos/quadriceps */
+    spP(0.42,-0.88,0.58,0.39,0.27,0.52,"#2c4a73");
     /* peito atletico: camiseta branca + corrente na base da vista */
-    bx(0,-0.98,0.42,0.60,0.34,0.3,HERO.tee,0,1,6,0.5);
+    spP(0,-0.98,0.42,0.64,0.38,0.32,HERO.tee);
     spP(-0.16,-0.90,0.50,0.30,0.24,0.20,HERO.tee);   /* peitoral */
     spP(0.16,-0.90,0.50,0.30,0.24,0.20,HERO.tee);
     segP(-0.14,-0.84,0.50,0,-1.02,0.52,0.014,HERO.silver);
@@ -7143,16 +7205,16 @@ function drawShipAndCrane(t){
     box(gx+3.05,13.55,tz2,1.55,1.9,1.7,"#f4f7f9",0,0,0,0,1,6); /* cabine */
     /* operador = o jogador atletico: touca azul-marinho, peitoral/
        deltoides sob a camiseta branca + colete aberto */
-    sph(gx+3.05,13.62,tz2-0.25,0.31,0.40,0.33,HERO.skin);
-    box(gx+3.05,13.13,tz2-0.1,0.54,0.55,0.34,HERO.tee);
-    sph(gx+3.05,13.38,tz2-0.12,0.50,0.20,0.30,HERO.tee);                 /* trapezio */
-    sph(gx+2.90,13.26,tz2-0.24,0.28,0.24,0.18,HERO.tee);                 /* peitoral */
-    sph(gx+3.20,13.26,tz2-0.24,0.28,0.24,0.18,HERO.tee);
-    sph(gx+2.70,13.32,tz2-0.12,0.28,0.31,0.28,HERO.tee);                 /* deltoides */
-    sph(gx+3.40,13.32,tz2-0.12,0.28,0.31,0.28,HERO.tee);
-    box(gx+2.85,13.13,tz2-0.12,0.18,0.55,0.38,"#e86a2a");
-    box(gx+3.25,13.13,tz2-0.12,0.18,0.55,0.38,"#e86a2a");
-    cyl(gx+3.05,13.86,tz2-0.25,0.38,0.2,0.4,HERO.beanie,0,0,0,0,1,5);
+    sph(gx+3.05,13.62,tz2-0.25,0.31,0.40,0.33,HERO.skin,0,0,0,0,1,19);
+    sph(gx+3.05,13.13,tz2-0.1,0.56,0.58,0.37,HERO.tee,0,0,0,0,1,19);
+    sph(gx+3.05,13.38,tz2-0.12,0.50,0.20,0.30,HERO.tee,0,0,0,0,1,19);    /* trapezio */
+    sph(gx+2.90,13.26,tz2-0.24,0.28,0.24,0.18,HERO.tee,0,0,0,0,1,19);    /* peitoral */
+    sph(gx+3.20,13.26,tz2-0.24,0.28,0.24,0.18,HERO.tee,0,0,0,0,1,19);
+    sph(gx+2.70,13.32,tz2-0.12,0.30,0.34,0.30,HERO.tee,0,0,0,0,1,19);    /* deltoides */
+    sph(gx+3.40,13.32,tz2-0.12,0.30,0.34,0.30,HERO.tee,0,0,0,0,1,19);
+    sph(gx+2.85,13.13,tz2-0.12,0.20,0.58,0.40,"#e86a2a",0,0,0,0,1,19);
+    sph(gx+3.25,13.13,tz2-0.12,0.20,0.58,0.40,"#e86a2a",0,0,0,0,1,19);
+    sph(gx+3.05,13.86,tz2-0.25,0.39,0.26,0.41,HERO.beanie,0,0,0,0,1,5);
     cyl(gx+3.05,13.77,tz2-0.25,0.41,0.1,0.43,HERO.beanieD,0,0,0,0,1,5);
     box(gx+3.05,13.66,tz2-0.43,0.2,0.035,0.03,HERO.hair); /* sobrancelhas */
     box(gx+3.05,13.50,tz2-0.43,0.16,0.03,0.03,HERO.hair); /* bigode */
@@ -8528,18 +8590,18 @@ function drawEmployeeCarAt(x,z,ry,wheel,withDriver){
     var dfx=Math.sin(ry),dfz=Math.cos(ry),drx=Math.cos(ry),drz=-Math.sin(ry);
     function DW(lx,ly,lz){return [x+lx*drx+lz*dfx,ly,z+lx*drz+lz*dfz];}
     var torso=DW(0.38,0.82,-0.1);
-    box(torso[0],torso[1],torso[2],0.54,0.52,0.32,HERO.tee,ry,0,0,0,1,6);
+    sph(torso[0],torso[1],torso[2],0.56,0.55,0.35,HERO.tee,ry,0,0,0,1,19);
     var trap=DW(0.38,1.04,-0.12);
-    sph(trap[0],trap[1],trap[2],0.50,0.20,0.30,HERO.tee,ry);             /* trapezio */
+    sph(trap[0],trap[1],trap[2],0.50,0.20,0.30,HERO.tee,ry,0,0,0,1,19);  /* trapezio */
     [-1,1].forEach(function(sd){
       var delt=DW(0.38+sd*0.345,0.98,-0.1);
-      sph(delt[0],delt[1],delt[2],0.28,0.31,0.28,HERO.tee,ry);           /* deltoide */
+      sph(delt[0],delt[1],delt[2],0.30,0.34,0.30,HERO.tee,ry,0,0,0,1,19); /* deltoide */
       var pec=DW(0.38+sd*0.15,0.92,0.015);
-      sph(pec[0],pec[1],pec[2],0.28,0.24,0.18,HERO.tee,ry);              /* peitoral */
+      sph(pec[0],pec[1],pec[2],0.28,0.24,0.18,HERO.tee,ry,0,0,0,1,19);   /* peitoral */
     });
     var head=DW(0.38,1.14,-0.12);
-    sph(head[0],head[1],head[2],0.31,0.38,0.33,HERO.skin,ry);
-    cyl(head[0],head[1]+0.17,head[2],0.37,0.18,0.39,HERO.beanie,ry,0,0,0,1,5);
+    sph(head[0],head[1],head[2],0.31,0.38,0.33,HERO.skin,ry,0,0,0,1,19);
+    sph(head[0],head[1]+0.17,head[2],0.38,0.26,0.40,HERO.beanie,ry,0,0,0,1,5);
     cyl(head[0],head[1]+0.09,head[2],0.40,0.1,0.42,HERO.beanieD,ry,0,0,0,1,5);
     var brow=DW(0.38,1.18,0.04);
     box(brow[0],brow[1],brow[2],0.2,0.035,0.03,HERO.hair,ry);
