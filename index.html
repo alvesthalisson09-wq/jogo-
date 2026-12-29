@@ -90,6 +90,9 @@
   #batteryRow{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px}
   #batteryTrack{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;min-width:52px}
   #batteryFill{height:100%;width:100%;background:#58d68a;border-radius:4px;transition:width .3s}
+  #bankLine{margin-top:4px;font-size:12px;font-weight:800;color:#7be495;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #bankFeed{position:absolute;top:calc(104px + var(--sat));left:calc(8px + var(--sal));z-index:2;max-width:min(300px,62vw);padding:6px 11px;border-radius:999px;background:rgba(20,83,45,.92);border:1px solid rgba(123,228,149,.65);color:#dff5e6;font-size:12.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s;pointer-events:none}
+  html.force-land #bankFeed{top:calc(96px + var(--sat))}
   #mission{position:absolute;top:calc(8px + var(--sat));left:50%;transform:translateX(-50%);padding:6px 12px;display:flex;align-items:center;max-width:min(430px,calc(100% - 408px))}
   #missionIcon{display:none}
   #missionIcon svg{width:27px;height:27px}
@@ -408,6 +411,20 @@
   html.force-land .phone{width:min(540px,94dvh);max-height:calc(100dvw - 18px);border-radius:26px;padding:10px 16px 14px}
   html.force-land .appsGrid{gap:9px;margin-top:9px}
   html.force-land .appBtn .ic{width:52px;height:52px;font-size:25px;border-radius:14px}
+
+  /* v32: cartão deitado compacto — botão de começar sempre visível */
+  html.force-land .card{padding:10px 18px 12px}
+  html.force-land .card h1{font-size:20px;line-height:1.12}
+  html.force-land .card p{font-size:11px;line-height:1.25}
+  html.force-land .locGrid{margin-top:7px;gap:5px}
+  html.force-land .locBtn{padding:4px 3px}
+  html.force-land .locBtn .ic{font-size:13px}
+  html.force-land .locBtn b{font-size:11px;margin-top:1px}
+  html.force-land .locBtn small{display:none}
+  html.force-land #bankChip{margin-top:6px;padding:5px;font-size:11.5px}
+  html.force-land .qualityRow{margin:6px 0 0}
+  html.force-land .qBtn{padding:6px 4px;font-size:13px}
+  html.force-land .bigBtn{padding:10px;font-size:16px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -423,7 +440,9 @@
     <div id="money">R$ 0</div>
     <div id="deliveries">0 entregas · meta R$ 1.500</div>
     <div id="batteryRow"><span>🔋</span><div id="batteryTrack"><div id="batteryFill"></div></div></div>
+    <div id="bankLine">🏦 Banco R$ 0</div>
   </div>
+  <div id="bankFeed"></div>
   <div id="mission" class="panel">
     <div id="missionIcon"><svg viewBox="0 0 24 24" fill="none" stroke="#171c20" stroke-width="2" stroke-linejoin="round"><path d="M3 8l9-4.5L21 8v8l-9 4.5L3 16z" fill="rgba(23,28,32,.14)"/><path d="M3 8l9 4.5L21 8M12 12.5V20.5"/></svg></div>
     <div id="missionText">
@@ -477,7 +496,7 @@
   <div class="card">
     <span class="badge" id="menuBadge">Galpão Central · Turno da manhã</span>
     <h1>Império da Empilhadeira<br><span id="menuTitle" style="font-size:.62em">Turno no Galpão</span></h1>
-    <p id="menuDesc">Você é o operador. Motoristas entram com o caminhão pelo portão: carregue <b>8 paletes</b> no baú, a carga é <b>lonada</b> e ele sai. Depois, leve a pilha de <b>8 paletes vazios</b> pelo portão sul até a área demarcada no <b>pátio externo</b>. Também tem 🏗️ empilhar alto, 🥚 carga frágil, ⏱️ entrega urgente, 🎨 organizar por cor e 🚧 cones. Olho na 🔋 bateria!</p>
+    <p id="menuDesc"><b>3 caminhões nas docas</b> com os <b>3 colegas</b> carregando junto — <b>cada carga cai direto na sua conta do banco</b> 🏦. <b>Estoque Fundo livre</b> e funcionário a pé <b>para na lateral</b>. Olho na 🔋!</p>
     <div class="locGrid" id="locGrid">
       <button class="locBtn sel" data-loc="galpao"><span class="ic">🏭</span><b>Galpão</b><small>caminhão e prateleiras</small></button>
       <button class="locBtn" data-loc="distribuidora"><span class="ic">🏬</span><b>Distribuidora</b><small>docas e estoque gigante</small></button>
@@ -499,14 +518,14 @@
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
   </div>
-  <div id="versionSeal">v31 • Área Nova com portão automático • mãos fora do painel • corredores largos</div>
+  <div id="versionSeal">v32 • 3 docas + colegas • banco direto • fundo livre • cabine do guindaste nova</div>
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
   <div class="card">
     <span class="badge">Pausa</span>
     <h1>Turno <span>pausado</span></h1>
-    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e o botão grande <b>👁 1ª PESSOA</b> (embaixo, no meio) entra na cabine — toque de novo para voltar à câmera externa. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Cuidado: bater com carga danifica o palete e reduz o pagamento.</p>
+    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e o botão grande <b>👁 1ª PESSOA</b> (embaixo, no meio) entra na cabine — toque de novo para voltar à câmera externa. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Nas <b>3 docas</b> tem caminhão sendo carregado pelos colegas ao mesmo tempo — ajude levando palete para a doca. <b>Cada carga paga direto na sua conta do banco</b>, inclusive a dos colegas. Cuidado: bater com carga danifica o palete e reduz o pagamento.</p>
     <div class="qualityRow"><span class="qLbl">Gráfico</span><button class="qBtn" id="pqLeve">🌿 Leve</button><button class="qBtn sel" id="pqRealista">✨ Realista</button></div>
     <button class="bigBtn" id="btnResume">▶ Continuar trabalhando</button>
     <button class="ghostBtn" id="btnEndShift">🏁 Encerrar o turno</button>
@@ -554,7 +573,7 @@
         <div class="lbl">Saldo em conta</div>
         <div id="phoneBalance">R$ 0</div>
         <div class="bankRow"><span>Ganhos deste turno</span><b id="phoneShift">R$ 0</b></div>
-        <div class="bankRow"><span>Já depositado</span><b id="phoneDeposited">R$ 0</b></div>
+        <div class="bankRow"><span>Depositado direto das cargas</span><b id="phoneDeposited">R$ 0</b></div>
         <button id="btnDeposit">💰 Depositar R$ 0</button>
       </div>
       <div class="patrimonioRow"><span>💎 Patrimônio total</span><b id="phonePatrimonio">R$ 0</b></div>
@@ -1204,7 +1223,7 @@ if(uTexOn)gl.uniform1f(uTexOn,0);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
       try{var an=gl.getExtension("EXT_texture_filter_anisotropic");
         if(an)gl.texParameteri(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,
-          Math.min(8,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));}catch(e){}
+          Math.min(16,gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));}catch(e){}
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       gl.activeTexture(gl.TEXTURE0);
@@ -1786,17 +1805,23 @@ var obstacles=[];   // {x1,z1,x2,z2}
 var barrels=[],cones=[];
 var rackBoxes=[];
 var RACKS=[
-  {x1:-27,x2:-9,z:-18.2},{x1:-6,x2:12,z:-18.2},{x1:15,x2:27,z:-18.2},
+  /* v32: passagens do fundo bem largas (4,2 m nos vaos x -7,5 e
+     13,5) p/ a empilhadeira passar com folga, sem apertar */
+  {x1:-27,x2:-9.6,z:-18.2},{x1:-5.4,x2:11.4,z:-18.2},{x1:15.6,x2:27,z:-18.2},
   {x1:-6,x2:12,z:18.2},{x1:15,x2:27,z:18.2},{x1:-27,x2:-17,z:18.2},
   /* ala norte nova: outra fileira de prateleiras e um corredor
      inteiro de manobra entre ela e a fileira antiga */
-  {x1:-27,x2:-9,z:-24.8},{x1:-6,x2:12,z:-24.8},{x1:15,x2:18,z:-24.8},
+  {x1:-27,x2:-9.6,z:-24.8},{x1:-5.4,x2:11.4,z:-24.8},{x1:15.6,x2:18,z:-24.8},
   /* v31 AREA NOVA (anexo oeste, atras do portao automatico):
      duas fileiras encostadas nas paredes e um salao largo no meio */
   {x1:-45,x2:-34,z:-18.6},{x1:-45,x2:-34,z:-3.6}
 ];
-var PILLARS=[[-15,-9.5],[0,-9.5],[15,-9.5],[-15,9.5],[0,9.5],[15,9.5],[-7.5,-21.5],[13.5,-21.5]];
-var CRATES=[[-11.2,-15.9,1.5],[16.8,-15.9,1.5],[-11.5,18,1.5],[-29,-18.2,1.5],[19.5,-26.1,1.5]]; /* v30: fora das passagens do fundo */
+/* v32: SEM pilar no corredor do fundo — os dois que ficavam bem
+   na frente das passagens (x -7,5 e 13,5, z -21,5) sairam */
+var PILLARS=[[-15,-9.5],[0,-9.5],[15,-9.5],[-15,9.5],[0,9.5],[15,9.5]];
+/* v32: sem pilha de caixas na boca oeste do fundo nem na manobra
+   da Doca 3 — corredor e passagens totalmente livres */
+var CRATES=[[-11.2,-15.9,1.5],[16.8,-15.9,1.5],[-11.5,18,1.5]];
 /* pátio externo (sul do galpão): portão de empilhadeira na parede sul,
    área demarcada dos paletes vazios e a rua com carros atrás da cerca */
 var YARD_GATE={x:13.5,x1:11.2,x2:15.8};
@@ -1816,7 +1841,7 @@ var emptyStacksDone=0; /* pilhas já entregues no pátio (ficam lá) */
 var LOOSE_SPOTS=[[-28.3,-16.2,Math.PI/2],[-28.3,12.5,Math.PI/2],
   [-28.3,-4.2,Math.PI/2],[-28.3,6,Math.PI/2],
   [-24,-15.6,0],[-10,-15.6,0],[20,-15.6,0],
-  [-24,15.7,0],[20,15.7,0],[-26.5,-20.4,0],[-44.9,-11,Math.PI/2]];
+  [-24,15.7,0],[20,15.7,0],[-28.3,-21.5,Math.PI/2],[-44.9,-11,Math.PI/2]];
 var TRUCK_BAYS=[[-13,-15.6],[8,-15.6],[16,-15.6],[-20,15.7],[-13,15.7],[11,15.7]];
 /* vagas destacadas nas prateleiras: nível 0 baixo, 1 médio, 2 alto */
 var SHELF_SLOTS=[
@@ -1831,7 +1856,7 @@ var SHELF_Y=[0.46,1.76,3.06];
 var shelfFilled={}; /* chave "x,z,level" -> cargo organizado */
 function shelfKey(sl){return sl.x+","+sl.z+","+sl.level;}
 /* mesas de separação onde os colaboradores trabalham */
-var STAGING=[{x:-4,z:7.4},{x:6,z:7.4},{x:-4,z:-7.4},{x:-14,z:-20.05}];
+var STAGING=[{x:-4,z:7.4},{x:6,z:7.4},{x:-4,z:-7.4},{x:-14,z:-23.15}]; /* v32: mesa do fundo encostada na prateleira, corredor livre */
 var TARGETS=[
   {name:"Doca 1",x:25,z:-11,w:7.5,d:7,color:"#2f9e5f",colorName:"verde",dock:true,desc:"carregar o caminhão"},
   {name:"Doca 2",x:25,z:11,w:7.5,d:7,color:"#2b7fd4",colorName:"azul",dock:true,desc:"carregar o caminhão"},
@@ -1843,7 +1868,7 @@ var TARGETS=[
 ];
 var CHARGER={x:-25,z:15.2,w:5,d:3.6};
 var SLALOM_GATES=[[-10,0],[-5,-2.4],[0,2.4],[5,-2.4],[10,0]];
-var SPAWNS=[[-28.3,-16.2],[-28.3,12.5],[-24,-15.6],[20,15.7],[-26.5,-20.4],[20,-15.6],[-24,15.7],[-28.3,-4.2],[-28.3,6],[-10,-15.6],[-44.9,-11],[-36,-15.9]]; /* baias de espera + Area Nova */
+var SPAWNS=[[-28.3,-16.2],[-28.3,12.5],[-24,-15.6],[20,15.7],[-28.3,-21.5],[20,-15.6],[-24,15.7],[-28.3,-4.2],[-28.3,6],[-10,-15.6],[-44.9,-11],[-36,-15.9]]; /* baias de espera + Area Nova */
 var CARGOS=[
   {name:"Caixas de papelão",colors:["#b98a52","#a97a45","#c79a63"],mul:1},
   {name:"Bebidas",colors:["#c0392b","#2471a3","#e67e22"],mul:1.1},
@@ -1872,6 +1897,11 @@ var CARGOS=[
   });
   PILLARS.forEach(function(p){obstacles.push({x1:p[0]-0.45,z1:p[1]-0.45,x2:p[0]+0.45,z2:p[1]+0.45});});
   CRATES.forEach(function(c){obstacles.push({x1:c[0]-c[2]/2,z1:c[1]-c[2]/2,x2:c[0]+c[2]/2,z2:c[1]+c[2]/2});});
+  /* v32: os 3 caminhoes das docas colidem (carroceria+cabine);
+     carrega pela lateral, na area da doca ao lado do caminhao */
+  obstacles.push({x1:22.7,z1:-12.45,x2:30.1,z2:-9.55});   /* Doca 1 */
+  obstacles.push({x1:22.7,z1:9.55,x2:30.1,z2:12.45});     /* Doca 2 */
+  obstacles.push({x1:23.15,z1:-27.2,x2:25.85,z2:-19.85}); /* Doca 3 */
   /* pilhas de paletes vazios encostadas na parede e mesas de separação */
   [[-28.6,-16.5],[-28.6,16.5]].forEach(function(p){
     obstacles.push({x1:p[0]-0.78,z1:p[1]-0.78,x2:p[0]+0.78,z2:p[1]+0.78});
@@ -1900,7 +1930,7 @@ var CARGOS=[
   });
   obstacles.push({x1:-27.6,z1:27.9,x2:-23.4,z2:29.9});     /* carro estacionado */
   obstacles.push({x1:-21.6,z1:27.9,x2:-17.4,z2:29.9});     /* picape estacionada */
-  [[-29.3,-16.2],[-28.2,-16.2],[28.7,-16.9],[28.7,16.9],[-29.3,19.9],[-28.5,-23.5],[19,-26.5],[-45.3,-15.6],[-45.3,-6.4]].forEach(function(b){barrels.push({x:b[0],z:b[1]});});
+  [[-29.3,-16.2],[-28.2,-16.2],[28.7,-16.9],[28.7,16.9],[-29.3,19.9],[-28.5,-23.5],[-45.3,-15.6],[-45.3,-6.4]].forEach(function(b){barrels.push({x:b[0],z:b[1]});});
   /* v30: bem menos cones — so marcando as bordas da area do caminhao
      e das docas, nada enfileirado na pista nem no corredor do fundo */
   [[15.5,-4.4],[15.5,4.4],[28.9,-7.8],[28.9,7.8]].forEach(function(c){cones.push({x:c[0],z:c[1],fallen:false,ry:rnd()*3});});
@@ -1933,7 +1963,33 @@ function updateAnnexGate(dt){
 var state="menu"; // menu | playing | paused | ended
 var player,mission,pallet,particles=[];
 var money=0,deliveries=0,collisions=0,timeLeft=600,best=0,shake=0,camMode=0,elapsed=0;
-function addMoney(n){money+=n;if(typeof saveProgress==="function")saveProgress();}
+/* v32: TODA carga paga direto na conta do banco do jogador
+   (a dele e a dos colegas): soma nos ganhos do turno, entra no
+   banco na hora, marca como depositado (sem duplicar no telefone)
+   e avisa no selo verde do HUD com o saldo novo. */
+var bankFeedTimer=0;
+function bankFeed(msg){
+  var bf=document.getElementById("bankFeed");
+  if(!bf)return;
+  bf.textContent=msg;bf.style.opacity=1;
+  clearTimeout(bankFeedTimer);
+  bankFeedTimer=setTimeout(function(){bf.style.opacity=0;},3400);
+}
+function addMoney(n,source){
+  n=Math.round(n);
+  if(!(n>0))return;
+  money+=n;
+  if(typeof bankBalance==="number"&&isFinite(bankBalance)){
+    bankBalance+=n;
+    if(typeof depositedThisShift==="number")depositedThisShift+=n;
+    bankFeed("🏦 +"+fmtMoney(n)+(source?" · "+source:"")+" → saldo "+fmtMoney(bankBalance));
+    if(typeof updateBankChip==="function")try{updateBankChip();}catch(e){}
+    if(typeof phoneOpen!=="undefined"&&phoneOpen&&
+       typeof currentApp!=="undefined"&&currentApp==="banco"&&
+       typeof renderBanco==="function")try{renderBanco();}catch(e2){}
+  }
+  if(typeof saveProgress==="function")saveProgress();
+}
 var battery=100,missionCount=0,lastMissionType="normal",chargeToastDone=false;
 var camYawOffset=0,camHeightOffset=0,headPitchOffset=0,lastCamDrag=-99999,camHintTimer=0,dock=null,autoFork=null;
 /* cabeca suavizada (segue o arrasto sem tranco) + ancora do interior:
@@ -1949,6 +2005,90 @@ var TRUCK_PARK_X=21.5,TRUCK_SLOTS=[];
 var truck={state:"waiting",timer:2,x:-38,z:0,angle:Math.PI/2,speed:0,loaded:[],tarp:0,tarpT:0,
   color:"#2471a3",driver:"#e8b08a",shirt:"#2c4a73",served:false,honkCd:0,wheel:0,thumbT:0,gateW:0,gateE:0,sideGate:0};
 var TRUCK_COLORS=["#2471a3","#c0392b","#1e8449","#7d3c98","#d4820a","#148f77"];
+/* ============================================================
+   v32 — TRES CAMINHOES NAS DOCAS AO MESMO TEMPO: um em cada doca
+   (1 e 2 na parede leste, 3 na parede do fundo), carroceria
+   aberta carregando pela lateral. Cada colega empilhadeirista
+   carrega o caminhao da sua doca e o jogador ajuda levando
+   palete para a doca. Lotou 6/6: bonus na conta, lona e logo
+   outro caminhao encosta na mesma doca. Cada palete de colega
+   tambem paga direto na conta do banco do jogador.
+   ============================================================ */
+var DOCK_PAY=70;        /* palete do colega no caminhao da doca */
+var DOCK_FULL_BONUS=200;/* caminhao da doca lotado 6/6 */
+var COLLEAGUE_PAY=50;   /* outra carga entregue pelo colega */
+function dockSlots(loadSide){
+  /* carrega sempre pelo lado do galpao: primeiro a fileira do
+     fundo da carroceria, depois a fileira da beirada */
+  var out=[];
+  [-loadSide,loadSide].forEach(function(lx){
+    [-2.75,-1.2,0.35].forEach(function(lz){out.push([lx,lz]);});
+  });
+  return out;
+}
+var DOCK_TRUCKS=[
+  {name:"Doca 1",x:26.4,z:-11,ry:-Math.PI/2,color:"#1e8449",shirt:"#1e6f5c",
+   driver:"#8a5a3b",loadSide:1,slots:dockSlots(0.68),loaded:[],state:"loading",timer:0,
+   loadPoint:{x:26.0,z:-8.5}},
+  {name:"Doca 2",x:26.4,z:11,ry:-Math.PI/2,color:"#2471a3",shirt:"#7a1f1f",
+   driver:"#c68863",loadSide:-1,slots:dockSlots(-0.68),loaded:[],state:"loading",timer:0,
+   loadPoint:{x:26.0,z:8.5}},
+  {name:"Doca 3",x:24.5,z:-23.55,ry:0,color:"#d4820a",shirt:"#2c4a73",
+   driver:"#6e4530",loadSide:-1,slots:dockSlots(-0.68),loaded:[],state:"loading",timer:0,
+   loadPoint:{x:21.8,z:-24.3}}
+];
+function dockSlotWorld(truck,idx){
+  var sl=truck.slots[clamp(idx|0,0,truck.slots.length-1)];
+  var fx=Math.sin(truck.ry),fz=Math.cos(truck.ry);
+  var rx=Math.cos(truck.ry),rz=-Math.sin(truck.ry);
+  var hx=-truck.loadSide*rx,hz=-truck.loadSide*rz;
+  return {x:truck.x+sl[0]*rx+sl[1]*fx,z:truck.z+sl[0]*rz+sl[1]*fz,
+    y:1.14,head:Math.atan2(hx,hz),lx:sl[0],lz:sl[1]};
+}
+function dockTruckByName(name){
+  if(typeof LOC!=="undefined"&&LOC&&LOC.id!=="galpao")return null;
+  for(var i=0;i<DOCK_TRUCKS.length;i++)
+    if(DOCK_TRUCKS[i].name===name)return DOCK_TRUCKS[i];
+  return null;
+}
+function dockReset(){
+  DOCK_TRUCKS.forEach(function(truck,i){
+    truck.state="loading";truck.timer=0;
+    truck.loaded=[{cargo:CARGOS[i%CARGOS.length]},
+                  {cargo:CARGOS[(i+2)%CARGOS.length]},
+                  {cargo:CARGOS[(i+4)%CARGOS.length]}]; /* fileira do fundo pronta */
+  });
+}
+dockReset();
+function dockCheckFull(truck){
+  if(truck.state!=="loading"||truck.loaded.length<6)return;
+  for(var i=0;i<truck.loaded.length;i++)
+    if(!truck.loaded[i].cargo)return; /* vaga reservada do colega */
+  truck.state="full";truck.timer=7;
+  addMoney(DOCK_FULL_BONUS,truck.name+" lotada 6/6 — bônus");
+  toast("🚛 "+truck.name+" lotada 6/6! Bônus de "+fmtMoney(DOCK_FULL_BONUS)+" no banco — lonando…",3400);
+  playJingle(true);
+  spawnParticles(truck.x,2.6,truck.z,"#ffd54a",30,5,3.4);
+}
+function addToDockTruck(truck,cargo){
+  if(!truck||truck.state!=="loading"||truck.loaded.length>=6)return false;
+  truck.loaded.push({cargo:cargo});
+  dockCheckFull(truck);
+  return true;
+}
+function updateDockTrucks(dt){
+  DOCK_TRUCKS.forEach(function(truck){
+    if(truck.state!=="full")return;
+    truck.timer-=dt;
+    if(truck.timer<=0){
+      truck.loaded=[];truck.state="loading";
+      truck.color=pick(TRUCK_COLORS);
+      truck.driver=pick(["#e8b08a","#c68863","#8a5a3b","#6e4530"]);
+      toast("🚛 Novo caminhão encostou na "+truck.name+" — colegas carregando!",3000);
+      honk();
+    }
+  });
+}
 /* rua lá fora (atrás da cerca do pátio): fluxo contínuo de carros
    variados nos dois sentidos — nunca entram no pátio nem cruzam a
    rota da empilhadeira. Poucos carros e modelo leve p/ o iPhone. */
@@ -2062,7 +2202,7 @@ function newMission(forceType){
   if(type==="fragile")cargo={name:"Vidros e porcelana",colors:["#bfe3f2","#e8f4fa","#9fd3e8"],mul:1.1};
   var d=dist2(spawn[0],spawn[1],target.x,target.z);
   var mul=({normal:1,truck:1,shelf:1.5,fragile:1.6,urgent:1.2,color:1.15,slalom:1,organize:1,empties:1,doca:1,prensa:1,container:1}[type]||1)*((LOC&&LOC.payMul)||1);
-  var pay=type==="slalom"?150:Math.round((70+d*4.2)*cargo.mul*mul/5)*5;
+  var pay=type==="slalom"?190:Math.round((88+d*5.2)*cargo.mul*mul/5)*5; /* v32: carga valendo mais */
   mission={type:type,target:target,pay:pay,cargo:cargo,
     urgent:type==="urgent"?45:0,gateIdx:0,fragile:type==="fragile",
     count:0,total:type==="truck"?8:(type==="organize"||type==="doca"?4:0),slot:null,slots:[],phase:""};
@@ -2076,7 +2216,7 @@ function newMission(forceType){
   if(type==="empties"){
     /* caminhão carregado e lonado: agora a pilha de 8 paletes vazios
        vai para a área demarcada do pátio externo, pelo portão sul */
-    mission.target=EMPTY_AREA;mission.pay=260;mission.total=8;
+    mission.target=EMPTY_AREA;mission.pay=330;mission.total=8;
     mission.cargo={name:"8 paletes vazios",colors:["#b08a4e","#a37c42","#8a6238"],mul:1};
     var espots=[[18,15.7],[-18,-15.6],[18,-15.6],[-18,15.7]]; /* v30 baias laterais */
     var espot=pick(espots),et=0;
@@ -2101,7 +2241,7 @@ function newMission(forceType){
   if(type==="doca"){
     var docks=TARGETS.filter(function(t){return t.dock;});
     if(docks.length)mission.target=pick(docks);
-    mission.pay=Math.round(95*((LOC&&LOC.payMul)||1));
+    mission.pay=Math.round(125*((LOC&&LOC.payMul)||1));
     nextDocaPallet();
     toast("🚛 Leve 4 paletes para a "+mission.target.name,2400);
     return;
@@ -2109,7 +2249,7 @@ function newMission(forceType){
   if(type==="prensa"){
     var prensaT=TARGETS.filter(function(t){return t.prensa;})[0];
     if(prensaT)mission.target=prensaT;
-    mission.pay=340;mission.cargo={name:"Carro abandonado",colors:["#8a4a2b","#6d777f","#5b3a26"],mul:1};
+    mission.pay=430;mission.cargo={name:"Carro abandonado",colors:["#8a4a2b","#6d777f","#5b3a26"],mul:1};
     spawnPallet(spawn[0],spawn[1],0,mission.cargo);
     pallet.isCar=true;pallet.carColor=pick(["#7d3c2e","#4a5d6b","#6b6b3a","#5b4a68","#71563a"]);
     toast("🚗 Pegue o carro DE LADO e leve para a prensa!",2800);
@@ -2119,7 +2259,7 @@ function newMission(forceType){
   if(type==="container"){
     var shipT=TARGETS.filter(function(t){return t.ship;})[0];
     if(shipT)mission.target=shipT;
-    mission.pay=Math.round(330*((LOC&&LOC.payMul)||1));
+    mission.pay=Math.round(420*((LOC&&LOC.payMul)||1));
     mission.cargo={name:"Contêiner pesado",colors:[pick(["#c0392b","#2471a3","#1e8449","#d4820a"])],mul:1};
     spawnPallet(spawn[0],spawn[1],Math.PI/2,mission.cargo);
     pallet.isContainer=true;
@@ -2148,6 +2288,7 @@ function startShift(){
     color:pick(TRUCK_COLORS),driver:"#e8b08a",shirt:"#2c4a73",served:false,honkCd:0,wheel:0,thumbT:0,gateW:0,gateE:0,sideGate:0};
   camZoom=1;camZoomTarget=1;zoomHold=0;updateZoomLabel();
   if(typeof npcReset==="function")npcReset();
+  if(typeof dockReset==="function")dockReset();
   cones.forEach(function(c){c.fallen=false;});
   clearInput();
   resetPlayer();
@@ -2173,7 +2314,9 @@ function startShift(){
     newMission();
     /* câmera já nasce atrás da empilhadeira, sem giro estranho ao começar */
     camSmooth=[player.x-9.2,5.4,player.z];lookSmooth=[player.x+3.2,1.1,player.z];
-    toast("🚜 Turno iniciado: "+LOC.name+"!");
+    toast(LOC.id==="galpao"?
+      "🚛 3 caminhões nas docas com os colegas — cada carga direto no seu banco!":
+      "🚜 Turno iniciado: "+LOC.name+"!");
   }
   showCamHint();
   initAudio();
@@ -2196,7 +2339,7 @@ function endGame(){
   saveProgress();
   var pend=depositable();
   document.getElementById("endBank").innerHTML="🏦 Banco: <b>"+fmtMoney(bankBalance)+"</b> · ⏱️ "+fmtHours(totalWorkSeconds)+" trabalhadas"+
-    (pend>0?"<br>📱 Deposite <b>"+fmtMoney(pend)+"</b> pelo telefone para guardar no banco.":"<br>✅ Ganhos do turno já estão no banco.");
+    (pend>0?"<br>📱 Ainda tem <b>"+fmtMoney(pend)+"</b> antigo para depositar pelo telefone.":"<br>✅ Cada carga já caiu direto na sua conta do banco.");
   show("hud",false);show("controls",false);show("endMenu",true);
   playJingle(false);
 }
@@ -2687,7 +2830,7 @@ window.addEventListener("blur",function(){clearInput();});
 
 /* ---------- HUD ---------- */
 var el={};
-["money","deliveries","missionTitle","missionSub","dist","hint","speed","forkFill","forkH","cargoBar","cargoFill","cargoPct","batteryFill"].forEach(function(id){el[id]=document.getElementById(id);});
+["money","deliveries","missionTitle","missionSub","dist","hint","speed","forkFill","forkH","cargoBar","cargoFill","cargoPct","batteryFill","bankLine"].forEach(function(id){el[id]=document.getElementById(id);});
 var MISSION_UI={
   normal:{icon:"📦",pick:"Pegue o palete",deliver:"Entregue na "},
   truck:{icon:"🚛",pick:"Carregue o caminhão",deliver:"No baú · "},
@@ -2780,7 +2923,9 @@ function updateMissionHUD(){
     el.missionTitle.textContent=pallet.attached?
       "🚛 "+mission.target.name+" · "+mission.count+"/4":
       "🚛 Pegue o palete · "+mission.count+"/4";
-    el.missionSub.innerHTML="Leve <b>4 paletes</b> para a "+mission.target.name;
+    var dtHud=dockTruckByName(mission.target.name);
+    el.missionSub.innerHTML="Leve <b>4 paletes</b> para a "+mission.target.name+
+      (dtHud?" · caminhão <b>"+dtHud.loaded.length+"/6</b>":"");
     document.getElementById("missionIcon").style.background=mission.target.color;
     return;
   }
@@ -2812,6 +2957,8 @@ var hudTimer=0;
 function updateHUD(dt){
   hudTimer-=dt;if(hudTimer>0)return;hudTimer=0.1;
   el.money.textContent=fmtMoney(money);
+  if(el.bankLine)el.bankLine.textContent="🏦 Banco "+
+    fmtMoney(typeof bankBalance==="number"?bankBalance:0);
   el.deliveries.textContent=mission.type==="crane"?
     deliveries+(deliveries===1?" contêiner no navio":" contêineres no navio")+" · meta R$ 1.500":
     deliveries+(deliveries===1?" entrega":" entregas")+" · meta R$ 1.500";
@@ -2909,7 +3056,7 @@ function updateHUD(dt){
   }else if(mission.type==="repor"&&pallet.attached){
     hint=inTarget(pallet.x,pallet.z)&&pallet.y>=0.16?"⬇ Baixe aqui para repor a prateleira":"🛒 Leve até a prateleira vazia · "+atacSector(mission.sector).name;
   }else if(mission.type==="doca"&&pallet.attached){
-    hint=inTarget(pallet.x,pallet.z)&&pallet.y>=0.16?"⬇ Baixe o palete na doca ("+mission.count+"/4)":"🚛 Leve para a "+mission.target.name+" · "+mission.count+"/4";
+    hint=inTarget(pallet.x,pallet.z)&&pallet.y>=0.16?"⬇ Baixe ao lado do caminhão da "+mission.target.name+" ("+mission.count+"/4)":"🚛 Leve para a "+mission.target.name+" · "+mission.count+"/4";
   }else if(pressAnim.active){
     hint="🧲 Ímã levando o carro para a prensa…";
   }else if(mission.type==="prensa"&&pallet.attached){
@@ -3009,7 +3156,11 @@ function registerHit(impact){
     pallet.integrity-=dmg;
     if(pallet.integrity<=0){
       pallet.integrity=0;
-      money=Math.max(0,money-50);
+      var fine=Math.min(50,money);money-=fine;
+      if(typeof bankBalance==="number")bankBalance=Math.max(0,bankBalance-fine);
+      if(typeof depositedThisShift==="number")
+        depositedThisShift=Math.max(0,depositedThisShift-fine);
+      bankFeed("🏦 −"+fmtMoney(fine)+" · multa da carga quebrada → saldo "+fmtMoney(bankBalance));
       toast("💥 A carga quebrou! Multa de R$ 50",3000);
       tone(220,0.4,"sawtooth",0.16,0,70);
       spawnParticles(pallet.x,1,pallet.z,"#e86a2a",26,4,3);
@@ -3063,6 +3214,15 @@ function collideCircle(cx,cz,r){
       var dn=dist2(cx,cz,npcs[nci].x,npcs[nci].z),minn=r+0.95;
       if(dn<minn&&dn>0.001){hit=Math.max(hit,Math.abs(player.speed));cx=npcs[nci].x+(cx-npcs[nci].x)/dn*minn;cz=npcs[nci].z+(cz-npcs[nci].z)/dn*minn;}
     }
+    /* funcionario a pe: a empilhadeira nao passa por cima dele */
+    if(typeof workers!=="undefined")for(var wci=0;wci<workers.length;wci++){
+      var dw=dist2(cx,cz,workers[wci].x,workers[wci].z),minw=r+0.52;
+      if(dw<minw&&dw>0.001){cx=workers[wci].x+(cx-workers[wci].x)/dw*minw;cz=workers[wci].z+(cz-workers[wci].z)/dw*minw;}
+    }
+  }
+  if(LOC&&LOC.workers)for(var swi=0;swi<LOC.workers.length;swi++){
+    var dsw=dist2(cx,cz,LOC.workers[swi][0],LOC.workers[swi][1]),minsw=r+0.52;
+    if(dsw<minsw&&dsw>0.001){cx=LOC.workers[swi][0]+(cx-LOC.workers[swi][0])/dsw*minsw;cz=LOC.workers[swi][1]+(cz-LOC.workers[swi][1])/dsw*minsw;}
   }
   barrels.forEach(function(b){
     var d=dist2(cx,cz,b.x,b.z),min=r+0.42;
@@ -3103,7 +3263,7 @@ var workers=[
   {role:"checker",x:0.5,z:8.9,angle:-Math.PI/2,state:"patrol",t:0,carry:false,pts:[[0.5,8.9],[3.2,8.9]],pt:1,skin:"#6e4530",shirt:"#7a1f1f",vest:"#ff8c1a",helmet:"#ffd54a",walkPhase:1,moving:false,bend:0,point:false},
   {role:"assembler",x:-6.4,z:7.0,angle:Math.PI,state:"assemble",t:0,carry:false,skin:"#d99e73",shirt:"#2456a6",vest:"#c6e02e",helmet:"#e86a2a",walkPhase:0,moving:false,bend:0,stack:0},
   {role:"spotter",x:8.5,z:6.9,angle:Math.PI/2,state:"spot",t:0,carry:false,skin:"#a06a42",shirt:"#333a40",vest:"#ff8c1a",helmet:"#f4f7f9",walkPhase:3,moving:false,bend:0},
-  {role:"carrier",x:-14,z:-21.8,angle:Math.PI,state:"toTable",t:0,carry:true,rack:[-14,-22.9],table:[-14,-21.05],skin:"#7a4a2e",shirt:"#7a1f1f",vest:"#c6e02e",helmet:"#e86a2a",walkPhase:5,moving:false,bend:0},
+  {role:"carrier",x:-16.5,z:-22.2,angle:Math.PI,state:"toTable",t:0,carry:true,rack:[-18.5,-22.3],table:[-13.4,-22.15],skin:"#7a4a2e",shirt:"#7a1f1f",vest:"#c6e02e",helmet:"#e86a2a",walkPhase:5,moving:false,bend:0},
   /* v30: funcionarios com paleteira manual — pegam o palete na baia,
      bombeiam o macaco, empurram pelo corredor e baixam na outra baia */
   {role:"jack",x:-20.5,z:-12.75,angle:Math.PI,state:"insert",t:0,carry:false,
@@ -3114,8 +3274,8 @@ var workers=[
    a:{x:-9,z:15.5,head:0},b:{x:17,z:15.5,head:0},aisleZ:12.8,
    forkY:0.03,pumpPh:2,loaded:false,cargoIdx:3,dropPallet:null,
    skin:"#8a5a3b",shirt:"#1e6f5c",vest:"#c6e02e",helmet:"#f4f7f9",walkPhase:2,moving:false,bend:0},
-  {role:"jack",x:-11,z:-20.2,angle:Math.PI,state:"insert",t:0,carry:false,
-   a:{x:-11,z:-22.9,head:Math.PI},b:{x:10,z:-22.9,head:Math.PI},aisleZ:-20.2,
+  {role:"jack",x:-11,z:-21.25,angle:Math.PI,state:"insert",t:0,carry:false,
+   a:{x:-11,z:-23.05,head:Math.PI},b:{x:10,z:-23.05,head:Math.PI},aisleZ:-22.45,
    forkY:0.03,pumpPh:4,loaded:false,cargoIdx:5,dropPallet:null,
    skin:"#6e4530",shirt:"#7a1f1f",vest:"#ff8c1a",helmet:"#2b7fd4",walkPhase:4,moving:false,bend:0}
 ];
@@ -3195,25 +3355,76 @@ function workerIdle(w,dt){
   w.moving=false;
   w.gaitAmp=lerp(w.gaitAmp||0,0,Math.min(1,dt*6));
 }
+function forkliftThreatAt(x,z){
+  if(state!=="playing")return null;
+  var best=null;
+  function consider(vx,vz,angle,speed,intent){
+    if(Math.abs(speed)<0.35&&!intent)return;
+    var dir=speed<0?-1:1;
+    var fx=Math.sin(angle)*dir,fz=Math.cos(angle)*dir;
+    var dx=x-vx,dz=z-vz;
+    var ahead=dx*fx+dz*fz;
+    var lat=dx*fz-dz*fx;
+    var reach=3.4+Math.abs(speed)*1.05;
+    if(ahead<-1.7||ahead>reach||Math.abs(lat)>2.05)return;
+    var score=ahead+Math.abs(lat)*1.6;
+    if(!best||score<best.score)
+      best={x:vx,z:vz,fx:fx,fz:fz,ahead:ahead,lat:lat,
+        speed:Math.abs(speed),reach:reach,score:score};
+  }
+  consider(player.x,player.z,player.angle,player.speed,
+    input.forward||input.reverse);
+  if(typeof npcs!=="undefined"&&(!LOC||LOC.id==="galpao"))
+    for(var i=0;i<npcs.length;i++)
+      consider(npcs[i].x,npcs[i].z,npcs[i].angle,npcs[i].speed,false);
+  return best;
+}
+function workerEvade(w,th,dt){
+  /* sai da frente para a lateral mais livre, andando (sem
+     teleportar e sem atravessar mesa/prateleira/caminhao) */
+  var side=th.lat>=0?1:-1;
+  var lx=th.fz,lz=-th.fx; /* direcao lateral da empilhadeira */
+  var need=Math.max(0.7,2.4-Math.abs(th.lat));
+  var tx=null,tz=null;
+  [side,-side].forEach(function(sd){
+    if(tx!==null)return;
+    var px=w.x+lx*sd*need-th.fx*0.35;
+    var pz=w.z+lz*sd*need-th.fz*0.35;
+    if(!workerBlocked(px,pz)){tx=px;tz=pz;}
+  });
+  if(tx===null){ /* sem lateral livre: para e encara a empilhadeira */
+    workerIdle(w,dt);workerFace(w,th.x,th.z,dt);return true;
+  }
+  workerTurn(w,Math.atan2(tx-w.x,tz-w.z),dt);
+  workerStep(w,w.angle,2.15,dt);
+  return true;
+}
+function workerSafety(w,dt,destX,destZ){
+  var th=forkliftThreatAt(w.x,w.z);
+  if(!th){w.safeHold=false;return false;}
+  var inPath=Math.abs(th.lat)<1.72;
+  var veryClose=dist2(w.x,w.z,th.x,th.z)<2.45;
+  if(inPath||veryClose){
+    w.safeHold=true;
+    return workerEvade(w,th,dt);
+  }
+  /* ja esta na lateral: nao atravessa na frente dela — espera
+     a empilhadeira passar e so depois cruza em seguranca */
+  if(destX!==undefined){
+    var destLat=(destX-th.x)*th.fz-(destZ-th.z)*th.fx;
+    var destAhead=(destX-th.x)*th.fx+(destZ-th.z)*th.fz;
+    if((destLat>=0)!==(th.lat>=0)&&destAhead>-1.2&&destAhead<th.reach){
+      w.safeHold=true;
+      workerIdle(w,dt);workerFace(w,th.x,th.z,dt);
+      return true;
+    }
+  }
+  w.safeHold=false;
+  return false;
+}
 function workerMove(w,tx,tz,dt,speed){
   speed=speed||1.55;
-  /* segurança: sai da frente da empilhadeira andando (sem teleportar
-     e sem atravessar mesa/prateleira/caminhão na fuga) */
-  if(state==="playing"&&dist2(w.x,w.z,player.x,player.z)<2.6){
-    var away=Math.atan2(w.x-player.x,w.z-player.z);
-    /* foge para o lado mais livre, já mirando voltar à rota */
-    var cands=[away,away+0.9,away-0.9,away+1.7,away-1.7];
-    var bestA=away,bestScore=-1e9;
-    for(var ci=0;ci<cands.length;ci++){
-      var px=w.x+Math.sin(cands[ci])*1.3,pz=w.z+Math.cos(cands[ci])*1.3;
-      if(workerBlocked(px,pz))continue;
-      var score=dist2(px,pz,player.x,player.z)-dist2(px,pz,tx,tz)*0.35;
-      if(score>bestScore){bestScore=score;bestA=cands[ci];}
-    }
-    workerTurn(w,bestA,dt);
-    workerStep(w,w.angle,1.9,dt);
-    return false;
-  }
+  if(workerSafety(w,dt,tx,tz))return false;
   /* desvio temporário se ficou preso em algum canto */
   if(w.avoidT>0){
     w.avoidT-=dt;
@@ -3262,6 +3473,16 @@ function workerMoveTo(w,tx,tz,dt,speed){
 function updateWorkers(dt){
   workers.forEach(function(w){
     w.bend=0;
+    if(w.role!=="jack"&&state==="playing"){
+      var thS=forkliftThreatAt(w.x,w.z);
+      if(thS&&(Math.abs(thS.lat)<1.72||
+         dist2(w.x,w.z,thS.x,thS.z)<2.45)){
+        if(w.role==="carrier"&&(w.state==="pick"||w.state==="place"))
+          w.state=w.carry?"toTable":"toRack";
+        workerEvade(w,thS,dt);
+        return;
+      }
+    }
     if(w.role==="carrier"){
       if(w.state==="toRack"){
         if(workerMove(w,w.rack[0],w.rack[1],dt)){w.state="pick";w.t=1.15;}
@@ -3360,10 +3581,10 @@ function jackGrip(w){
 function jackBlockedAhead(w){
   var fx=Math.sin(w.angle),fz=Math.cos(w.angle);
   var px=w.x+fx*1.55,pz=w.z+fz*1.55;
-  if(state==="playing"&&dist2(px,pz,player.x,player.z)<1.75)return true;
+  if(state==="playing"&&dist2(px,pz,player.x,player.z)<2.6)return true;
   if(truck.x>-32&&truck.x<35&&Math.abs(px-truck.x)<5.6&&Math.abs(pz)<1.9)return true;
   if(typeof npcs!=="undefined")for(var i=0;i<npcs.length;i++)
-    if(dist2(px,pz,npcs[i].x,npcs[i].z)<2.25)return true;
+    if(dist2(px,pz,npcs[i].x,npcs[i].z)<3.0)return true;
   for(var j=0;j<workers.length;j++){
     var o=workers[j];if(o===w)continue;
     if(dist2(px,pz,o.x,o.z)<1.15)return true;
@@ -3371,6 +3592,26 @@ function jackBlockedAhead(w){
   return false;
 }
 function jackMove(w,tx,tz,dt,speed,reverse){
+  /* seguranca: empilhadeira vindo na direcao dele ou do palete —
+     na frente dela ele sai para a lateral com a paleteira; ja na
+     lateral, para e espera ela passar */
+  var jth=forkliftThreatAt(w.x,w.z);
+  if(!jth){
+    var jfx=Math.sin(w.angle),jfz=Math.cos(w.angle);
+    jth=forkliftThreatAt(w.x+jfx*1.9,w.z+jfz*1.9);
+  }
+  if(jth){
+    if(Math.abs(jth.lat)<1.55){
+      var jsd=jth.lat>=0?1:-1;
+      var jlx=jth.fz*jsd,jlz=-jth.fx*jsd;
+      if(workerBlocked(w.x+jlx*1.4,w.z+jlz*1.4)){jlx=-jlx;jlz=-jlz;}
+      workerTurn(w,Math.atan2(jlx,jlz),dt);
+      workerStep(w,w.angle,1.35,dt);
+    }else{
+      workerIdle(w,dt);workerFace(w,jth.x,jth.z,dt);
+    }
+    return false;
+  }
   var dx=tx-w.x,dz=tz-w.z,d=Math.hypot(dx,dz);
   if(d<0.14){workerIdle(w,dt);return true;}
   if(!reverse){
@@ -3596,7 +3837,7 @@ function update(dt){
   }
   if(LOC&&LOC.id==="patio")updatePressAnim(dt);
   updateNpcForklift(dt);
-  if(!LOC||LOC.id==="galpao"){updateTruck(dt);updateWorkers(dt);}
+  if(!LOC||LOC.id==="galpao"){updateTruck(dt);updateWorkers(dt);updateDockTrucks(dt);}
   if(LOC&&LOC.id==="atacadao")updateAtacCustomers(dt);
   totalWorkSeconds+=dt;shiftSeconds+=dt;
   if((shiftSeconds%5)<dt)saveProgress();
@@ -3629,7 +3870,7 @@ function update(dt){
       tone(740,0.12,"triangle",0.16);tone(990,0.14,"triangle",0.16,0.09);
       spawnParticles(gate[0],1.2,gate[1],"#ffd54a",16,3,2.6);
       if(mission.gateIdx>=SLALOM_GATES.length){
-        addMoney(mission.pay);deliveries++;
+        addMoney(mission.pay,"percurso dos cones");deliveries++;
         rewardPop("+"+fmtMoney(mission.pay));
         toast("🚧 Percurso completo!",2600);
         playJingle(true);
@@ -3800,9 +4041,9 @@ function update(dt){
     }
     if(placeDone){
       pallet.attached=false;pallet.placeReady=false;
-      var gainP=Math.round((mission.type==="truck"?55:45+mission.slot.level*30)*
+      var gainP=Math.round((mission.type==="truck"?75:60+mission.slot.level*40)*
         (0.45+0.55*pallet.integrity/100));
-      addMoney(gainP);deliveries++;
+      addMoney(gainP,mission.type==="truck"?"palete no caminhão do portão":"palete organizado na prateleira");deliveries++;
       spawnParticles(placeTarget.x,1.6,placeTarget.z,"#7be495",22,3.6,3);
       if(mission.type==="truck"){
         truck.loaded.push({cargo:pallet.cargo});
@@ -3810,10 +4051,10 @@ function update(dt){
         rewardPop("+"+fmtMoney(gainP));
         tone(660,0.13,"triangle",0.18);tone(990,0.16,"triangle",0.18,0.1);
         if(mission.count>=8){
-          addMoney(280);deliveries++;
+          addMoney(360,"caminhão do portão lotado 8/8 — bônus");deliveries++;
           mission.phase="closing"; /* grades fecham, aí o motorista lona */
           pallet.hidden=true;pallet.y=0;
-          toast("🚛 8/8 paletes! Bônus de "+fmtMoney(280)+" — fechando as grades…",3400);
+          toast("🚛 8/8 paletes! Bônus de "+fmtMoney(360)+" no banco — fechando as grades…",3400);
           playJingle(true);
           spawnParticles(truck.x,2.6,0,"#ffd54a",34,5,3.6);
           updateMissionHUD();
@@ -3829,8 +4070,8 @@ function update(dt){
         rewardPop("+"+fmtMoney(gainP));
         tone(660,0.13,"triangle",0.18);tone(990,0.16,"triangle",0.18,0.1);
         if(mission.count>=4){
-          addMoney(120);
-          toast("🗄️ Prateleiras organizadas! Bônus de "+fmtMoney(120),3000);
+          addMoney(160,"prateleiras organizadas — bônus");
+          toast("🗄️ Prateleiras organizadas! Bônus de "+fmtMoney(160)+" no banco",3000);
           playJingle(true);
           newMission();
         }else{
@@ -3848,13 +4089,13 @@ function update(dt){
         if(!shelfDone)pallet.y=0;
         if(mission.type==="descarregar"&&inTarget(pallet.x,pallet.z)){
           var gainX=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100));
-          addMoney(gainX);deliveries++;mission.count++;
+          addMoney(gainX,"palete descarregado no setor");deliveries++;mission.count++;
           rewardPop("+"+fmtMoney(gainX));
           playJingle(true);
           spawnParticles(pallet.x,1.4,pallet.z,"#7be495",24,4,3.2);
           if(mission.count>=4){
-            addMoney(150);
-            toast("🚛 Caminhão descarregado! Bônus de "+fmtMoney(150),3000);
+            addMoney(200,"caminhão descarregado — bônus");
+            toast("🚛 Caminhão descarregado! Bônus de "+fmtMoney(200)+" no banco",3000);
             newMission();
           }else{
             toast("🚛 Palete no setor de "+atacSector(mission.sector).name+"! "+mission.count+"/4 — volte à doca",2400);
@@ -3862,8 +4103,8 @@ function update(dt){
           }
         }else if(LOC&&LOC.id==="atacadao"&&inTarget(pallet.x,pallet.z)&&
                  (mission.type==="repor"||mission.type==="normal"||mission.type==="fragile"||mission.type==="urgent")){
-          var gainA=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100))+(mission.urgent>0?80:0);
-          addMoney(gainA);deliveries++;
+          var gainA=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100))+(mission.urgent>0?110:0);
+          addMoney(gainA,"entrega no atacadão");deliveries++;
           rewardPop("+"+fmtMoney(gainA));
           if(mission.type==="repor"&&mission.empty){
             atacRefill={sector:mission.empty.sector,seg:mission.empty.seg,
@@ -3875,14 +4116,15 @@ function update(dt){
           spawnParticles(pallet.x,1.4,pallet.z,"#7be495",28,4.5,3.6);
           newMission();
         }else if(mission.type==="doca"&&inTarget(pallet.x,pallet.z)){
+          addToDockTruck(dockTruckByName(mission.target.name),pallet.cargo);
           var gainD=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100));
-          addMoney(gainD);deliveries++;mission.count++;
+          addMoney(gainD,"palete na "+mission.target.name);deliveries++;mission.count++;
           rewardPop("+"+fmtMoney(gainD));
           playJingle(true);
           spawnParticles(pallet.x,1.4,pallet.z,"#7be495",24,4,3.2);
           if(mission.count>=4){
-            addMoney(150);
-            toast("🚛 Doca carregada! Bônus de "+fmtMoney(150),3000);
+            addMoney(200,"doca carregada — bônus");
+            toast("🚛 Doca carregada! Bônus de "+fmtMoney(200)+" no banco",3000);
             newMission();
           }else{
             toast("🚛 Palete na doca! "+mission.count+"/4",2000);
@@ -3894,10 +4136,11 @@ function update(dt){
           startPressAnim(Math.round(mission.pay*(0.45+0.55*pallet.integrity/100)));
           updateMissionHUD();
         }else if(shelfDone||(inTarget(pallet.x,pallet.z)&&mission.type!=="shelf"&&mission.type!=="truck"&&mission.type!=="organize")){
+          if(!shelfDone)addToDockTruck(dockTruckByName(mission.target.name),pallet.cargo);
           var gain=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100));
-          var urgentBonus=mission.urgent>0?80:0;
+          var urgentBonus=mission.urgent>0?110:0;
           gain+=urgentBonus;
-          addMoney(gain);deliveries++;
+          addMoney(gain,"carga entregue na "+mission.target.name);deliveries++;
           rewardPop("+"+fmtMoney(gain));
           if(mission.type==="empties")emptyStacksDone++;
           toast(mission.type==="prensa"?"🚗 Carro na prensa! Vai virar sucata":
@@ -4020,9 +4263,9 @@ function drawWarehouse(t){
       (state==="playing"||state==="paused");
     var aA=fundoActive?(pallet.attached?0.85+Math.sin(t*5)*0.15:0.62):0.36;
     [-7.5,13.5].forEach(function(gx){
-      ibox(gx,0.04,-18.2,3.1,0.02,4.8,"#148f77",0,0,0,0.25,aA*0.42);
-      ibox(gx-1.62,0.055,-18.2,0.13,0.025,4.8,"#1abc9c",0,0,0,0.4,aA);
-      ibox(gx+1.62,0.055,-18.2,0.13,0.025,4.8,"#1abc9c",0,0,0,0.4,aA);
+      ibox(gx,0.04,-18.2,4.0,0.02,4.8,"#148f77",0,0,0,0.25,aA*0.42);
+      ibox(gx-2.05,0.055,-18.2,0.13,0.025,4.8,"#1abc9c",0,0,0,0.4,aA);
+      ibox(gx+2.05,0.055,-18.2,0.13,0.025,4.8,"#1abc9c",0,0,0,0.4,aA);
     });
     function floorArrow(x,z,ang){
       var fx=Math.sin(ang),fz=Math.cos(ang),rx=Math.cos(ang),rz=-Math.sin(ang);
@@ -5093,6 +5336,102 @@ function drawWorkers(t){
     if(w.role==="jack")drawJack(w,t);
   });
 }
+/* v32: caminhao da doca — carroceria aberta carregando pela
+   lateral, motorista na cabine, paletes ja dentro e vaga acesa */
+function drawDockTrucks(t){
+  DOCK_TRUCKS.forEach(function(truck){
+    if(dist2(truck.x,truck.z,camPos[0],camPos[2])>62)return;
+    var ry=truck.ry;
+    var fx=Math.sin(ry),fz=Math.cos(ry),rx=Math.cos(ry),rz=-Math.sin(ry);
+    function W(lx,ly,lz){return [truck.x+lx*rx+lz*fx,ly,truck.z+lx*rz+lz*fz];}
+    function part(geom,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){
+      var w=W(lx,ly,lz);
+      draw(geom,w[0],w[1],w[2],sx,sy,sz,ry+(ery||0),erx||0,erz||0,color,em,al,mode);
+    }
+    function bx(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){
+      var mx=Math.max(sx,sy,sz),mn=Math.min(sx,sy,sz);
+      part(mx>mn*6?G_BOX:G_RBOX,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);
+    }
+    function cy(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){
+      part(G_CYL,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode);
+    }
+    function sp(lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode){
+      part(G_SPH,lx,ly,lz,sx,sy,sz,color,ery,erx,erz,em,al,mode===undefined?19:mode);
+    }
+    var C=truck.color,DK="#232a30",GY="#39424a";
+    shadow(truck.x,truck.z,3.5,8.4,ry);
+    bx(0,0.68,-0.2,2.3,0.34,7.0,DK);                       /* chassi */
+    bx(0,1.06,-1.2,2.9,0.16,4.9,"#8a6238",0,0,0,0,1,3);   /* piso do bau */
+    bx(-1.42,0.92,-1.2,0.1,0.42,4.9,C,0,0,0,0,1,6);       /* laterais baixas */
+    bx(1.42,0.92,-1.2,0.1,0.42,4.9,C,0,0,0,0,1,6);
+    [-3.55,-1.2,1.15].forEach(function(pz){                /* fueiros */
+      bx(-1.42,1.62,pz,0.09,1.05,0.09,GY,0,0,0,0,1,6);
+      bx(1.42,1.62,pz,0.09,1.05,0.09,GY,0,0,0,0,1,6);
+    });
+    bx(0,2.0,1.28,2.9,1.9,0.12,C,0,0,0,0,1,6);            /* grade frontal */
+    if(qLevel>=1)for(var gb=-3;gb<=3;gb++)bx(gb*0.4,2.05,1.2,0.08,1.7,0.06,DK);
+    bx(0,3.0,1.28,2.95,0.16,0.16,GY);
+    bx(0,0.72,-3.72,2.5,0.3,0.14,GY);                     /* para-choque traseiro */
+    bx(-1.05,0.88,-3.8,0.42,0.3,0.08,"#e03c31",0,0,0,0.7);
+    bx(1.05,0.88,-3.8,0.42,0.3,0.08,"#e03c31",0,0,0,0.7);
+    bx(0,0.62,-3.82,0.72,0.3,0.04,"#f4f7f9",0,0,0,0.2);   /* placa */
+    function twheel(lx,lz){
+      cy(lx,0.52,lz,1.04,0.42,1.04,"#191d20",0,0,Math.PI/2,0,1,20);
+      cy(lx,0.52,lz,0.58,0.46,0.58,"#8d9aa5",0,0,Math.PI/2,0,1,6);
+    }
+    twheel(-1.22,2.55);twheel(1.22,2.55);
+    twheel(-1.22,-2.55);twheel(1.22,-2.55);
+    twheel(-1.22,-1.45);twheel(1.22,-1.45);
+    bx(-1.25,1.12,-2.0,0.5,0.12,2.4,C,0,0,0,0,1,6);
+    bx(1.25,1.12,-2.0,0.5,0.12,2.4,C,0,0,0,0,1,6);
+    cy(-1.05,0.62,0.9,0.62,1.5,0.62,"#b9c4cb",0,Math.PI/2,0,0,1,6); /* tanque */
+    /* cabine com motorista esperando a carga */
+    bx(0,1.08,2.45,2.55,0.95,2.3,C,0,0,0,0,1,6);
+    bx(0,2.18,2.32,2.5,1.32,2.05,C,0,0,0,0,1,6);
+    bx(0,2.92,2.28,2.56,0.16,2.2,C,0,0,0,0,1,6);
+    bx(0,1.55,3.62,2.3,0.5,0.14,"#d7dee3",0,0,0,0,1,6);
+    bx(0,0.62,3.66,2.6,0.34,0.2,"#59636b",0,0,0,0,1,6);
+    bx(-1.29,1.55,2.45,0.05,0.62,1.7,"#ffffff",0,0,0,0.18,0.85);
+    bx(1.29,1.55,2.45,0.05,0.62,1.7,"#ffffff",0,0,0,0.18,0.85);
+    [-1,1].forEach(function(sd){
+      bx(sd*1.48,2.5,3.2,0.07,0.5,0.3,DK,0,0,0,0,1,6);    /* espelho */
+      var hz=truck.state==="full"&&Math.sin(t*7)>0?1.2:0.15;
+      bx(sd*0.92,1.12,3.7,0.48,0.3,0.06,"#fff3b0",0,0,0,0.55);
+      bx(sd*1.28,1.12,3.68,0.2,0.22,0.06,"#ffb020",0,0,0,hz);
+    });
+    part(G_TORSO,0.55,1.98,2.25,0.52,0.58,0.41,truck.shirt,0,-0.06,0,0,1,5);
+    part(G_TORSO,0.55,1.985,2.25,0.545,0.565,0.435,"#ff8c1a",0,-0.06,0,0.10,1,5);
+    cy(0.55,2.34,2.26,0.155,0.2,0.155,truck.driver,0,0,0,0,1,19);
+    part(G_HEAD,0.55,2.52,2.28,0.40,0.305,0.405,truck.driver,0,0,0,0,1,19);
+    sp(0.55,2.645,2.28,0.375,0.26,0.39,"#2b7fd4",0,0,0,0,1,6);
+    cy(0.55,1.98,2.82,0.56,0.07,0.56,DK,0,1.15,0);        /* volante */
+    bx(0,2.34,3.36,2.24,0.92,0.08,"#9fd3e8",0,-0.16,0,0.25,0.42,7);
+    bx(-1.27,2.34,2.5,0.06,0.82,1.5,"#9fd3e8",0,0,0,0.25,0.38,7);
+    bx(1.27,2.34,2.5,0.06,0.82,1.5,"#9fd3e8",0,0,0,0.25,0.38,7);
+    /* paletes ja carregados + vaga acesa da proxima carga */
+    truck.loaded.forEach(function(ld,i){
+      if(!ld.cargo)return;
+      var sw=dockSlotWorld(truck,i);
+      drawCargoPallet({x:sw.x,z:sw.z,y:1.14,ry:ry,cargo:ld.cargo,
+        attached:false,cheap:true},t);
+    });
+    if(truck.state==="loading"&&truck.loaded.length<6&&
+       (state==="playing"||state==="paused"||state==="menu")){
+      var ns=dockSlotWorld(truck,truck.loaded.length);
+      var pu=0.55+Math.sin(t*6)*0.3;
+      box(ns.x,1.18,ns.z,1.55,0.07,1.55,"#58d68a",ry,0,0,0.7,pu);
+      box(ns.x,1.72,ns.z,1.4,1.0,1.4,"#58d68a",ry,0,0,0.35,0.12);
+    }
+    if(truck.state==="full"){ /* lotado: lona por cima da carga */
+      bx(0,2.58,-1.2,2.95,0.18,4.95,"#2e6f5e",0,0,0,0,1,5);
+      bx(-1.48,1.98,-1.2,0.09,1.25,4.95,"#2e6f5e",0,0,0,0,1,5);
+      bx(1.48,1.98,-1.2,0.09,1.25,4.95,"#2e6f5e",0,0,0,0,1,5);
+      [-3.0,-1.2,0.6].forEach(function(rz2){
+        bx(0,2.7,rz2,3.0,0.055,0.08,"#d9c27a");
+      });
+    }
+  });
+}
 /* caminhão lonado com motorista: entra, estaciona, é carregado (8
    paletes), lonado/amarrado e sai pelo outro portão */
 function drawTruck(t){
@@ -5672,10 +6011,11 @@ function drawForklift(t){
 }
 
 /* ============================================================
-   Colegas empilhadeiristas (v30): TRES operadores trabalhando ao
-   mesmo tempo que o jogador, cada um com sua zona e suas rotas
-   (oeste/fundo, sul, norte/leste). Pegam palete nas baias de
-   espera demarcadas, levam p/ prateleira/doca, levantam/baixam os
+   Colegas empilhadeiristas (v30/v32): TRES operadores trabalhando
+   ao mesmo tempo que o jogador, cada um carregando o caminhao da
+   sua doca (fundo=Doca 3, sul=Doca 2, norte=Doca 1) e ajudando na
+   prateleira quando a doca lota. Pegam palete nas baias de
+   espera demarcadas, levam p/ o caminhao, levantam/baixam os
    garfos e desviam de prateleiras, pilares, mesas, caminhao,
    colaboradores, uns dos outros e do jogador (param e buzinam se
    o jogador fechar a passagem; entre eles, um replana a rota).
@@ -5687,24 +6027,24 @@ function drawForklift(t){
 var NPC_DEFS=[
   {x:-13,z:-13.8,angle:Math.PI/2,color:"#2471a3",colorD:"#1c5a96",
    skin:"#8a5a3b",shirt:"#1e6f5c",vest:"#c6e02e",helmet:"#f4f7f9",
-   jobs:[
-    {pick:{x:-28.3,z:-16.2,head:-Math.PI/2},drop:{x:-14,z:-24.8,y:1.76,head:Math.PI}},
-    {pick:{x:-17,z:-15.6,head:Math.PI},drop:{x:-20.5,z:-22.6,y:0,head:-Math.PI/2}},
+   jobs:[ /* v32: colega do fundo carrega a Doca 3 */
+    {pick:{x:-28.3,z:-16.2,head:-Math.PI/2},dock:2},
+    {pick:{x:-17,z:-15.6,head:Math.PI},dock:2},
     {pick:{x:-28.3,z:9.2,head:-Math.PI/2},drop:{x:-22,z:18.2,y:1.76,head:0}}
    ]},
   {x:-6,z:13.8,angle:Math.PI/2,color:"#e86a2a",colorD:"#c4531d",
    skin:"#c68863",shirt:"#7a1f1f",vest:"#c6e02e",helmet:"#ffd54a",
-   jobs:[
-    {pick:{x:13,z:15.7,head:0},drop:{x:16,z:18.2,y:1.76,head:0}},
-    {pick:{x:-17,z:15.7,head:0},drop:{x:4,z:18.2,y:0.46,head:0}},
-    {pick:{x:24,z:15.7,head:0},drop:{x:25,z:11,y:0,head:Math.PI/2}}
+   jobs:[ /* v32: colega do sul carrega a Doca 2 */
+    {pick:{x:13,z:15.7,head:0},dock:1},
+    {pick:{x:-17,z:15.7,head:0},dock:1},
+    {pick:{x:24,z:15.7,head:0},drop:{x:16,z:18.2,y:1.76,head:0}}
    ]},
   {x:14,z:-13.8,angle:-Math.PI/2,color:"#1e8449",colorD:"#145a32",
    skin:"#6e4530",shirt:"#2c4a73",vest:"#ff8c1a",helmet:"#e86a2a",
-   jobs:[
-    {pick:{x:13,z:-15.6,head:Math.PI},drop:{x:8,z:-24.8,y:0.46,head:Math.PI}},
-    {pick:{x:24,z:-15.6,head:Math.PI},drop:{x:25,z:-11,y:0,head:Math.PI/2}},
-    {pick:{x:19,z:-20.4,head:Math.PI},drop:{x:24.5,z:-25.3,y:0,head:Math.PI}}
+   jobs:[ /* v32: colega do norte carrega a Doca 1 */
+    {pick:{x:13,z:-15.6,head:Math.PI},dock:0},
+    {pick:{x:24,z:-15.6,head:Math.PI},dock:0},
+    {pick:{x:8,z:-15.6,head:Math.PI},drop:{x:8,z:-24.8,y:0.46,head:Math.PI}}
    ]}
 ];
 var npcs=[],npc=null;
@@ -5714,7 +6054,7 @@ function npcReset(){
     return {idx:i,x:d.x,z:d.z,angle:d.angle,speed:0,steer:0,fork:0.35,wheelSpin:0,
       color:d.color,colorD:d.colorD,skin:d.skin,shirt:d.shirt,vest:d.vest,
       helmet:d.helmet,jobs:d.jobs,
-      phase:"choose",job:null,jobIdx:Math.floor(Math.random()*d.jobs.length),
+      phase:"choose",job:null,jobDrop:null,dockSlot:-1,jobIdx:Math.floor(Math.random()*d.jobs.length),
       path:[],pathI:0,wait:i*0.8,carrying:false,cargo:CARGOS[(i+1)%CARGOS.length],
       placed:[],stuckT:0,lastX:d.x,lastZ:d.z,honkCd:0,blockT:0,look:0};
   });
@@ -5862,24 +6202,42 @@ function npcStage(pt,head,dist){
   return {x:pt.x-Math.sin(head)*dist,z:pt.z-Math.cos(head)*dist};
 }
 function npcChooseJob(n){
-  var chosen=null;
+  var chosen=null,chosenDrop=null;
   for(var k=0;k<n.jobs.length;k++){
     n.jobIdx=(n.jobIdx+1)%n.jobs.length;
     var job=n.jobs[n.jobIdx];
+    var dropPt=job.drop;
+    if(job.dock!==undefined){
+      var dtr=DOCK_TRUCKS[job.dock];
+      /* caminhao lotado/lonando: colega faz outra carga enquanto isso */
+      if(dtr.state!=="loading"||dtr.loaded.length>=6)continue;
+      dropPt=dockSlotWorld(dtr,dtr.loaded.length);
+    }
     if(dist2(job.pick.x,job.pick.z,player.x,player.z)<5)continue;
-    if(dist2(job.drop.x,job.drop.z,player.x,player.z)<5)continue;
+    if(dist2(dropPt.x,dropPt.z,player.x,player.z)<4.2)continue;
     if(!pallet.hidden&&dist2(job.pick.x,job.pick.z,pallet.x,pallet.z)<3.4)continue;
     var busy=false;
     for(var q=0;q<npcs.length;q++)
       if(npcs[q]!==n&&dist2(job.pick.x,job.pick.z,npcs[q].x,npcs[q].z)<4)busy=true;
     if(busy)continue;
-    chosen=job;break;
+    chosen=job;chosenDrop=dropPt;break;
   }
-  if(!chosen)chosen=n.jobs[n.jobIdx];
+  if(!chosen){
+    /* todas as opcoes ocupadas: espera um pouco e tenta de novo */
+    n.wait=1.2;n.speed=lerp(n.speed,0,0.5);return;
+  }
   var st=npcStage(chosen.pick,chosen.pick.head,3.4);
   var path=npcPlan(n,n.x,n.z,st.x,st.z);
   if(!path){n.wait=0.15;return;} /* outro colega planejou neste quadro */
-  n.job=chosen;n.cargo=pick(CARGOS);
+  n.job=chosen;n.jobDrop=chosenDrop;n.cargo=pick(CARGOS);
+  n.dockSlot=-1;
+  if(chosen.dock!==undefined){
+    /* reserva a vaga no caminhao: o palete do colega ja tem lugar,
+       mesmo se o jogador ajudar na mesma doca no caminho */
+    var truck=DOCK_TRUCKS[chosen.dock];
+    n.dockSlot=truck.loaded.length;
+    truck.loaded.push({cargo:null,reservedBy:n.idx});
+  }
   n.path=path;n.pathI=0;
   n.phase="toPick";
 }
@@ -5906,7 +6264,7 @@ function npcDriveTo(n,tx,tz,dt,maxSpeed,finalDist){
   var blocked=playerBlock||
     (truck.x>-32&&truck.x<35&&Math.abs(aheadX-truck.x)<5.4&&Math.abs(aheadZ)<1.9);
   if(!blocked)for(var wi=0;wi<workers.length;wi++)
-    if(dist2(aheadX,aheadZ,workers[wi].x,workers[wi].z)<1.25){blocked=true;break;}
+    if(dist2(aheadX,aheadZ,workers[wi].x,workers[wi].z)<1.65){blocked=true;break;}
   var npcBlock=false;
   if(!blocked)for(var qi=0;qi<npcs.length;qi++){
     if(npcs[qi]===n)continue;
@@ -6012,7 +6370,7 @@ function updateOneNpc(n,dt){
     case "backPick":{
       var st=npcStage(job.pick,job.pick.head,3.6);
       if(npcStraight(n,st.x,st.z,dt,1.15,true)<0.25){
-        var ds=npcStage(job.drop,job.drop.head,3.6);
+        var ds=npcStage(n.jobDrop,n.jobDrop.head,3.6);
         var dp=npcPlan(n,n.x,n.z,ds.x,ds.z);
         if(dp){n.path=dp;n.pathI=0;n.phase="toDrop";}
       }
@@ -6021,22 +6379,48 @@ function updateOneNpc(n,dt){
       if(npcFollowPath(n,dt,2.25))n.phase="alignDrop";
       break;
     case "alignDrop":
-      if(npcTurnTo(n,job.drop.head,dt)<0.05&&npcForkTo(n,job.drop.y+0.58,dt))n.phase="insertDrop";
+      if(npcTurnTo(n,n.jobDrop.head,dt)<0.05&&npcForkTo(n,n.jobDrop.y+0.58,dt))n.phase="insertDrop";
       break;
     case "insertDrop":{
-      var td=npcStage(job.drop,job.drop.head,1.58);
+      var td=npcStage(n.jobDrop,n.jobDrop.head,1.58);
       if(npcStraight(n,td.x,td.z,dt,0.75,false)<0.12)n.phase="lowerDrop";
       break;}
     case "lowerDrop":
-      if(npcForkTo(n,Math.max(0.02,job.drop.y-0.02),dt)){
+      if(npcForkTo(n,Math.max(0.02,n.jobDrop.y-0.02),dt)){
         n.carrying=false;
-        n.placed.push({x:job.drop.x,z:job.drop.z,y:job.drop.y,ry:job.drop.head,cargo:n.cargo});
-        if(n.placed.length>5)n.placed.shift();
+        if(job.dock!==undefined){
+          /* palete do colega dentro do caminhao da doca: soma na
+             conta do banco do jogador, com aviso do valor */
+          var dtruck=DOCK_TRUCKS[job.dock];
+          if(n.dockSlot>=0&&dtruck.loaded[n.dockSlot]&&
+             !dtruck.loaded[n.dockSlot].cargo)
+            dtruck.loaded[n.dockSlot]={cargo:n.cargo};
+          else if(dtruck.loaded.length<6)
+            dtruck.loaded.push({cargo:n.cargo});
+          n.dockSlot=-1;
+          addMoney(DOCK_PAY,"colega carregou a "+dtruck.name+" ("+
+            dtruck.loaded.filter(function(e){return e.cargo;}).length+"/6)");
+          deliveries++;
+          rewardPop("+"+fmtMoney(DOCK_PAY)+" 🏦");
+          spawnParticles(n.jobDrop.x,1.9,n.jobDrop.z,"#7be495",18,3.4,2.8);
+          if(dist2(n.x,n.z,player.x,player.z)<20){
+            tone(880,0.14,"triangle",0.10);tone(1174,0.16,"triangle",0.08,0.1);
+          }
+          dockCheckFull(dtruck);
+        }else{
+          n.placed.push({x:n.jobDrop.x,z:n.jobDrop.z,y:n.jobDrop.y,
+            ry:n.jobDrop.head,cargo:n.cargo});
+          if(n.placed.length>5)n.placed.shift();
+          addMoney(COLLEAGUE_PAY,"colega guardou carga na prateleira");
+          deliveries++;
+          rewardPop("+"+fmtMoney(COLLEAGUE_PAY)+" 🏦");
+          spawnParticles(n.jobDrop.x,1.6,n.jobDrop.z,"#7be495",14,3,2.4);
+        }
         n.phase="backDrop";
       }
       break;
     case "backDrop":{
-      var st2=npcStage(job.drop,job.drop.head,3.6);
+      var st2=npcStage(n.jobDrop,n.jobDrop.head,3.6);
       if(npcStraight(n,st2.x,st2.z,dt,1.15,true)<0.25){
         n.phase="choose";
       }
@@ -6268,7 +6652,7 @@ function resize(force){
      contexto e "sair do jogo" no meio do turno */
   if(!force&&wasLand===forceLand&&lastCssW&&Math.abs(w-lastCssW)<10&&Math.abs(h-lastCssH)<10)return;
   lastCssW=w;lastCssH=h;
-  var dprCap=[1.12,1.45,1.85][qLevel],maxW=[1080,1360,1800][qLevel];
+  var dprCap=[1.30,1.80,2.0][qLevel],maxW=[1280,1750,2048][qLevel]; /* v32: sem quadriculado */
   var dpr=Math.min(window.devicePixelRatio||1,dprCap)*dprScale;
   if(SOFTWARE_GL)dpr=Math.min(dpr,0.75); /* sem GPU: resolucao baixa p/ nao travar */
   /* limita a resolução total: o Safari não trava nem apaga a tela */
@@ -6371,11 +6755,11 @@ function frameInner(ts){
       slowTime=0;adaptCooldown=12;adaptStep++;
       var ceil=qualityCeiling();
       if(adaptStep===1){fxLevel=Math.min(fxLevel,1);}
-      else if(adaptStep===2){dprScale=0.90;resize(true);}
+      else if(adaptStep===2){dprScale=0.95;resize(true);}
       else if(adaptStep===3){fxLevel=0;}
-      else if(adaptStep===4){dprScale=0.80;resize(true);}
+      else if(adaptStep===4){dprScale=0.88;resize(true);}
       else if(adaptStep===5){qLevel=Math.max(0,ceil.q-1);resize(true);}
-      else if(adaptStep===6){dprScale=0.70;resize(true);}
+      else if(adaptStep===6){dprScale=0.80;resize(true);}
       else if(adaptStep===7){fxLevel=-1;fpsCapMs=33;}
     }
   }
@@ -6432,10 +6816,13 @@ function frameInner(ts){
          cima da tela, com o painel na faixa inferior. A inclinacao
          acompanha o spreader descendo/subindo; arrastar vira a
          cabeca e ela volta suave ao centro. */
-      desired=[crane.x+4.4,14.55,crane.z+3.4];
+      /* v32: olho na cabine pendurada (gx+4,3 / tz+2,6), longe das
+         pernas e da lanca: spreader/contêiner/caminhão embaixo,
+         navio e cais na parte de cima, painel na faixa inferior */
+      desired=[crane.x+4.3,13.85,crane.z+2.6];
       var cdx=crane.x-desired[0],cdy=(crane.y-0.7)-desired[1],cdz=crane.z-desired[2];
       var cbaseYaw=Math.atan2(cdx,cdz);
-      var cbasePitch=clamp(Math.atan2(cdy,Math.hypot(cdx,cdz))+0.11,-0.84,-0.34);
+      var cbasePitch=clamp(Math.atan2(cdy,Math.hypot(cdx,cdz))+0.20,-0.62,-0.28);
       /* interior ancorado na cabine (sem o giro da cabeca) */
       cabAnchor={eye:desired.slice(),yaw:cbaseYaw,pitch:cbasePitch};
       var cyaw=cbaseYaw+headYawCur;
@@ -6539,10 +6926,10 @@ function frameInner(ts){
   if(camMode===2&&state!=="menu"){
     /* campo de visao amplo da cabine: painel embaixo, trabalho
        livre em cima (guindaste mais aberto p/ caber navio+cais) */
-    fov=(isCraneMode()?1.33:1.22)+(aspect<1?0.08:0);
+    fov=(isCraneMode()?1.40:1.22)+(aspect<1?0.08:0);
     fov=clamp(fov*camZoom,0.42,1.42); /* zoom do operador (pinca) */
   }
-  VP=matMul(matId(),matPersp(fov,aspect,0.30,165),matLook(camPos,lookSmooth,[0,1,0]));
+  VP=matMul(matId(),matPersp(fov,aspect,camMode===2?0.07:0.30,165),matLook(camPos,lookSmooth,[0,1,0])); /* perto curto na cabine: nada cortado atravessando o olho */
   /* céu clareia ao sair para o pátio */
   var skyF=(state==="driving"||state==="home")?1:(!LOC||LOC.id==="galpao"?clamp((player.z-16)/9,0,1):(LOC.outdoor?1:0));
   gl.clearColor(lerp(0.13,0.55,skyF),lerp(0.16,0.76,skyF),lerp(0.19,0.90,skyF),1);
@@ -6594,6 +6981,7 @@ function frameInner(ts){
     drawYard(t);
     drawWarehouse(t);
     drawActivities(t);
+    drawDockTrucks(t);
     drawTruck(t);
     flushInst(true);
     if(player.z<24)drawWorkers(t);
@@ -6629,7 +7017,11 @@ function frameInner(ts){
     }
     else if(pallet.attached&&mission.type==="organize"&&mission.slot)
       drawBeacon(mission.slot.x,mission.slot.z+(mission.slot.z<0?1.6:-1.6),"#58d68a",t);
-    else if(pallet.attached)drawBeacon(mission.target.x,mission.target.z,mission.target.color,t);
+    else if(pallet.attached){
+      var bt2=dockTruckByName(mission.target.name);
+      if(bt2)drawBeacon(bt2.loadPoint.x,bt2.loadPoint.z,mission.target.color,t);
+      else drawBeacon(mission.target.x,mission.target.z,mission.target.color,t);
+    }
     else if(!pallet.hidden)drawBeacon(pallet.x,pallet.z,"#ffd54a",t);
   }
   flushInst(true); /* repetidos opacos num desenho por geometria */
@@ -7030,7 +7422,7 @@ function renderBanco(){
   document.getElementById("phonePatrimonio").textContent=fmtMoney(patrimonio());
   document.getElementById("phoneInvested").textContent=fmtMoney(investedValue());
   var dep=depositable(),btn=document.getElementById("btnDeposit");
-  btn.textContent=dep>0?"💰 Depositar "+fmtMoney(dep):"✅ Nada para depositar";
+  btn.textContent=dep>0?"💰 Depositar "+fmtMoney(dep):"✅ Cada carga já cai direto na conta";
   btn.disabled=dep<=0;
 }
 function renderHoras(){
@@ -7218,7 +7610,7 @@ document.getElementById("btnGoHome").addEventListener("click",function(){goToDes
 var CRANE_BAYS=[-19.5,-13,-6.5,0,6.5,13,19.5];
 var CRANE_ROWS=[-31.6,-33.9];
 var CRANE_DECK_Y=3.75,CRANE_PICK_Z=-11,CRANE_TRAILER_Y=1.15,CRANE_CONT_TOP=3.05;
-var CRANE_PAY=460;
+var CRANE_PAY=580; /* v32: contêiner valendo mais */
 var crane={x:0,z:CRANE_PICK_Z,y:9,vx:0,vz:0,vy:0,carrying:false,color:"#2471a3",slot:null,resting:false};
 var shipStacks=[]; /* [bay][row] = [cores empilhadas] */
 /* Navio vivo: carrega um ciclo de conteineres, buzina, solta os cabos,
@@ -7311,8 +7703,8 @@ function shipLocal(lx,lz){
 function startShipDeparture(){
   ship.phase="depart";ship.t=0;ship.horned=false;ship.speed=0;
   crane.slot=null;
-  addMoney(1200);
-  toast("🚢 NAVIO CARREGADO! Bônus de "+fmtMoney(1200)+" — soltando os cabos…",3600);
+  addMoney(1500,"navio carregado — bônus");
+  toast("🚢 NAVIO CARREGADO! Bônus de "+fmtMoney(1500)+" no banco — soltando os cabos…",3600);
   playJingle(true);
   updateMissionHUD();
 }
@@ -7498,7 +7890,7 @@ function updateCrane(dt){
     var sl=crane.slot;
     shipStacks[sl.bay][sl.row].push(crane.color);
     crane.carrying=false;crane.vx=0;crane.vz=0;crane.vy=0;
-    addMoney(CRANE_PAY);deliveries++;
+    addMoney(CRANE_PAY,"contêiner no navio");deliveries++;
     rewardPop("+"+fmtMoney(CRANE_PAY));
     spawnParticles(sl.x,sl.baseY+2.2,sl.z,"#7be495",26,3.6,3);
     spawnParticles(sl.x,sl.baseY+2.2,sl.z,"#ffd54a",16,3,2.4);
@@ -8005,7 +8397,8 @@ function drawCabInterior(kind,t){
     U=[R[1]*F[2]-R[2]*F[1],R[2]*F[0]-R[0]*F[2],R[0]*F[1]-R[1]*F[0]];
     C=camPos;ry=Math.atan2(F[0],F[2]);rx=-Math.asin(clamp(F[1],-1,1));
   }
-  function P(a,b,c){
+  var bOff=kind==="crane"?-0.12:0; /* v32: interior do guindaste na faixa inferior */
+  function P(a,b,c){b+=bOff;
     return[C[0]+R[0]*a+U[0]*b+F[0]*c,
            C[1]+R[1]*a+U[1]*b+F[1]*c,
            C[2]+R[2]*a+U[2]*b+F[2]*c];
@@ -8033,10 +8426,10 @@ function drawCabInterior(kind,t){
        Pelo vidro frontal inclinado, na parte maior da tela, ficam
        livres o navio, o conteiner, o spreader, o caminhao e o cais. */
     /* moldura fina nas bordas + vidro transparente inclinado */
-    bx(-1.10,0.02,1.30,0.07,1.42,0.08,DK);bx(1.10,0.02,1.30,0.07,1.42,0.08,DK);
-    bx(0,0.72,1.34,2.28,0.10,0.10,DK);
-    bx(0,-0.62,1.26,2.28,0.09,0.09,DK);
-    bx(0,0.05,1.33,2.12,1.30,0.012,"#bfe0f2",0.10,0.05,7,-0.16);
+    bx(-1.48,0.05,1.72,0.05,1.95,0.06,DK);bx(1.48,0.05,1.72,0.05,1.95,0.06,DK);
+    bx(0,1.00,1.76,3.02,0.07,0.08,DK);
+    bx(0,-0.88,1.68,3.02,0.07,0.08,DK);
+    bx(0,0.06,1.74,2.92,1.82,0.012,"#bfe0f2",0.08,0.03,7,-0.16);
     bx(-0.38,0.22,1.27,0.13,0.80,0.01,"#ffffff",0.22,0.07,7,-0.16,0.55);
     var wipe=(t%9)<3.2?Math.sin(t*2.6)*0.8:-0.9;
     segP(-0.58,-0.54,1.24,-0.58+Math.sin(wipe)*0.5,-0.54+Math.cos(wipe)*0.5,1.24,0.016,DK);
@@ -8668,7 +9061,7 @@ function drawShipAndCrane(t){
   [-5.8,5.8].forEach(function(off){
     [-7,-17].forEach(function(lz){
       if(lz===-7)shadow(gx+off,lz,2.4,2.2);
-      box(gx+off,7.5,lz,craneFP?0.5:0.95,15,craneFP?0.5:0.95,OR,0,0,0,0,1,6);
+      box(gx+off,7.5,lz,craneFP?0.30:0.95,15,craneFP?0.30:0.95,OR,0,0,0,0,1,6);
       box(gx+off,0.55,lz,2.6,0.7,1.5,DK,0,0,0,0,1,6);        /* bogie */
       cyl(gx+off-0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
       cyl(gx+off+0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
@@ -8682,14 +9075,16 @@ function drawShipAndCrane(t){
     box(gx,14.55,lz,12.6,craneFP?0.45:0.85,craneFP?0.45:0.85,OR,0,0,0,0,1,6);
   });
   /* lança (boom) sobre o navio + contra-lança sobre o cais */
-  [-1.7,1.7].forEach(function(off){
-    box(gx+off,15.35,-17.5,craneFP?0.34:0.62,craneFP?0.5:0.95,44,OR,0,0,0,0,1,6);
-  });
-  for(var bz=3;bz>=-38;bz-=5.2)
-    box(gx,15.35,bz,4.0,craneFP?0.2:0.34,craneFP?0.2:0.34,ORD,0,0,0,0,1,6);
+  if(!craneFP){ /* lança acima da cabine: fora da vista do operador */
+    [-1.7,1.7].forEach(function(off){
+      box(gx+off,15.35,-17.5,0.62,0.95,44,OR,0,0,0,0,1,6);
+    });
+    for(var bz=3;bz>=-38;bz-=5.2)
+      box(gx,15.35,bz,4.0,0.34,0.34,ORD,0,0,0,0,1,6);
+  }
   box(gx,15.35,-39.2,4.2,1.15,0.7,ORD,0,0,0,0,1,6);
   /* torre em A + tirantes */
-  [-5.8,5.8].forEach(function(off){
+  if(!craneFP)[-5.8,5.8].forEach(function(off){
     box(gx+off*0.55,17.3,-12,0.55,5.6,0.55,OR,0,0,off>0?0.42:-0.42,0,1,6);
   });
   box(gx,19.9,-12,1.4,0.8,1.4,ORD,0,0,0,0,1,6);
@@ -8697,16 +9092,20 @@ function drawShipAndCrane(t){
     var len=Math.hypot(y2-y1,z2-z1);
     box(x,(y1+y2)/2,(z1+z2)/2,0.11,0.11,len,"#2c3540",0,Math.atan2(y1-y2,z2-z1),0,0,1,6);
   }
-  rod(gx-1.7,19.9,-12,15.8,-38.6);rod(gx+1.7,19.9,-12,15.8,-38.6);
-  rod(gx-1.7,19.9,-12,15.8,4.2);rod(gx+1.7,19.9,-12,15.8,4.2);
+  if(!craneFP){ /* tirantes fora da vista da cabine */
+    rod(gx-1.7,19.9,-12,15.8,-38.6);rod(gx+1.7,19.9,-12,15.8,-38.6);
+    rod(gx-1.7,19.9,-12,15.8,4.2);rod(gx+1.7,19.9,-12,15.8,4.2);
+  }
   var blink=Math.sin(t*5)>0?1.1:0.1;
   cyl(gx,20.55,-12,0.3,0.3,0.3,"#ff8c1a",0,0,0,blink);
   /* casa de máquinas */
-  box(gx,16.6,-3.5,5.6,2.0,6.5,"#f4f7f9",0,0,0,0,1,6);
-  box(gx,17.75,-3.5,5.9,0.35,6.8,ORD,0,0,0,0,1,6);
+  if(!craneFP){
+    box(gx,16.6,-3.5,5.6,2.0,6.5,"#f4f7f9",0,0,0,0,1,6);
+    box(gx,17.75,-3.5,5.9,0.35,6.8,ORD,0,0,0,0,1,6);
+  }
   /* carrinho (trolley) + cabine do operador pendurada */
   var tz2=crane.z;
-  box(gx,14.72,tz2,4.3,0.75,2.7,DK,0,0,0,0,1,6);
+  box(gx,craneFP?14.92:14.72,tz2,craneFP?3.5:4.3,craneFP?0.48:0.75,craneFP?2.2:2.7,DK,0,0,0,0,1,6);
   cyl(gx-1.7,15.15,tz2-0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
   cyl(gx+1.7,15.15,tz2-0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
   cyl(gx-1.7,15.15,tz2+0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
@@ -8715,29 +9114,31 @@ function drawShipAndCrane(t){
      tampando a tela ("nao enxergo o navio daqui"). Fica o interior
      desenhado por cima: painel embaixo, vidro livre em cima. */
   if(!craneFP){
-    box(gx+3.05,13.55,tz2,1.55,1.9,1.7,"#f4f7f9",0,0,0,0,1,6); /* cabine */
+    box(gx+4.3,13.55,tz2,1.55,1.9,1.7,"#f4f7f9",0,0,0,0,1,6); /* cabine */
     /* operador = o jogador atletico: touca azul-marinho, peitoral/
        deltoides sob a camiseta branca + colete aberto */
-    sph(gx+3.05,13.62,tz2-0.25,0.31,0.40,0.33,HERO.skin,0,0,0,0,1,19);
-    sph(gx+3.05,13.13,tz2-0.1,0.56,0.58,0.37,HERO.tee,0,0,0,0,1,19);
-    sph(gx+3.05,13.38,tz2-0.12,0.50,0.20,0.30,HERO.tee,0,0,0,0,1,19);    /* trapezio */
-    sph(gx+2.90,13.26,tz2-0.24,0.28,0.24,0.18,HERO.tee,0,0,0,0,1,19);    /* peitoral */
-    sph(gx+3.20,13.26,tz2-0.24,0.28,0.24,0.18,HERO.tee,0,0,0,0,1,19);
-    sph(gx+2.70,13.32,tz2-0.12,0.30,0.34,0.30,HERO.tee,0,0,0,0,1,19);    /* deltoides */
-    sph(gx+3.40,13.32,tz2-0.12,0.30,0.34,0.30,HERO.tee,0,0,0,0,1,19);
-    sph(gx+2.85,13.13,tz2-0.12,0.20,0.58,0.40,"#e86a2a",0,0,0,0,1,19);
-    sph(gx+3.25,13.13,tz2-0.12,0.20,0.58,0.40,"#e86a2a",0,0,0,0,1,19);
-    sph(gx+3.05,13.86,tz2-0.25,0.39,0.26,0.41,HERO.beanie,0,0,0,0,1,5);
-    cyl(gx+3.05,13.77,tz2-0.25,0.41,0.1,0.43,HERO.beanieD,0,0,0,0,1,5);
-    box(gx+3.05,13.66,tz2-0.43,0.2,0.035,0.03,HERO.hair); /* sobrancelhas */
-    box(gx+3.05,13.50,tz2-0.43,0.16,0.03,0.03,HERO.hair); /* bigode */
-    box(gx+3.05,13.35,tz2-0.88,1.35,1.05,0.08,"#9fd3e8",0,0,0,0.4,0.55,7);
-    box(gx+3.05,12.85,tz2-0.4,1.3,0.09,0.9,"#9fd3e8",0,0.5,0,0.35,0.5,7);
-    box(gx+2.45,14.45,tz2,0.35,0.5,0.5,DK);
+    sph(gx+4.3,13.62,tz2+2.35,0.31,0.40,0.33,HERO.skin,0,0,0,0,1,19);
+    sph(gx+4.3,13.13,tz2+2.5,0.56,0.58,0.37,HERO.tee,0,0,0,0,1,19);
+    sph(gx+4.3,13.38,tz2+2.52,0.50,0.20,0.30,HERO.tee,0,0,0,0,1,19);    /* trapezio */
+    sph(gx+4.15,13.26,tz2+2.36,0.28,0.24,0.18,HERO.tee,0,0,0,0,1,19);    /* peitoral */
+    sph(gx+4.45,13.26,tz2+2.36,0.28,0.24,0.18,HERO.tee,0,0,0,0,1,19);
+    sph(gx+3.95,13.32,tz2+2.52,0.30,0.34,0.30,HERO.tee,0,0,0,0,1,19);    /* deltoides */
+    sph(gx+4.65,13.32,tz2+2.52,0.30,0.34,0.30,HERO.tee,0,0,0,0,1,19);
+    sph(gx+4.10,13.13,tz2+2.52,0.20,0.58,0.40,"#e86a2a",0,0,0,0,1,19);
+    sph(gx+4.50,13.13,tz2+2.52,0.20,0.58,0.40,"#e86a2a",0,0,0,0,1,19);
+    sph(gx+4.3,13.86,tz2+2.35,0.39,0.26,0.41,HERO.beanie,0,0,0,0,1,5);
+    cyl(gx+4.3,13.77,tz2+2.35,0.41,0.1,0.43,HERO.beanieD,0,0,0,0,1,5);
+    box(gx+4.3,13.66,tz2+2.17,0.2,0.035,0.03,HERO.hair); /* sobrancelhas */
+    box(gx+4.3,13.50,tz2+2.17,0.16,0.03,0.03,HERO.hair); /* bigode */
+    box(gx+4.3,13.35,tz2+1.72,1.35,1.05,0.08,"#9fd3e8",0,0,0,0.4,0.55,7);
+    box(gx+4.3,12.85,tz2+2.2,1.3,0.09,0.9,"#9fd3e8",0,0.5,0,0.35,0.5,7);
+    box(gx+3.35,14.55,tz2+1.55,2.3,0.32,0.42,DK,0.85,0,0,0,1,6); /* braço que pendura a cabine */
+    box(gx+4.3,14.52,tz2+2.6,0.4,0.35,0.5,DK);
   }
   /* detalhes do guindaste: escada com corrimao, passarela da lanca,
      polias do carrinho, refletores e faixas de advertencia */
   (function(){
+    if(craneFP)return; /* escada e polias fora da vista da cabine */
     var sx3=gx+6.6;
     for(var st=0;st<11;st++){
       box(sx3,0.8+st*1.32,-7+((st%2)?0.55:-0.55),1.5,0.09,1.15,"#59636b",0,0,0,0,1,6);
@@ -8920,7 +9321,7 @@ function atacFitFont(ctx,text,maxW,base,weight){
   return size;
 }
 function buildAtacAtlas(){
-  var S=(qLevel===0||IS_IPHONE)?0.5:1; /* metade da textura no iPhone: menos memoria de GPU */
+  var S=qLevel===0?0.5:(IS_IPHONE?0.75:1); /* metade da textura no iPhone: menos memoria de GPU */
   var W=Math.round(1024*S),H=Math.round(2048*S),cv=document.createElement("canvas");
   cv.width=W;cv.height=H;
   var ctx=cv.getContext("2d");
@@ -9456,12 +9857,12 @@ function updateAtacCustomers(dt){
     var wp=c.route[c.wp];
     /* perto da empilhadeira: para e abre espaço, sem atravessar gôndola */
     var pd=(state==="playing")?dist2(c.x,c.z,player.x,player.z):99;
-    if(pd<3.8){
+    if(pd<4.8){
       c.moving=false;c.gaitAmp=lerp(c.gaitAmp||0,0,Math.min(1,dt*6));
       c.speedCur=lerp(c.speedCur||0,0,Math.min(1,dt*6));
       var wantFace=Math.atan2(player.x-c.x,player.z-c.z);
       c.angle+=clamp(angDiff(wantFace,c.angle),-3.2*dt,3.2*dt);
-      if(pd<2.4){
+      if(pd<3.0){
         var sideZ=c.aisle+(c.z>=player.z?1.35:-1.35);
         var nz=lerp(c.z,sideZ,Math.min(1,dt*2.2));
         if(!atacBlocked(c.x,nz)){c.walkPhase+=Math.abs(nz-c.z)*GAIT_RAD_PER_M;c.z=nz;c.gaitAmp=0.7;}
@@ -9604,6 +10005,7 @@ function setupAtacMission(forceType){
       cargo:atacCargo(pick(atacProductsOf(secs[0].id))),
       urgent:0,gateIdx:0,fragile:false,count:0,total:4,slot:null,slots:[],phase:"",
       sector:secs[0].id,queue:secs.map(function(sec){return pick(atacProductsOf(sec.id)).id;})};
+    mission.pay=150;
     nextAtacDocaPallet();
     toast("🚛 Descarregue o caminhão: 4 paletes, cada um no seu setor",3000);
     return;
@@ -9632,7 +10034,7 @@ function setupAtacMission(forceType){
   var spot=pick(spots),tries=0;
   while(tries<12&&dist2(spot[0],spot[1],player.x,player.z)<7){spot=pick(spots);tries++;}
   var d=dist2(spot[0],spot[1],target.x,target.z);
-  var pay=Math.round(((type==="fragile"?125:95)+d*3.4+(type==="urgent"?45:0))/5)*5;
+  var pay=Math.round(((type==="fragile"?155:120)+d*4.3+(type==="urgent"?60:0))/5)*5;
   mission={type:type,target:target,pay:pay,cargo:atacCargo(prod),
     urgent:type==="urgent"?50:0,gateIdx:0,fragile:type==="fragile",
     count:0,total:0,slot:null,slots:[],phase:"",sector:sec.id,empty:empty};
@@ -9649,7 +10051,7 @@ function nextAtacDocaPallet(){
   mission.cargo=atacCargo(prod);
   mission.target=atacSectorTarget(sec.id);
   var d=dist2(25.2,0,mission.target.x,mission.target.z);
-  mission.pay=Math.round((85+d*2.6)/5)*5;
+  mission.pay=Math.round((110+d*3.3)/5)*5;
   spawnPallet(25.2,0,Math.PI/2,mission.cargo);
   updateMissionHUD();
 }
@@ -9657,7 +10059,7 @@ function nextAtacDocaPallet(){
 var LOCATIONS={
   galpao:{id:"galpao",name:"Galpão Central",icon:"🏭",payMul:1,outdoor:false,
     badge:"Galpão Central · Turno da manhã",title:"Turno no Galpão",
-    desc:"<b>Área Nova</b> atrás do <b>portão automático</b> da parede oeste (ele abre sozinho!), corredores largos, <b>3 colegas</b> e funcionários com <b>paleteira</b>. Carregue <b>8 paletes</b> no caminhão, leve os <b>vazios</b> ao pátio e trabalhe <b>sem relógio</b>. Olho na 🔋!",
+    desc:"<b>3 caminhões nas docas</b> com os <b>3 colegas</b> carregando junto — <b>cada carga cai direto na sua conta do banco</b> 🏦. <b>Estoque Fundo livre</b>, funcionário a pé <b>para na lateral</b> e <b>Área Nova</b> pelo portão. Olho na 🔋!",
     bounds:{x:29.2,xMin:-44.6,zMin:-25.9,zMax:33.9},spawn:[-16,0],carSpot:{x:6,z:28.9,dir:1},
     obstacles:GALPAO_WORLD.obstacles,barrels:GALPAO_WORLD.barrels,cones:GALPAO_WORLD.cones,
     targets:GALPAO_WORLD.targets,spawns:GALPAO_WORLD.spawns,charger:GALPAO_WORLD.charger,
@@ -10420,7 +10822,7 @@ function updatePressAnim(dt){
     a.plateY=lerp(1.32,4.55,pressEase(pressSeg(t,7.3,8.1)));
     if(!a.paid2){
       a.paid2=true;
-      addMoney(a.pay);deliveries++;
+      addMoney(a.pay,"carro amassado na prensa");deliveries++;
       rewardPop("+"+fmtMoney(a.pay));
       toast("♻️ Carro amassado na prensa!",3000);
       playJingle(true);
