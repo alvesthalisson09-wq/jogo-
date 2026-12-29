@@ -187,7 +187,7 @@
     padding:4px 11px;border-radius:999px;background:rgba(16,20,24,.82);
     border:1px solid rgba(255,213,74,.55);color:#ffd54a;
     font-size:12px;font-weight:800;letter-spacing:.02em;white-space:nowrap;pointer-events:none}
-  html.force-land #versionSeal{top:calc(6px + var(--sat));bottom:auto;
+  html.force-land #versionSeal{top:auto;bottom:calc(6px + var(--sab));
     left:calc(8px + var(--sal));right:auto;font-size:10.5px;padding:3px 9px}
   /* tela de pausa: acima de HUD/controles/faixas-guarda, abaixo do telefone;
      botoes respondem ao toque direto, sem gesto do navegador no meio */
@@ -479,12 +479,12 @@
       <div class="step"><div class="n">3</div><div><b>Entregue e baixe</b><span>Pare na área colorida e baixe os garfos até o chão.</span></div></div>
     </div>
     <div class="keys">
-      <span class="keysDesktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas dirigem · <kbd>R</kbd>/<kbd>F</kbd> garfos · <kbd>Espaço</kbd> freio · <kbd>C</kbd> câmera<br></span>👆 <b>Arraste a tela</b> para girar a câmera · 👁 botão <b>1ª PESSOA</b> entra na cabine · 🤏 <b>pinça com 2 dedos</b> para o <b>zoom</b>
+      <span class="keysDesktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ou setas dirigem · <kbd>R</kbd>/<kbd>F</kbd> garfos · <kbd>Espaço</kbd> freio · <kbd>C</kbd> câmera<br></span>👆 <b>Arraste a tela</b> para girar a câmera (na 1ª pessoa, arrastar p/ cima olha p/ cima) · 👁 botão <b>1ª PESSOA</b> entra na cabine · 🤏 <b>pinça com 2 dedos</b> para o <b>zoom</b>
     </div>
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
   </div>
-  <div id="versionSeal">v22 • cabine do guindaste + navio + botão 1ª pessoa</div>
+  <div id="versionSeal">v23 • painel + navio • câmera corrigida</div>
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
@@ -653,6 +653,11 @@ var qLevel=IS_IPHONE?0:(IS_TOUCH?1:2);
 var fxLevel=qLevel;
 var SOFTWARE_GL=false; /* renderizador sem GPU: sem efeitos extras */
 var dprScale=1;
+var LIGHT_MODE=false;
+try{
+  var lightAt=+localStorage.getItem("imperioEmpilhadeira.lightModeAt")||0;
+  if(Date.now()-lightAt<24*3600*1000){LIGHT_MODE=true;fxLevel=-1;dprScale=0.82;}
+}catch(e){}
 var gl=null;
 (function(){
   var tries=[
@@ -689,8 +694,11 @@ canvas.addEventListener("webglcontextlost",function(e){
     return;
   }
   glRestoreTried=true;
+  /* salva turno+banco ANTES de qualquer recarga e marca modo leve:
+     ao reabrir, o jogo ja nasce com menos efeitos/memoria */
+  try{localStorage.setItem("imperioEmpilhadeira.lightModeAt",String(Date.now()));}catch(e){}
+  if(typeof saveProgress==="function")saveProgress();
   if(typeof state!=="undefined"&&(state==="playing"||state==="driving")&&typeof pauseGame==="function")pauseGame();
-  if(typeof saveProgress==="function")saveProgress(); /* banco/pendente salvos antes de qualquer recarga */
   var ext=null;
   try{ext=gl.getExtension("WEBGL_lose_context");}catch(err){}
   if(ext&&ext.restoreContext){
@@ -1459,7 +1467,7 @@ var player,mission,pallet,particles=[];
 var money=0,deliveries=0,collisions=0,timeLeft=600,best=0,shake=0,camMode=0,elapsed=0;
 function addMoney(n){money+=n;if(typeof saveProgress==="function")saveProgress();}
 var battery=100,missionCount=0,lastMissionType="normal",chargeToastDone=false;
-var camYawOffset=0,camHeightOffset=0,lastCamDrag=-99999,camHintTimer=0,dock=null,autoFork=null;
+var camYawOffset=0,camHeightOffset=0,headPitchOffset=0,lastCamDrag=-99999,camHintTimer=0,dock=null,autoFork=null;
 var camZoom=1,camZoomTarget=1,zoomHold=0;
 var missionsSinceTruck=0,organizeEver=false,truckEverServed=false;
 var TRUCK_PARK_X=21.5,TRUCK_SLOTS=[];
@@ -1864,7 +1872,7 @@ function hideFpHint(){
   document.body.classList.remove("fp-hint-on");
   clearTimeout(fpHintTimer);
 }
-function resetCamera(){camYawOffset=0;camHeightOffset=0;}
+function resetCamera(){camYawOffset=0;camHeightOffset=0;headPitchOffset=0;}
 function showCamHint(){
   var h=document.getElementById("camHint");if(!h)return;
   h.classList.remove("hidden");
@@ -1929,12 +1937,23 @@ canvas.addEventListener("pointermove",function(e){
   camDragX=e.clientX;camDragY=e.clientY;
   if(forceLand){var tdx=dy;dy=-dx;dx=tdx;} /* tela girada: eixos do dedo trocados */
   camDragMoved+=Math.abs(dx)+Math.abs(dy);
-  camYawOffset-=dx*0.0058;
-  while(camYawOffset>Math.PI)camYawOffset-=Math.PI*2;
-  while(camYawOffset<-Math.PI)camYawOffset+=Math.PI*2;
-  /* vertical invertido a pedido: dedo p/ cima desce a câmera (olha de
-     baixo p/ cima); dedo p/ baixo sobe a câmera (olha de cima p/ baixo) */
-  camHeightOffset=clamp(camHeightOffset+dy*0.022,-3,6);
+  if(camMode===2){
+    /* 1a pessoa: a vista gira JUNTO com o dedo (arrastar p/ direita
+       gira a cena p/ direita, p/ esquerda gira p/ esquerda) e a
+       cabeca obedece o vertical de verdade: p/ cima olha p/ cima,
+       p/ baixo olha p/ baixo. Limites confortaveis de pescoco. */
+    camYawOffset=clamp(camYawOffset+dx*0.0048,-1.15,1.15);
+    headPitchOffset=clamp(headPitchOffset-dy*0.0032,-0.55,0.55);
+  }else{
+    /* camera externa: arrastar p/ direita leva a camera p/ direita
+       ao redor do veiculo (antes ia p/ o lado contrario do dedo).
+       Vertical invertido a pedido: dedo p/ cima desce a camera
+       (olha de baixo p/ cima); dedo p/ baixo sobe a camera. */
+    camYawOffset+=dx*0.0058;
+    while(camYawOffset>Math.PI)camYawOffset-=Math.PI*2;
+    while(camYawOffset<-Math.PI)camYawOffset+=Math.PI*2;
+    camHeightOffset=clamp(camHeightOffset+dy*0.022,-3,6);
+  }
   lastCamDrag=performance.now();
   if(camDragMoved>24)hideCamHint();
   e.preventDefault();
@@ -4347,11 +4366,14 @@ function drawForklift(t){
     bx(0.63,0.95,-0.3,0.04,0.3,0.85,"#f4f7f9",0,0,0,0.12);
   }
   cy(-0.48,1.55,-1.05,0.09,0.85,0.09,"#59636b",0,0,0,0,1,6); /* escapamento */
-  bx(-0.72,1.95,0.45,0.06,0.34,0.22,DK);bx(0.72,1.95,0.45,0.06,0.34,0.22,DK); /* espelhos */
-  bx(-0.62,2.08,0.45,0.24,0.06,0.06,GY);bx(0.62,2.08,0.45,0.24,0.06,0.06,GY);
+  if(!fpView){ /* na 1a pessoa valem os retrovisores do interior */
+    bx(-0.72,1.95,0.45,0.06,0.34,0.22,DK);bx(0.72,1.95,0.45,0.06,0.34,0.22,DK);
+    bx(-0.62,2.08,0.45,0.24,0.06,0.06,GY);bx(0.62,2.08,0.45,0.24,0.06,0.06,GY);
+  }
   cyl(p.x-fx*1.36,0.95,p.z-fz*1.36,0.16,0.16,0.16,"#e03c31",0,0,0,0.5);
   bx(-0.62,0.72,-0.25,0.06,0.34,1.2,YD);bx(0.62,0.72,-0.25,0.06,0.34,1.2,YD);
-  bx(0,1.08,0.42,1.05,0.16,0.55,Y,0,0,0,0,1,6);                  /* capô / painel */
+  if(fpView)bx(0,1.00,0.50,0.95,0.12,0.42,Y,0,0,0,0,1,6);        /* capo baixo */
+  else bx(0,1.08,0.42,1.05,0.16,0.55,Y,0,0,0,0,1,6);            /* capô / painel */
   if(!fpView){
     bx(0,1.18,0.55,0.62,0.2,0.3,DK);                 /* painel de instrumentos */
     bx(0,1.24,0.42,0.4,0.1,0.04,"#7be495",0,-0.5,0,0.7);
@@ -4369,15 +4391,26 @@ function drawForklift(t){
   wheel(-0.58,0.62,0.36,0.3,0);wheel(0.58,0.62,0.36,0.3,0);
   wheel(-0.52,-0.88,0.29,0.26,-p.steer);wheel(0.52,-0.88,0.29,0.26,-p.steer);
   bx(-0.58,0.82,0.62,0.34,0.1,0.85,Y);bx(0.58,0.82,0.62,0.34,0.1,0.85,Y); /* para-lamas */
-  /* gaiola de proteção do operador */
-  [[-0.55,0.48],[0.55,0.48],[-0.55,-0.95],[0.55,-0.95]].forEach(function(o){
-    bx(o[0],1.62,o[1],0.09,1.55,0.09,DK);
-  });
-  bx(0,2.42,-0.24,1.24,0.09,1.62,DK);
-  for(var i=-2;i<=2;i++)bx(i*0.26,2.47,-0.24,0.09,0.05,1.5,GY);
-  bx(0,2.2,-0.97,1.15,0.08,0.07,DK);
+  /* gaiola de protecao: na 1a pessoa, postes finos e afastados
+     p/ as bordas e teto so com trilhos laterais — nada de barra
+     grossa atravessando a vista do operador */
+  if(fpView){
+    [[-0.68,0.52],[0.68,0.52],[-0.68,-0.95],[0.68,-0.95]].forEach(function(o){
+      bx(o[0],1.62,o[1],0.045,1.55,0.045,DK);
+    });
+    bx(-0.68,2.42,-0.24,0.06,0.06,1.62,DK);
+    bx(0.68,2.42,-0.24,0.06,0.06,1.62,DK);
+    bx(0,2.42,-0.97,1.42,0.06,0.06,DK);
+  }else{
+    [[-0.55,0.48],[0.55,0.48],[-0.55,-0.95],[0.55,-0.95]].forEach(function(o){
+      bx(o[0],1.62,o[1],0.09,1.55,0.09,DK);
+    });
+    bx(0,2.42,-0.24,1.24,0.09,1.62,DK);
+    for(var i=-2;i<=2;i++)bx(i*0.26,2.47,-0.24,0.09,0.05,1.5,GY);
+    bx(0,2.2,-0.97,1.15,0.08,0.07,DK);
+  }
   /* vidros da cabine fechada são desenhados no fim, depois do operador */
-  if(FM.spoiler){ /* aerofólio e faixas esportivas */
+  if(FM.spoiler&&!fpView){ /* aerofólio e faixas esportivas */
     bx(0,1.78,-1.28,1.15,0.09,0.34,DK);
     bx(-0.42,1.58,-1.24,0.1,0.34,0.1,DK);bx(0.42,1.58,-1.24,0.1,0.34,0.1,DK);
     bx(-0.62,0.98,-0.3,0.05,0.14,1.5,"#f4f7f9",0,0,0,0.3);
@@ -4385,9 +4418,11 @@ function drawForklift(t){
   }
   /* giroflex */
   var blink=(Math.sin(t*7)>0)?1.1:0.08;
-  cy(0,2.56,-0.85,0.17,0.18,0.17,"#ff8c1a",0,0,0,blink);
-  if(qLevel>=1)cy(0,2.56,-0.85,0.62,0.4,0.62,"#ff8c1a",0,0,0,0.5,blink>0.5?0.16:0.02);
-  cy(0,2.47,-0.85,0.2,0.05,0.2,DK);
+  if(!fpView){
+    cy(0,2.56,-0.85,0.17,0.18,0.17,"#ff8c1a",0,0,0,blink);
+    if(qLevel>=1)cy(0,2.56,-0.85,0.62,0.4,0.62,"#ff8c1a",0,0,0,0.5,blink>0.5?0.16:0.02);
+    cy(0,2.47,-0.85,0.2,0.05,0.2,DK);
+  }
   /* banco e operador (na 1a pessoa o corpo sai e entra o interior) */
   bx(0,0.98,-0.62,0.56,0.14,0.52,DK);
   bx(0,1.38,-0.9,0.56,0.72,0.13,DK,0,-0.1,0);
@@ -4459,15 +4494,27 @@ function drawForklift(t){
        0.30,0.30,0.10,"#2b2118",headYaw);
   })();
   }
-  /* torre / mastro */
-  bx(-0.5,2.15,0.98,0.14,4.3,0.18,GY,0,0,0,0,1,6);bx(0.5,2.15,0.98,0.14,4.3,0.18,GY,0,0,0,0,1,6);
-  bx(-0.36,2.25,1.04,0.09,4.1,0.1,"#59636b",0,0,0,0,1,6);bx(0.36,2.25,1.04,0.09,4.1,0.1,"#59636b",0,0,0,0,1,6);
-  bx(0,4.28,0.98,1.14,0.2,0.2,GY,0,0,0,0,1,6);
-  bx(0,0.35,0.98,1.14,0.24,0.2,GY);
-  cy(0,1.9,0.9,0.17,2.6,0.17,"#8d9aa5");                        /* pistão hidráulico */
-  cy(0,2.9+p.fork*0.32,0.9,0.11,1.5,0.11,"#d7dee3");
-  bx(-0.14,2.9,1.0,0.045,2.8,0.045,DK);bx(0.14,2.9,1.0,0.045,2.8,0.045,DK); /* correntes */
-  if(qLevel>=1)for(var cl=0;cl<9;cl++){
+  /* torre / mastro: na 1a pessoa os montantes sao finos e bem
+     afastados p/ as bordas, sem pistao/correntes no meio da
+     vista — garfos, carga e galpao livres no centro */
+  var mastX=fpView?0.62:0.50,mastW=fpView?0.07:0.14;
+  bx(-mastX,2.15,0.98,mastW,4.3,fpView?0.12:0.18,GY,0,0,0,0,1,6);
+  bx(mastX,2.15,0.98,mastW,4.3,fpView?0.12:0.18,GY,0,0,0,0,1,6);
+  var railX=fpView?0.46:0.36;
+  bx(-railX,2.25,1.04,fpView?0.04:0.09,4.1,0.07,"#59636b",0,0,0,0,1,6);
+  bx(railX,2.25,1.04,fpView?0.04:0.09,4.1,0.07,"#59636b",0,0,0,0,1,6);
+  bx(0,4.28,0.98,fpView?1.30:1.14,fpView?0.14:0.2,0.16,GY,0,0,0,0,1,6);
+  bx(0,0.35,0.98,fpView?1.30:1.14,0.20,0.18,GY);
+  if(fpView){
+    cy(0.34,1.9,0.9,0.09,2.6,0.09,"#8d9aa5");                  /* pistao ao lado */
+    cy(0.34,2.9+p.fork*0.32,0.9,0.06,1.5,0.06,"#d7dee3");
+    bx(-0.34,2.9,1.0,0.025,2.8,0.025,DK);bx(0.42,2.9,1.0,0.025,2.8,0.025,DK);
+  }else{
+    cy(0,1.9,0.9,0.17,2.6,0.17,"#8d9aa5");                      /* pistão hidráulico */
+    cy(0,2.9+p.fork*0.32,0.9,0.11,1.5,0.11,"#d7dee3");
+    bx(-0.14,2.9,1.0,0.045,2.8,0.045,DK);bx(0.14,2.9,1.0,0.045,2.8,0.045,DK);
+  }
+  if(qLevel>=1&&!fpView)for(var cl=0;cl<9;cl++){
     bx(-0.14,1.75+cl*0.3+p.fork*0.18,1.03,0.075,0.11,0.03,"#59636b",0,0,cl%2?0.35:-0.35);
     bx(0.14,1.75+cl*0.3+p.fork*0.18,1.03,0.075,0.11,0.03,"#59636b",0,0,cl%2?-0.35:0.35);
   }
@@ -4478,19 +4525,25 @@ function drawForklift(t){
   bx(-0.63,0.62,0.25,0.03,0.22,0.7,"#3a2c1c",0,0,0,0,0.5,12);
   bx(0.63,0.62,0.25,0.03,0.22,0.7,"#3a2c1c",0,0,0,0,0.5,12);
   /* faróis */
-  bx(-0.42,2.5,0.9,0.2,0.2,0.12,DK);bx(0.42,2.5,0.9,0.2,0.2,0.12,DK);
-  bx(-0.42,2.5,0.97,0.15,0.15,0.04,"#fff3b0",0,0,0,1.0);
-  bx(0.42,2.5,0.97,0.15,0.15,0.04,"#fff3b0",0,0,0,1.0);
-  var hg1=W(-0.42,2.5,1.15),hg2=W(0.42,2.5,1.15);
-  glow(hg1[0],hg1[1],hg1[2],1.15,"#fff0b0",0.30);
-  glow(hg2[0],hg2[1],hg2[2],1.15,"#fff0b0",0.30);
+  var hlX=fpView?0.60:0.42;
+  bx(-hlX,2.5,0.9,fpView?0.13:0.2,fpView?0.13:0.2,0.12,DK);
+  bx(hlX,2.5,0.9,fpView?0.13:0.2,fpView?0.13:0.2,0.12,DK);
+  bx(-hlX,2.5,0.97,fpView?0.09:0.15,fpView?0.09:0.15,0.04,"#fff3b0",0,0,0,1.0);
+  bx(hlX,2.5,0.97,fpView?0.09:0.15,fpView?0.09:0.15,0.04,"#fff3b0",0,0,0,1.0);
+  if(!fpView){
+    var hg1=W(-0.42,2.5,1.15),hg2=W(0.42,2.5,1.15);
+    glow(hg1[0],hg1[1],hg1[2],1.15,"#fff0b0",0.30);
+    glow(hg2[0],hg2[1],hg2[2],1.15,"#fff0b0",0.30);
+  }
   if(fxLevel>=0){var hl=W(0,0,4.05);
   cyl(hl[0],0.045,hl[2],2.4,0.02,3.6,"#fff3b0",ry,0,0,0.3,0.09);}
   /* carro dos garfos (sobe e desce) */
   var fy=p.fork;
-  bx(0,fy+0.62,1.1,1.02,0.14,0.09,"#59636b");
-  bx(0,fy+0.22,1.1,1.02,0.14,0.09,"#59636b");
-  [-0.38,-0.13,0.13,0.38].forEach(function(off){bx(off,fy+0.42,1.1,0.09,0.55,0.07,"#46525b");});
+  bx(0,fy+0.62,1.1,1.02,fpView?0.10:0.14,0.09,"#59636b");
+  bx(0,fy+0.22,1.1,1.02,fpView?0.10:0.14,0.09,"#59636b");
+  (fpView?[-0.44,0.44]:[-0.38,-0.13,0.13,0.38]).forEach(function(off){
+    bx(off,fy+0.42,1.1,fpView?0.06:0.09,0.55,0.07,"#46525b");
+  });
   var forkCol=(!pallet.attached&&dock&&dock.ideal)?"#58d68a":"#8d9aa5";
   var forkEm=forkCol==="#58d68a"?0.45:0;
   [-0.3,0.3].forEach(function(off){
@@ -4498,7 +4551,7 @@ function drawForklift(t){
     bx(off,fy+0.045,1.72,0.15,0.07,1.25,forkCol,0,0,0,forkEm);  /* garfo horizontal */
     bx(off,fy+0.035,2.38,0.15,0.045,0.14,forkCol,0,0,0,forkEm); /* ponta */
   });
-  if(FM.cab){ /* cabine fechada: vidro por cima do operador, sem apagá-lo */
+  if(FM.cab&&!fpView){ /* cabine fechada: vidro por cima do operador */
     bx(0,1.95,0.42,1.08,1.0,0.06,"#9fd3e8",0,0,0,0.25,0.34,7);
     bx(-0.56,1.95,-0.24,0.05,1.0,1.3,"#9fd3e8",0,0,0,0.2,0.30,7);
     bx(0.56,1.95,-0.24,0.05,1.0,1.3,"#9fd3e8",0,0,0,0.2,0.30,7);
@@ -4562,6 +4615,8 @@ function frame(ts){
     if((state==="playing"||state==="driving")&&now-lastErrorPauseAt>9000){
       lastErrorPauseAt=now;pauseGame();toast("⚠️ Pausado para não sair do jogo",2600);
     }else if(frameErrors>8||((state==="playing"||state==="driving")&&now-lastErrorPauseAt<=9000&&frameErrors>2)){
+      fxLevel=-1;if(typeof camViewLevel!=="undefined")camViewLevel=0;
+      try{localStorage.setItem("imperioEmpilhadeira.lightModeAt",String(Date.now()));}catch(e3){}
       try{saveProgress();}catch(e2){}
       window.__showGlError("O jogo encontrou um problema neste aparelho. Seu progresso foi salvo — toque em <b>Tentar de novo</b> para reabrir.");
     }
@@ -4582,8 +4637,10 @@ function frameInner(ts){
     slowFrames+=rawDt>0.12?10:1;
     if(slowFrames>55){
       slowFrames=0;
-      if(fxLevel>0){fxLevel--;} /* Skin 30 reduz primeiro, jogo intacto */
-      else if(fxLevel===0){fxLevel=-1;}
+      if(typeof camViewLevel!=="undefined"&&camViewLevel>0){camViewLevel--;}
+        /* cameras secundarias espacam/desligam antes de qualquer queda */
+      else if(fxLevel>0){fxLevel--;} /* Skin 30 reduz, jogo intacto */
+      else if(fxLevel===0){fxLevel=-1;if(typeof pbrTex!=="undefined")pbrTex.on=0;}
       else if(qLevel>0){qLevel--;resize(true);}
       else if(dprScale>0.62){dprScale=Math.max(0.62,dprScale-0.12);resize(true);}
       else fpsCapMs=33; /* último recurso: 30fps estáveis > travar/sair */
@@ -4625,13 +4682,19 @@ function frameInner(ts){
     look=[player.x,1.2,player.z];
   }else if(isCraneMode()&&(state==="playing"||state==="paused")){
     if(camMode===2){
-      /* cabine suspensa em 1a pessoa: olhando p/ baixo no spreader,
-         conteiner, navio e cais; arrastar vira a cabeca */
-      desired=[crane.x+3.05,13.9,crane.z+1.6];
-      var cdx=crane.x-desired[0],cdy=(crane.y-0.6)-desired[1],cdz=(crane.z-1.5)-desired[2];
+      /* cabine suspensa em 1a pessoa: olho atras do vidro frontal
+         inclinado, ao lado do carrinho e acima do spreader. O
+         enquadramento inicial pega spreader/coneteiner/caminhao
+         embaixo e o NAVIO (casco, conteineres, ponte) na parte de
+         cima da tela, com o painel na faixa inferior. A inclinacao
+         acompanha o spreader descendo/subindo; arrastar vira a
+         cabeca e ela volta suave ao centro. */
+      desired=[crane.x+4.4,14.55,crane.z+3.4];
+      var cdx=crane.x-desired[0],cdy=(crane.y-0.7)-desired[1],cdz=crane.z-desired[2];
       var cyaw=Math.atan2(cdx,cdz)+camYawOffset;
-      var cpitch=Math.atan2(cdy,Math.hypot(cdx,cdz))+camHeightOffset*0.09;
-      cpitch=clamp(cpitch,-1.15,0.35);
+      var cpitch=clamp(Math.atan2(cdy,Math.hypot(cdx,cdz))+0.11,-0.84,-0.34)
+        +headPitchOffset;
+      cpitch=clamp(cpitch,-1.15,0.30);
       look=[desired[0]+Math.sin(cyaw)*Math.cos(cpitch)*12,
             desired[1]+Math.sin(cpitch)*12,
             desired[2]+Math.cos(cyaw)*Math.cos(cpitch)*12];
@@ -4650,21 +4713,23 @@ function frameInner(ts){
     var lookA2=player.angle+camYawOffset;
     desired=[player.x+Math.cos(player.angle)*0.38-fx*0.12,1.27,
              player.z-Math.sin(player.angle)*0.38-fz*0.12];
-    var carPitch=clamp(-0.03+camHeightOffset*0.055,-0.55,0.45);
+    var carPitch=clamp(-0.03+headPitchOffset,-0.55,0.45);
     look=[desired[0]+Math.sin(lookA2)*9,
           1.27+Math.tan(carPitch)*9,
           desired[2]+Math.cos(lookA2)*9];
     snap=true;
   }else if(camMode===2){
-    /* banco do operador: torre, garfos e carga sempre a vista;
-       a cabeca inclina acompanhando os garfos subindo */
+    /* banco do operador: olho na altura da cabeca, vista ampla e
+       limpa — garfos/carga na parte de baixo do campo de visao,
+       galpao/prateleiras/caminhao livres em cima, painel embaixo.
+       A cabeca inclina acompanhando os garfos subindo. */
     var lookA=player.angle+camYawOffset;
-    desired=[player.x-fx*0.52,1.94,player.z-fz*0.52];
-    var forkLookY=clamp(0.55+player.fork*0.62,0.55,2.75);
-    var headPitch=clamp((forkLookY-1.35)*0.16,-0.08,0.30)+camHeightOffset*0.055;
-    look=[desired[0]+Math.sin(lookA)*9,
-          1.30+Math.tan(headPitch)*9,
-          desired[2]+Math.cos(lookA)*9];
+    desired=[player.x-fx*0.46,1.86,player.z-fz*0.46];
+    var headPitch=clamp(-0.30+player.fork*0.12,-0.30,0.16)+headPitchOffset;
+    headPitch=clamp(headPitch,-0.65,0.55);
+    look=[desired[0]+Math.sin(lookA)*Math.cos(headPitch)*9,
+          desired[1]+Math.sin(headPitch)*9,
+          desired[2]+Math.cos(lookA)*Math.cos(headPitch)*9];
     snap=true;
   }else{
     var baseDist=(camMode===1?8.5:9.2)*camZoom;
@@ -4710,9 +4775,21 @@ function frameInner(ts){
     shake=Math.max(0,shake-dt*1.6);
     camPos[0]+=(Math.random()-0.5)*shake;camPos[1]+=(Math.random()-0.5)*shake*0.6;
   }
+  /* cabeca volta suave ao centro depois de olhar p/ o lado */
+  if(camMode===2&&camDragId===null&&performance.now()-lastCamDrag>4000){
+    var hk=Math.exp(-dt*0.45);
+    camYawOffset*=hk;headPitchOffset*=hk;
+    if(Math.abs(camYawOffset)<0.001)camYawOffset=0;
+    if(Math.abs(headPitchOffset)<0.001)headPitchOffset=0;
+  }
   var aspect=canvas.width/canvas.height;
   var fov=(aspect<1?1.25:1.05);
-  if(camMode===2&&state!=="menu")fov=clamp(fov*camZoom,0.42,1.35); /* zoom do operador */
+  if(camMode===2&&state!=="menu"){
+    /* campo de visao amplo da cabine: painel embaixo, trabalho
+       livre em cima (guindaste mais aberto p/ caber navio+cais) */
+    fov=(isCraneMode()?1.33:1.22)+(aspect<1?0.08:0);
+    fov=clamp(fov*camZoom,0.42,1.42); /* zoom do operador (pinca) */
+  }
   VP=matMul(matId(),matPersp(fov,aspect,0.28,180),matLook(camPos,lookSmooth,[0,1,0]));
   /* céu clareia ao sair para o pátio */
   var skyF=(state==="driving"||state==="home")?1:(!LOC||LOC.id==="galpao"?clamp((player.z-16)/9,0,1):(LOC.outdoor?1:0));
@@ -4748,6 +4825,11 @@ function frameInner(ts){
   curFxU={time:t,fog:[lerp(0.16,0.68,skyF),lerp(0.19,0.79,skyF),lerp(0.22,0.90,skyF)],
     sky:skyF,light:lightRGB,grade:[gr[0],gr[1],gr[2],gr[3]],tint:tintRGB,
     fogR:[fogNear,fogFar]};
+  /* cameras ao vivo do monitor/espelhos (so na 1a pessoa da
+     empilhadeira; alterna frente/tras, textura pequena) */
+  if(camMode===2&&!isCraneMode()&&(state==="playing"||
+     (state==="paused"&&pausedFrom!=="driving")))
+    renderCamViews(t);
   frameDraws=0;frameInstDraws=0;frameInstances=0;
   /* céu com gradiente e sol (caixa gigante ao redor da câmera,
      sem escrever profundidade: o cenário desenha por cima) */
@@ -4846,8 +4928,19 @@ var STOCKS=[
 var portfolio={}; /* id -> {qty,avg} */
 var bolsaNews="📰 Mercado aberto. Preços mudam com o tempo — pode subir ou cair!";
 var marketTimer=0,newsTimer=38,dividendTimer=110;
+var pendingResumeSession=null;
 function saveData(){
-  return {v:2,savedAt:Date.now(),
+  var inShift=typeof state!=="undefined"&&
+    (state==="playing"||state==="paused"||state==="driving");
+  return {v:3,savedAt:Date.now(),
+    session:inShift?{
+      loc:(typeof currentPlaceId!=="undefined"&&currentPlaceId)?currentPlaceId:"galpao",
+      money:Math.max(0,Math.round(money)),deliveries:deliveries,
+      timeLeft:Math.max(0,Math.round(timeLeft)),
+      battery:Math.round(clamp(battery,0,100)),camMode:camMode,
+      shiftSeconds:Math.round(shiftSeconds),
+      deposited:Math.round(depositedThisShift),at:Date.now()}
+      :pendingResumeSession,
     bank:Math.max(0,Math.round(bankBalance)),
     pending:Math.max(0,Math.round(pendingCash+
       Math.max(0,money-depositedThisShift))),
@@ -4941,6 +5034,9 @@ function loadProgress(){
             avg:(typeof h.avg==="number"&&isFinite(h.avg)&&h.avg>0)?h.avg:st.price};
       });
     }
+    if(d.session&&typeof d.session==="object"&&
+       typeof d.session.at==="number"&&Date.now()-d.session.at<12*3600*1000&&
+       d.session.timeLeft>20)pendingResumeSession=d.session;
     if(d.prices)STOCKS.forEach(function(st,i){
       if(typeof d.prices[i]==="number"&&d.prices[i]>0)st.price=d.prices[i];
       if(d.opens&&typeof d.opens[i]==="number"&&d.opens[i]>0)st.open=d.opens[i];
@@ -5760,6 +5856,243 @@ function drawHandAt(C,R,U,F,scale,curl,skin,glove,mirror){
   seg(tq,tq2,0.016,skin);
   ibox(tq2[0],tq2[1],tq2[2],0.014*sc,0.017*sc,0.005*sc,"#e8c9b8",ry,rx,0,0.12);
 }
+/* ---------- cameras ao vivo da empilhadeira (monitor + espelhos) ----------
+   Renderizacao real, leve: a cena simplificada (chao, obstaculos/
+   prateleiras perto, palete/carga, caminhao, colaboradores, areas)
+   e desenhada numa textura pequena (256px), alternando frente e
+   tras a cada quadro. O monitor do painel mostra a camera da
+   torre (garfos/carga/palete ao vivo) e os retrovisores mostram
+   atras de verdade, espelhados, com linhas-guia de re. Se o
+   aparelho nao suportar, cai no desenho esquematico. */
+var camViewOK=false,camViewTried=false,camFrontTex=null,camRearTex=null;
+var camFrontFBO=null,camRearFBO=null,camTexProg=null,camTexLoc=null,camTexQuad=null;
+var camFrameCount=0;
+var camViewLevel=LIGHT_MODE?1:2; /* 2=normal, 1=espacado, 0=desligado */
+var CAM_FW=IS_IPHONE?192:256,CAM_FH=IS_IPHONE?120:160;
+var CAM_RW=IS_IPHONE?192:256,CAM_RH=IS_IPHONE?96:128;
+function ensureCamViews(){
+  if(camViewTried)return camViewOK;
+  camViewTried=true;
+  try{
+    var p=gl.createProgram();
+    gl.attachShader(p,shader(gl.VERTEX_SHADER,
+      "attribute vec3 aPos;attribute vec2 aUV;uniform mat4 uMVP;varying mediump vec2 vUV;"+
+      "void main(){vUV=aUV;gl_Position=uMVP*vec4(aPos,1.0);}"));
+    gl.attachShader(p,shader(gl.FRAGMENT_SHADER,
+      "precision mediump float;varying mediump vec2 vUV;uniform sampler2D uTex;uniform vec4 uRect;"+
+      "void main(){vec2 uv=mix(uRect.xy,uRect.zw,vUV);vec3 c=texture2D(uTex,uv).rgb*1.06;"+
+      "float vig=smoothstep(1.25,0.45,length(vUV-vec2(0.5)));"+
+      "gl_FragColor=vec4(c*(0.82+0.18*vig),1.0);}"));
+    gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error("cam shader");
+    camTexProg=p;
+    camTexLoc={aPos:gl.getAttribLocation(p,"aPos"),aUV:gl.getAttribLocation(p,"aUV"),
+      uMVP:gl.getUniformLocation(p,"uMVP"),uRect:gl.getUniformLocation(p,"uRect"),
+      uTex:gl.getUniformLocation(p,"uTex")};
+    function buf(data){var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+      gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return b;}
+    var ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array([0,1,2,0,2,3]),gl.STATIC_DRAW);
+    camTexQuad={pb:buf([-0.5,-0.5,0, 0.5,-0.5,0, 0.5,0.5,0, -0.5,0.5,0]),
+      ub:buf([0,0, 1,0, 1,1, 0,1]),ib:ib};
+    function makeTarget(w,h){
+      var tex=gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      var fbo=gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+      var rb=gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER,rb);
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);
+      var ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      if(!ok)throw new Error("cam fbo");
+      return {tex:tex,fbo:fbo};
+    }
+    var f=makeTarget(CAM_FW,CAM_FH),r=makeTarget(CAM_RW,CAM_RH);
+    camFrontTex=f.tex;camFrontFBO=f.fbo;camRearTex=r.tex;camRearFBO=r.fbo;
+    camViewOK=true;
+  }catch(e){camViewOK=false;}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.useProgram(prog);_lastGeom=null;_lastAlpha=1;
+  return camViewOK;
+}
+function drawCamTexture(tex,x,y,z,w,h,ry,rx,flip){
+  if(!camViewOK||!tex)return;
+  var m=composeModel(x,y,z,ry||0,rx||0,0,w,h,1);
+  matMul(_mvp,VP,m);
+  gl.useProgram(camTexProg);
+  gl.uniformMatrix4fv(camTexLoc.uMVP,false,_mvp);
+  gl.uniform4f(camTexLoc.uRect,flip?1:0,0,flip?0:1,1);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.uniform1i(camTexLoc.uTex,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,camTexQuad.pb);
+  gl.enableVertexAttribArray(camTexLoc.aPos);
+  gl.vertexAttribPointer(camTexLoc.aPos,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,camTexQuad.ub);
+  gl.enableVertexAttribArray(camTexLoc.aUV);
+  gl.vertexAttribPointer(camTexLoc.aUV,2,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,camTexQuad.ib);
+  gl.depthMask(true);
+  gl.drawElements(gl.TRIANGLES,6,gl.UNSIGNED_SHORT,0);
+  gl.useProgram(prog);
+  _lastGeom=null;_lastAlpha=1;
+}
+function drawCamScene(kind,t){
+  var fx=Math.sin(player.angle),fz=Math.cos(player.angle);
+  var rx=Math.cos(player.angle),rz=-Math.sin(player.angle);
+  var front=kind==="front";
+  var dir=front?1:-1;
+  /* chao */
+  var outdoor=LOC&&LOC.outdoor;
+  box(player.x,-0.06,player.z,80,0.1,80,outdoor?"#6e757b":"#878f96",0,0,0,0,1,1);
+  /* areas de entrega no chao */
+  (TARGETS||[]).forEach(function(tg){
+    if(dist2(player.x,player.z,tg.x,tg.z)>26)return;
+    box(tg.x,0.02,tg.z,tg.w,0.03,tg.d,tg.color,0,0,0,0.15,0.4);
+  });
+  /* obstaculos perto, na direcao da camera: prateleira vira
+     estrutura com niveis e caixas; o resto, volume simples */
+  var drawn=0;
+  for(var oi=0;oi<obstacles.length&&drawn<46;oi++){
+    var o=obstacles[oi],cx=(o.x1+o.x2)/2,cz=(o.z1+o.z2)/2;
+    var dx=cx-player.x,dz=cz-player.z;
+    if(dx*dx+dz*dz>22*22)continue;
+    if((dx*fx+dz*fz)*dir<-3.5)continue;
+    drawn++;
+    var w=Math.abs(o.x2-o.x1),d=Math.abs(o.z2-o.z1);
+    var long=Math.max(w,d),short=Math.min(w,d);
+    var isRack=long>5&&short>1.8&&short<3.4;
+    if(isRack){
+      var alongX=w>=d;
+      [-1,1].forEach(function(sd){
+        box(cx+(alongX?sd*(w/2-0.12):0),1.9,cz+(alongX?0:sd*(d/2-0.12)),
+          alongX?0.24:w,3.8,alongX?d:0.24,"#d96c1e",0,0,0,0,1,6);
+      });
+      [0.45,1.75,3.05].forEach(function(sy){
+        box(cx,sy,cz,w,0.13,d,"#b95a14",0,0,0,0,1,6);
+      });
+      if(!LOC||LOC.id==="galpao"){
+        var nb=0;
+        for(var bi=0;bi<rackBoxes.length&&nb<26;bi++){
+          var rb=rackBoxes[bi];
+          if(Math.abs(rb.x-cx)>w/2||Math.abs(rb.z-cz)>d/2)continue;
+          nb++;
+          ibox(rb.x,rb.y,rb.z,rb.w,rb.h,rb.d,rb.c,rb.ry||0,0,0,0,1,2);
+        }
+      }
+    }else{
+      var hh,col;
+      if(short<1.2&&long>6){hh=4.6;col="#a7b2ba";}
+      else if(long<1.15){hh=4.2;col="#c9a227";}
+      else if(long>3.4&&short>1.6){hh=1.45;col="#7d8a94";}
+      else{hh=clamp(short*0.95,0.7,3.0);col="#9a7b52";}
+      box(cx,hh/2,cz,w,hh,d,col,0,0,0,0,1,6);
+    }
+  }
+  cones.forEach(function(cn){
+    if(dist2(player.x,player.z,cn.x,cn.z)>16)return;
+    if(((cn.x-player.x)*fx+(cn.z-player.z)*fz)*dir<-2)return;
+    cone(cn.x,0.28,cn.z,0.42,0.56,0.42,"#e86a2a",cn.ry||0,0,cn.fallen?1.35:0);
+  });
+  barrels.forEach(function(br){
+    if(dist2(player.x,player.z,br.x,br.z)>16)return;
+    cyl(br.x,0.45,br.z,0.6,0.9,0.6,"#2b7fd4");
+  });
+  if(!LOC||LOC.id==="galpao"){
+    if(dist2(player.x,player.z,truck.x,truck.z)<26)drawTruck(t);
+    if(player.z<24)drawWorkers(t);
+  }
+  drawParkedEmployeeCar(t);
+  drawCargoPallet(pallet,t);
+  /* linhas-guia no chao, como camera de verdade */
+  function guide(lat,lon1,lon2,col){
+    var gx=player.x+rx*lat+fx*(lon1+lon2)/2;
+    var gz=player.z+rz*lat+fz*(lon1+lon2)/2;
+    box(gx,0.035,gz,0.09,0.025,Math.abs(lon2-lon1),col,player.angle,0,0,0.55,0.85);
+  }
+  if(front){
+    [-0.44,0.44].forEach(function(lat){
+      guide(lat,2.55,4.1,"#58d68a");guide(lat,4.1,5.6,"#ffd54a");
+    });
+    /* garfos e carro dos garfos na frente da camera da torre */
+    [-0.3,0.3].forEach(function(lat){
+      var gx2=player.x+rx*lat+fx*1.78,gz2=player.z+rz*lat+fz*1.78;
+      box(gx2,player.fork+0.045,gz2,0.15,0.07,1.35,"#aeb9c0",player.angle,0,0,0.12,1,6);
+    });
+    var cx2=player.x+fx*1.12,cz2=player.z+fz*1.12;
+    box(cx2,player.fork+0.42,cz2,1.02,0.14,0.09,"#59636b",player.angle,0,0,0,1,6);
+    box(cx2,player.fork+0.10,cz2,1.02,0.12,0.09,"#59636b",player.angle,0,0,0,1,6);
+  }else{
+    [-0.78,0.78].forEach(function(lat){
+      guide(lat,-1.7,-3.1,"#58d68a");guide(lat,-3.1,-4.5,"#ffd54a");
+      guide(lat,-4.5,-5.9,"#ff5a4a");
+    });
+    [-3.1,-4.5,-5.9].forEach(function(lon,i){
+      var gx3=player.x+fx*lon,gz3=player.z+fz*lon;
+      box(gx3,0.035,gz3,1.56,0.025,0.09,["#58d68a","#ffd54a","#ff5a4a"][i],
+        player.angle,0,0,0.55,0.85);
+    });
+    /* contrapeso traseiro na base do espelho, como referencia */
+    var bx2=player.x-fx*1.02,bz2=player.z-fz*1.02;
+    box(bx2,0.92,bz2,1.16,0.78,0.5,"#39424a",player.angle,0,0,0,1,6);
+    [-0.42,0.42].forEach(function(lat){
+      var lx=player.x+rx*lat-fx*1.29,lz=player.z+rz*lat-fz*1.29;
+      box(lx,0.95,lz,0.16,0.16,0.05,"#e03c31",player.angle,0,0,
+        player.speed<-0.15?1.1:0.45);
+    });
+  }
+}
+function renderCamViews(t){
+  if(camViewLevel<=0||!ensureCamViews())return;
+  camFrameCount++;
+  /* atualizacao espacada: frente e tras alternam com folga
+     (a cada 3 quadros; no modo leve, a cada 6) p/ nao pesar */
+  var spacing=camViewLevel>=2?3:6,slot=camFrameCount%spacing;
+  if(slot!==0&&slot!==Math.floor(spacing/2))return;
+  var front=slot===0;
+  var fx=Math.sin(player.angle),fz=Math.cos(player.angle);
+  var eye,look,fov,asp,fbo,w,h;
+  if(front){
+    eye=[player.x+fx*1.02,2.62,player.z+fz*1.02];
+    look=[player.x+fx*3.9,0.50,player.z+fz*3.9];
+    fov=1.08;asp=CAM_FW/CAM_FH;fbo=camFrontFBO;w=CAM_FW;h=CAM_FH;
+  }else{
+    eye=[player.x-fx*1.22,2.30,player.z-fz*1.22];
+    look=[player.x-fx*5.6,0.35,player.z-fz*5.6];
+    fov=1.18;asp=CAM_RW/CAM_RH;fbo=camRearFBO;w=CAM_RW;h=CAM_RH;
+  }
+  var saveVP=VP,saveCam=camPos;
+  var saveGlow=deferredGlow.length,saveAdd=deferredAdditive.length;
+  VP=matMul(matId(),matPersp(fov,asp,0.12,90),matLook(eye,look,[0,1,0]));
+  camPos=eye;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+  gl.viewport(0,0,w,h);
+  gl.clearColor(0.55,0.68,0.80,1);
+  gl.depthMask(true);
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(prog);
+  gl.uniform3f(uCam,eye[0],eye[1],eye[2]);
+  _lastGeom=null;_lastAlpha=1;
+  drawCamScene(front?"front":"rear",t);
+  flushInst(true);flushInst(false);
+  deferredGlow.length=saveGlow;deferredAdditive.length=saveAdd;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.viewport(0,0,canvas.width,canvas.height);
+  VP=saveVP;camPos=saveCam;
+  gl.useProgram(prog);
+  gl.uniform3f(uCam,camPos[0],camPos[1],camPos[2]);
+  gl.depthMask(true);
+  _lastGeom=null;_lastAlpha=1;
+}
+
 /* ---------- interior em primeira pessoa (guindaste e empilhadeira) ----------
    Painel baixo (nao tapa garfos/carga), volante/joysticks com maos de
    5 dedos, monitor, espelhos, vidro com moldura e limpador. */
@@ -5775,77 +6108,84 @@ function drawCabInterior(kind,t){
            C[2]+R[2]*a+U[2]*b+F[2]*c];
   }
   var ry=Math.atan2(F[0],F[2]),rx=-Math.asin(clamp(F[1],-1,1));
+  /* tela estreita: interior encolhe p/ os lados nao sumirem */
+  var ia=clamp((canvas.width/Math.max(1,canvas.height))/2.0,0.58,1);
   function bx(a,b,c,sx,sy,sz,col,em,al,mode,erx,erz){
-    var w=P(a,b,c);
-    box(w[0],w[1],w[2],sx,sy,sz,col,ry,rx+(erx||0),erz||0,em||0,
+    var w=P(a*ia,b,c);
+    box(w[0],w[1],w[2],sx*ia,sy,sz,col,ry,rx+(erx||0),erz||0,em||0,
         al===undefined?1:al,mode||0);
   }
   function segP(a1,b1,c1,a2,b2,c2,th,col){
-    var p=P(a1,b1,c1),q=P(a2,b2,c2);
+    var p=P(a1*ia,b1,c1),q=P(a2*ia,b2,c2);
     drawSeg(p[0],p[1],p[2],q[0],q[1],q[2],th,col);
   }
   var DK="#232a30",PN="#2e363d",skin="#c68863",glove="#e86a2a";
   if(kind==="crane"){
-    /* moldura do vidro + vidro com reflexo leve + limpador */
-    bx(-0.74,0.04,0.82,0.07,1.3,0.08,DK);bx(0.74,0.04,0.82,0.07,1.3,0.08,DK);
-    bx(0,0.66,0.82,1.56,0.10,0.09,DK);
-    bx(0,-0.48,0.82,1.56,0.07,0.08,DK);
-    bx(0,0.10,0.84,1.42,1.12,0.012,"#bfe0f2",0.12,0.06,7);
-    bx(-0.18,0.16,0.695,0.16,0.95,0.01,"#ffffff",0.25,0.10,7,0,0.55);
-    var wipe=(t%9)<3.2?Math.sin(t*2.6)*0.85:-0.95;
-    segP(-0.46,-0.38,0.72,-0.46+Math.sin(wipe)*0.52,-0.38+Math.cos(wipe)*0.52,0.72,0.018,DK);
-    segP(-0.46+Math.sin(wipe)*0.40,-0.38+Math.cos(wipe)*0.40,0.725,
-         -0.46+Math.sin(wipe)*0.66,-0.38+Math.cos(wipe)*0.66,0.725,0.03,"#11161a");
-    /* painel baixo com luzes de aviso */
-    bx(0,-0.64,0.72,1.34,0.32,0.30,PN,0,1,6);
-    bx(0,-0.50,0.68,1.20,0.05,0.34,"#39424a",0,1,6,-0.45);
+    /* ===== cabine do guindaste: PAINEL EMBAIXO, NAVIO EM CIMA =====
+       Interior inteiro na faixa inferior (~25% da altura): painel,
+       joysticks com maos de 5 dedos, monitor do spreader e radio.
+       Pelo vidro frontal inclinado, na parte maior da tela, ficam
+       livres o navio, o conteiner, o spreader, o caminhao e o cais. */
+    /* moldura fina nas bordas + vidro transparente inclinado */
+    bx(-1.10,0.02,1.30,0.07,1.42,0.08,DK);bx(1.10,0.02,1.30,0.07,1.42,0.08,DK);
+    bx(0,0.72,1.34,2.28,0.10,0.10,DK);
+    bx(0,-0.62,1.26,2.28,0.09,0.09,DK);
+    bx(0,0.05,1.33,2.12,1.30,0.012,"#bfe0f2",0.10,0.05,7,-0.16);
+    bx(-0.38,0.22,1.27,0.13,0.80,0.01,"#ffffff",0.22,0.07,7,-0.16,0.55);
+    var wipe=(t%9)<3.2?Math.sin(t*2.6)*0.8:-0.9;
+    segP(-0.58,-0.54,1.24,-0.58+Math.sin(wipe)*0.5,-0.54+Math.cos(wipe)*0.5,1.24,0.016,DK);
+    segP(-0.58+Math.sin(wipe)*0.38,-0.54+Math.cos(wipe)*0.38,1.245,
+         -0.58+Math.sin(wipe)*0.62,-0.54+Math.cos(wipe)*0.62,1.245,0.028,"#11161a");
+    /* painel baixo, largo, com luzes de aviso na parte inclinada */
+    bx(0,-0.57,1.06,1.78,0.38,0.36,PN,0,1,6);
+    bx(0,-0.41,1.00,1.64,0.06,0.44,"#39424a",0,1,6,-0.45);
     var lampG=crane.carrying?0.95:0.15;
     var lampA=!shipDocked()?(Math.sin(t*6)>0?1.1:0.15):0.15;
-    bx(-0.16,-0.345,0.50,0.055,0.035,0.02,"#58d68a",lampG);
-    bx(-0.07,-0.345,0.50,0.055,0.035,0.02,"#ffb020",lampA);
-    bx(0.02,-0.345,0.50,0.055,0.035,0.02,"#ff5a4a",0.12);
-    bx(0.11,-0.345,0.50,0.055,0.035,0.02,"#9fd3e8",0.5);
-    /* monitor da camera do spreader: alvo, conteiner e mira ao vivo */
-    bx(0.54,0.02,0.88,0.36,0.27,0.045,DK,0,1,6);
-    bx(0.54,0.02,0.855,0.315,0.225,0.02,"#0d2b3d",0.55);
+    bx(-0.17,-0.335,0.90,0.06,0.035,0.02,"#58d68a",lampG);
+    bx(-0.08,-0.335,0.90,0.06,0.035,0.02,"#ffb020",lampA);
+    bx(0.01,-0.335,0.90,0.06,0.035,0.02,"#ff5a4a",0.12);
+    bx(0.10,-0.335,0.90,0.06,0.035,0.02,"#9fd3e8",0.5);
+    /* monitor da camera do spreader (direita, legivel, sem tampar) */
+    bx(0.67,-0.27,1.10,0.48,0.36,0.05,DK,0,1,6);
+    bx(0.67,-0.27,1.07,0.43,0.31,0.02,"#0d2b3d",0.55);
     var tgt=crane.carrying&&crane.slot?crane.slot:{x:pickup.x,z:CRANE_PICK_Z};
-    var mdx=clamp((crane.x-tgt.x)*0.016,-0.15,0.15);
-    var mdz=clamp((crane.z-tgt.z)*0.016,-0.10,0.10);
-    bx(0.54,0.02,0.84,0.15,0.10,0.012,"#58d68a",0.7,0.35);
-    bx(0.54+mdx*0.8,0.02-mdz*0.8,0.835,0.13,0.08,0.014,
+    var mdx=clamp((crane.x-tgt.x)*0.016,-0.16,0.16);
+    var mdz=clamp((crane.z-tgt.z)*0.016,-0.11,0.11);
+    bx(0.67,-0.27,1.055,0.17,0.11,0.012,"#58d68a",0.7,0.35);
+    bx(0.67+mdx*0.85,-0.27-mdz*0.85,1.05,0.14,0.09,0.014,
        crane.carrying?crane.color:"#ffd54a",0.65);
-    bx(0.54,0.02,0.832,0.01,0.21,0.01,"#eaf6fb",0.8,0.8);
-    bx(0.54,0.02,0.832,0.30,0.01,0.01,"#eaf6fb",0.8,0.8);
-    bx(0.45,0.105,0.84,0.12,0.02,0.01,"#7be495",0.8);
-    /* radio com microfone pendurado */
-    bx(-0.54,-0.08,0.88,0.26,0.15,0.10,DK,0,1,6);
-    bx(-0.59,-0.055,0.825,0.11,0.055,0.015,"#7be495",0.65);
-    bx(-0.46,-0.115,0.825,0.04,0.04,0.02,"#e03c31",0.5);
-    segP(-0.34,-0.22,0.58,-0.30,-0.46,0.52,0.012,"#11161a");
-    bx(-0.30,-0.50,0.52,0.055,0.11,0.045,DK,0,1,6);
-    /* joysticks + maos de 5 dedos que acompanham o comando */
-    var joyL=[-0.31,-0.48,0.62],joyR=[0.31,-0.48,0.62];
+    bx(0.67,-0.27,1.045,0.011,0.29,0.01,"#eaf6fb",0.8,0.8);
+    bx(0.67,-0.27,1.045,0.41,0.011,0.01,"#eaf6fb",0.8,0.8);
+    bx(0.56,-0.15,1.05,0.13,0.022,0.01,"#7be495",0.8);
+    bx(0.50,-0.385,1.05,0.035,0.035,0.012,"#ff3b30",Math.sin(t*5)>0?1.1:0.25);
+    /* radio com microfone (esquerda do painel) */
+    bx(-0.68,-0.31,1.10,0.38,0.23,0.10,DK,0,1,6);
+    bx(-0.74,-0.275,1.045,0.15,0.075,0.015,"#7be495",0.65);
+    bx(-0.58,-0.355,1.045,0.045,0.045,0.02,"#e03c31",0.5);
+    segP(-0.48,-0.48,0.98,-0.44,-0.68,0.92,0.012,"#11161a");
+    bx(-0.44,-0.72,0.92,0.06,0.12,0.05,DK,0,1,6);
+    /* joysticks + maos de 5 dedos acompanhando o comando */
+    var joyL=[-0.30,-0.46,0.98],joyR=[0.30,-0.46,0.98];
     var tiltLx=clamp(crane.vx*0.05,-0.16,0.16);
     var tiltLz=clamp(crane.vz*0.05,-0.16,0.16);
     var tiltRz=input.forkUp?-0.20:(input.forkDown?0.20:clamp(crane.vy*0.05,-0.16,0.16));
     [[joyL,tiltLx,tiltLz,-1],[joyR,0,tiltRz,1]].forEach(function(j){
-      bx(j[0][0],j[0][1]-0.055,j[0][2],0.17,0.07,0.17,DK,0,1,6);
-      var top=[j[0][0]+j[1],j[0][1]+0.15,j[0][2]+j[2]];
-      segP(j[0][0],j[0][1]-0.02,j[0][2],top[0],top[1],top[2],0.035,"#11161a");
-      bx(top[0],top[1]+0.015,top[2],0.075,0.055,0.075,"#39424a",0,1,6);
-      bx(top[0],top[1]+0.048,top[2]-0.02,0.035,0.018,0.035,"#e03c31",0.6);
-      var handC=P(top[0]+(j[3]<0?-0.015:0.015),top[1]+0.01,top[2]+0.01);
-      drawHandAt(handC,R,U,F,0.98,0.92,skin,glove,j[3]>0);
-      /* antebraco com manga ate a mao */
-      var wrist=P(top[0],top[1]-0.07,top[2]-0.05);
-      var elbow=P(j[3]*0.58,-0.78,0.16);
-      drawSeg(elbow[0],elbow[1],elbow[2],wrist[0],wrist[1],wrist[2],0.105,"#e86a2a");
+      bx(j[0][0],j[0][1]-0.04,j[0][2],0.19,0.08,0.19,DK,0,1,6);
+      var top=[j[0][0]+j[1],j[0][1]+0.17,j[0][2]+j[2]];
+      segP(j[0][0],j[0][1]-0.01,j[0][2],top[0],top[1],top[2],0.038,"#11161a");
+      bx(top[0],top[1]+0.015,top[2],0.082,0.06,0.082,"#39424a",0,1,6);
+      bx(top[0],top[1]+0.052,top[2]-0.02,0.038,0.02,0.038,"#e03c31",0.6);
+      var handC=P((top[0]+(j[3]<0?-0.015:0.015))*ia,top[1]+0.01,top[2]+0.01);
+      drawHandAt(handC,R,U,F,1.55*(0.7+0.3*ia),0.92,skin,glove,j[3]>0);
+      var wrist=P(top[0]*ia,top[1]-0.08,top[2]-0.06);
+      var elbow=P(j[3]*0.62*ia,-0.84,0.52);
+      drawSeg(elbow[0],elbow[1],elbow[2],wrist[0],wrist[1],wrist[2],0.11,"#e86a2a");
       drawSeg(elbow[0],elbow[1],elbow[2],
         elbow[0]+(wrist[0]-elbow[0])*0.35,elbow[1]+(wrist[1]-elbow[1])*0.35,
-        elbow[2]+(wrist[2]-elbow[2])*0.35,0.125,"#c6e02e");
+        elbow[2]+(wrist[2]-elbow[2])*0.35,0.13,"#c6e02e");
     });
-    bx(-0.42,-0.82,0.34,0.34,0.22,0.4,"#2c4a73");   /* joelhos */
-    bx(0.42,-0.82,0.34,0.34,0.22,0.4,"#2c4a73");
+    bx(-0.44,-0.88,0.66,0.36,0.22,0.42,"#2c4a73");   /* joelhos */
+    bx(0.44,-0.88,0.66,0.36,0.22,0.42,"#2c4a73");
   }else if(kind==="car"){
     /* ===== carro do funcionário: painel, volante, espelhos, capô ===== */
     bx(-0.64,0.04,0.80,0.09,1.3,0.09,DK,0,1,6,0,0.20);   /* coluna A esq. */
@@ -5890,8 +6230,8 @@ function drawCabInterior(kind,t){
     [[Math.PI,-1],[0,1]].forEach(function(hd){
       var ha2=hd[0]+cSteer;
       var hp2=[cwc[0]+Math.cos(ha2)*cwr,cwc[1]+Math.sin(ha2)*cwr,cwc[2]-0.015];
-      drawHandAt(P(hp2[0],hp2[1],hp2[2]),R,U,F,1.05,0.85,skin,null,hd[1]>0);
-      var elb=P(hd[1]*0.52,-0.84,0.12),wri=P(hp2[0],hp2[1]-0.08,hp2[2]-0.06);
+      drawHandAt(P(hp2[0]*ia,hp2[1],hp2[2]),R,U,F,1.05,0.85,skin,null,hd[1]>0);
+      var elb=P(hd[1]*0.52*ia,-0.84,0.12),wri=P(hp2[0]*ia,hp2[1]-0.08,hp2[2]-0.06);
       drawSeg(elb[0],elb[1],elb[2],wri[0],wri[1],wri[2],0.10,"#2c4a73");
     });
     /* espelho interno + retrovisor esquerdo */
@@ -5908,27 +6248,69 @@ function drawCabInterior(kind,t){
     bx(-0.28,-0.88,0.32,0.32,0.22,0.4,"#2c4a73");
     bx(0.24,-0.88,0.32,0.32,0.22,0.4,"#2c4a73");
   }else{
-    /* ===== empilhadeira: volante, painel, alavancas, espelhos ===== */
-    bx(-0.60,0.02,0.64,0.065,1.15,0.07,DK);bx(0.60,0.02,0.64,0.065,1.15,0.07,DK);
-    bx(0,0.56,0.60,1.26,0.08,0.08,DK);
-    [-0.36,0,0.36].forEach(function(off){
-      segP(off,0.56,0.60,off,0.62,0.05,0.045,DK);   /* grade do teto */
-    });
-    bx(0,-0.62,0.68,1.14,0.30,0.28,PN,0,1,6);
-    bx(0,-0.39,0.54,1.02,0.05,0.32,"#39424a",0,1,6,-0.45);
-    /* painel: bateria, altura dos garfos, velocidade e avisos */
-    bx(-0.20,-0.345,0.48,0.34,0.13,0.02,"#10161c",0.35);
-    var batW=0.28*clamp(battery,0,100)/100;
-    bx(-0.20-0.14+batW/2,-0.315,0.465,batW,0.035,0.012,
+    /* ===== empilhadeira: PAINEL EMBAIXO, TRABALHO LIVRE EM CIMA =====
+       Grade fina so nas bordas (nada atravessando o meio), volante/
+       painel/maos pequenos na faixa inferior, garfos e carga bem
+       visiveis a frente e o galpao livre na parte maior da tela.
+       Monitor no painel com camera AO VIVO dos garfos/carga e
+       retrovisores laterais + central mostrando atras de verdade
+       (acesos na re) p/ manobrar sem bater. */
+    function camQuad(tex,a,b,c,w,h,flip){
+      var q=P(a*ia,b,c);
+      drawCamTexture(tex,q[0],q[1],q[2],w*ia,h,ry,rx,flip);
+    }
+    bx(-1.14,0.04,1.28,0.04,1.34,0.05,DK);bx(1.14,0.04,1.28,0.04,1.34,0.05,DK);
+    bx(0,0.74,1.28,2.32,0.05,0.06,DK);
+    segP(-1.06,0.70,1.24,-1.06,0.80,0.22,0.04,DK);
+    segP(1.06,0.70,1.24,1.06,0.80,0.22,0.04,DK);
+    /* painel baixo */
+    bx(0,-0.59,1.04,1.70,0.36,0.34,PN,0,1,6);
+    bx(0,-0.43,0.98,1.56,0.06,0.42,"#39424a",0,1,6,-0.45);
+    /* mostrador: bateria + altura dos garfos + avisos */
+    bx(-0.68,-0.39,0.95,0.36,0.17,0.025,"#10161c",0.35);
+    var batW=0.29*clamp(battery,0,100)/100;
+    bx(-0.68-0.145+Math.max(batW,0.012)/2,-0.355,0.935,Math.max(batW,0.012),0.038,0.012,
        battery>45?"#58d68a":(battery>22?"#ffb84a":"#ff6b5e"),0.85);
-    var forkW=0.28*clamp(player.fork/3.4,0,1);
-    bx(-0.20-0.14+forkW/2,-0.365,0.465,forkW,0.03,0.012,"#ffd54a",0.85);
-    bx(0.08,-0.32,0.465,0.05,0.04,0.012,"#ff5a4a",input.brake?1.0:0.12);
-    bx(0.15,-0.32,0.465,0.05,0.04,0.012,"#58d68a",pallet.attached?0.95:0.12);
-    bx(0.08,-0.375,0.465,0.05,0.04,0.012,"#ffb020",
+    var forkW=0.29*clamp(player.fork/3.4,0,1);
+    bx(-0.68-0.145+Math.max(forkW,0.012)/2,-0.41,0.935,Math.max(forkW,0.012),0.033,0.012,"#ffd54a",0.85);
+    bx(-0.78,-0.445,0.935,0.05,0.032,0.012,"#ff5a4a",input.brake?1.0:0.12);
+    bx(-0.70,-0.445,0.935,0.05,0.032,0.012,"#58d68a",pallet.attached?0.95:0.12);
+    bx(-0.62,-0.445,0.935,0.05,0.032,0.012,"#ffb020",
        Math.abs(player.steer)>0.25?(Math.sin(t*7)>0?1.0:0.15):0.12);
-    /* volante que gira com o esterco + maos de 5 dedos no aro */
-    var wc=[-0.06,-0.44,0.60],wr2=0.185,steerA=player.steer*1.7;
+    /* ===== monitor da camera frontal (garfos/carga ao vivo) ===== */
+    bx(0.34,-0.31,1.05,0.54,0.38,0.055,DK,0,1,6);
+    if(camViewOK&&camViewLevel>0&&camFrontTex){
+      camQuad(camFrontTex,0.34,-0.31,1.015,0.49,0.33,true);
+    }else{
+      bx(0.34,-0.31,1.015,0.49,0.33,0.02,"#0d2b3d",0.55);
+      bx(0.34,-0.38,1.0,0.30,0.10,0.012,pallet.attached?"#58d68a":"#ffd54a",0.6,0.7);
+      bx(0.34,-0.31,0.995,0.011,0.31,0.01,"#eaf6fb",0.8,0.8);
+    }
+    /* REC piscando + relogio do turno no canto do monitor */
+    bx(0.125,-0.18,0.995,0.032,0.032,0.012,"#ff3b30",Math.sin(t*5)>0?1.15:0.2);
+    bx(0.195,-0.18,0.995,0.07,0.02,0.01,"#ffffff",0.75,0.9);
+    (function(){
+      var DIG=["111101101101111","010010010010010","111001111100111",
+               "111001111001111","101101111001001","111100111001111",
+               "111100111101111","111001001010010","111101111101111",
+               "111101111001111"];
+      var tl=Math.max(0,Math.ceil(timeLeft)),mm=Math.floor(tl/60),ss=tl%60;
+      var txt=[Math.floor(mm/10),mm%10,-1,Math.floor(ss/10),ss%10];
+      for(var di=0;di<5;di++){
+        var da=0.40+di*0.034;
+        if(txt[di]<0){
+          bx(da,-0.172,0.995,0.009,0.009,0.01,"#ffffff",0.8);
+          bx(da,-0.190,0.995,0.009,0.009,0.01,"#ffffff",0.8);
+          continue;
+        }
+        var pat=DIG[txt[di]];
+        for(var py2=0;py2<5;py2++)for(var px2=0;px2<3;px2++)
+          if(pat.charAt(py2*3+px2)==="1")
+            bx(da+(px2-1)*0.0095,-0.163-py2*0.0095,0.995,0.008,0.008,0.01,"#ffffff",0.8);
+      }
+    })();
+    /* volante pequeno embaixo + maos de 5 dedos no aro */
+    var wc=[-0.30,-0.43,0.92],wr2=0.20,steerA=player.steer*1.7;
     for(var wi=0;wi<14;wi++){
       var a1=wi/14*Math.PI*2+steerA,a2=(wi+1)/14*Math.PI*2+steerA;
       segP(wc[0]+Math.cos(a1)*wr2,wc[1]+Math.sin(a1)*wr2,wc[2],
@@ -5939,51 +6321,63 @@ function drawCabInterior(kind,t){
       segP(wc[0],wc[1],wc[2],wc[0]+Math.cos(sa)*wr2,wc[1]+Math.sin(sa)*wr2,wc[2],0.028,"#39424a");
     });
     bx(wc[0],wc[1],wc[2]-0.01,0.11,0.11,0.05,"#39424a",0,1,6);
-    segP(wc[0],wc[1]-0.04,wc[2]+0.02,wc[0],-0.52,0.62,0.045,"#59636b");
+    segP(wc[0],wc[1]-0.04,wc[2]+0.02,wc[0],-0.58,1.02,0.045,"#59636b");
     var onLever=input.forkUp||input.forkDown||autoFork!==null;
     [[Math.PI*0.92,-1],[Math.PI*0.08,1]].forEach(function(hd){
       if(hd[1]>0&&onLever)return; /* mao direita vai p/ alavanca */
       var ha=hd[0]+steerA;
       var hp=[wc[0]+Math.cos(ha)*wr2,wc[1]+Math.sin(ha)*wr2,wc[2]-0.015];
       var wiggle=0.82+Math.sin(t*3+hd[1])*0.05+Math.abs(player.steer)*0.12;
-      drawHandAt(P(hp[0],hp[1],hp[2]),R,U,F,1.05,wiggle,skin,glove,hd[1]>0);
-      var elbow=P(hd[1]*0.56,-0.80,0.14);
-      var wrist=P(hp[0],hp[1]-0.08,hp[2]-0.06);
-      drawSeg(elbow[0],elbow[1],elbow[2],wrist[0],wrist[1],wrist[2],0.10,"#e86a2a");
+      drawHandAt(P(hp[0]*ia,hp[1],hp[2]),R,U,F,1.45*(0.7+0.3*ia),wiggle,skin,glove,hd[1]>0);
+      var elbow=P(hd[1]*0.60*ia,-0.86,0.50);
+      var wrist=P(hp[0]*ia,hp[1]-0.09,hp[2]-0.06);
+      drawSeg(elbow[0],elbow[1],elbow[2],wrist[0],wrist[1],wrist[2],0.105,"#e86a2a");
     });
-    /* alavancas hidraulicas a direita */
-    [[0.40,true],[0.50,false]].forEach(function(lv){
-      bx(lv[0],-0.50,0.52,0.09,0.10,0.16,DK,0,1,6);
+    /* alavancas hidraulicas a direita do monitor */
+    [[0.72,true],[0.84,false]].forEach(function(lv){
+      bx(lv[0],-0.51,0.98,0.09,0.10,0.16,DK,0,1,6);
       var ltilt=lv[1]?(input.forkUp?-0.09:(input.forkDown?0.09:0)):0;
-      segP(lv[0],-0.46,0.52,lv[0],-0.26,0.52+ltilt,0.026,"#11161a");
-      bx(lv[0],-0.245,0.52+ltilt,0.055,0.055,0.055,lv[1]?"#e03c31":"#232a30",0.25,1,6);
+      segP(lv[0],-0.47,0.98,lv[0],-0.27,0.98+ltilt,0.026,"#11161a");
+      bx(lv[0],-0.255,0.98+ltilt,0.055,0.055,0.055,lv[1]?"#e03c31":"#232a30",0.25,1,6);
     });
     if(onLever){
-      drawHandAt(P(0.40,-0.24,0.52+(input.forkUp?-0.09:(input.forkDown?0.09:0))),
-        R,U,F,1.05,0.88,skin,glove,true);
-      var elb2=P(0.58,-0.80,0.14),wri2=P(0.40,-0.32,0.46);
-      drawSeg(elb2[0],elb2[1],elb2[2],wri2[0],wri2[1],wri2[2],0.10,"#e86a2a");
+      drawHandAt(P(0.72*ia,-0.25,0.98+(input.forkUp?-0.09:(input.forkDown?0.09:0))),
+        R,U,F,1.45*(0.7+0.3*ia),0.88,skin,glove,true);
+      var elb2=P(0.66*ia,-0.86,0.50),wri2=P(0.72*ia,-0.33,0.92);
+      drawSeg(elb2[0],elb2[1],elb2[2],wri2[0],wri2[1],wri2[2],0.105,"#e86a2a");
     }
-    /* espelhos retrovisores com reflexo que acompanha o cenario atras */
-    [-1,1].forEach(function(sd){
-      bx(sd*0.68,0.32,0.72,0.19,0.13,0.035,DK,0,1,6);
-      bx(sd*0.68,0.352,0.698,0.165,0.05,0.012,"#9fd3e8",0.45,0.95,7);
-      bx(sd*0.68,0.298,0.698,0.165,0.06,0.012,"#6e757b",0.2,0.95,1);
-      var rel=clamp(angDiff(Math.atan2(pallet.x-player.x,pallet.z-player.z),
-        player.angle),-1.4,1.4);
-      bx(sd*0.68+rel*0.04,0.31,0.692,0.05,0.04,0.01,
-         pallet.attached?"#58d68a":"#ffd54a",0.5,0.9);
-      segP(sd*0.58,0.24,0.62,sd*0.63,0.30,0.60,0.025,DK);
-    });
-    /* pedais e botas */
-    bx(-0.18,-0.78,0.52,0.16,0.05,0.22,DK,0,1,6,input.reverse?0.35:0.1);
-    bx(0.14,-0.78,0.52,0.16,0.05,0.22,DK,0,1,6,input.forward?0.35:0.1);
-    bx(-0.18,-0.73,0.46,0.13,0.07,0.26,"#191d20");
-    bx(0.14,-0.73,0.46,0.13,0.07,0.26,"#191d20");
-    bx(-0.40,-0.84,0.30,0.32,0.22,0.38,"#2c4a73");
-    bx(0.40,-0.84,0.30,0.32,0.22,0.38,"#2c4a73");
+    /* ===== retrovisores funcionais: laterais + central =====
+       Mostram atras de verdade (vista traseira ao vivo, espelhada
+       como espelho); na re a moldura acende verde. */
+    var reversing=input.reverse||player.speed<-0.15;
+    var mirCol=reversing?"#58d68a":DK,mirEm=reversing?0.85:0;
+    function mirror(ma,mb,mc,mw,mh){
+      bx(ma,mb,mc,mw+0.045,mh+0.045,0.035,mirCol,mirEm,1,6);
+      if(camViewOK&&camViewLevel>0&&camRearTex)camQuad(camRearTex,ma,mb,mc-0.022,mw,mh,false);
+      else{
+        bx(ma,mb,mc-0.022,mw,mh,0.012,"#9fd3e8",0.4,0.95,7);
+        var rel=clamp(angDiff(Math.atan2(pallet.x-player.x,pallet.z-player.z),
+          player.angle+Math.PI),-1.2,1.2);
+        bx(ma+rel*mw*0.3,mb-mh*0.15,mc-0.032,mw*0.22,mh*0.3,0.01,
+           pallet.attached?"#58d68a":"#ffd54a",0.55,0.9);
+      }
+    }
+    segP(-1.02,0.42,1.22,-0.94,0.38,1.16,0.03,DK);
+    segP(1.02,0.42,1.22,0.94,0.38,1.16,0.03,DK);
+    mirror(-0.94,0.32,1.16,0.32,0.20);
+    mirror(0.94,0.32,1.16,0.32,0.20);
+    segP(0,0.70,1.22,0,0.62,1.20,0.028,DK);
+    mirror(0,0.54,1.20,0.44,0.13);
+    /* pedais, botas e joelhos na faixa inferior */
+    bx(-0.20,-0.84,0.92,0.16,0.05,0.22,DK,0,1,6,input.reverse?0.35:0.1);
+    bx(0.10,-0.84,0.92,0.16,0.05,0.22,DK,0,1,6,input.forward?0.35:0.1);
+    bx(-0.20,-0.79,0.86,0.13,0.07,0.26,"#191d20");
+    bx(0.10,-0.79,0.86,0.13,0.07,0.26,"#191d20");
+    bx(-0.42,-0.90,0.62,0.34,0.22,0.40,"#2c4a73");
+    bx(0.42,-0.90,0.62,0.34,0.22,0.40,"#2c4a73");
   }
 }
+
 function drawShip(t){
   if(ship.phase==="away")return;
   var bob=Math.sin(t*0.8)*0.07+(ship.speed>1?Math.sin(t*1.3)*0.05:0);
@@ -6326,6 +6720,7 @@ function drawShipAndCrane(t){
   }
   /* ===== guindaste de pórtico (STS) ===== */
   var gx=crane.x,OR="#e07b12",ORD="#b96a08",DK="#39424a";
+  var craneFP=camMode===2&&(state==="playing"||state==="paused");
   /* trilhos no cais */
   [-7,-17].forEach(function(rz){
     box(0,0.09,rz,58,0.18,0.34,"#59636b",0,0,0,0,1,6);
@@ -6335,24 +6730,25 @@ function drawShipAndCrane(t){
   [-5.8,5.8].forEach(function(off){
     [-7,-17].forEach(function(lz){
       if(lz===-7)shadow(gx+off,lz,2.4,2.2);
-      box(gx+off,7.5,lz,0.95,15,0.95,OR,0,0,0,0,1,6);
+      box(gx+off,7.5,lz,craneFP?0.5:0.95,15,craneFP?0.5:0.95,OR,0,0,0,0,1,6);
       box(gx+off,0.55,lz,2.6,0.7,1.5,DK,0,0,0,0,1,6);        /* bogie */
       cyl(gx+off-0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
       cyl(gx+off+0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
     });
-    box(gx+off,7.6,-12,0.55,0.55,10.6,ORD,0,0,0,0,1,6);
-    box(gx+off,13.9,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
+    box(gx+off,7.6,-12,craneFP?0.32:0.55,craneFP?0.32:0.55,10.6,ORD,0,0,0,0,1,6);
+    if(!craneFP)box(gx+off,13.9,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
     box(gx+off,1.5,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
   });
   [-7,-17].forEach(function(lz){
-    box(gx,14.55,lz,12.6,0.85,0.85,OR,0,0,0,0,1,6);
+    if(craneFP&&lz===-7)return; /* travessa colada no olho sai da vista */
+    box(gx,14.55,lz,12.6,craneFP?0.45:0.85,craneFP?0.45:0.85,OR,0,0,0,0,1,6);
   });
   /* lança (boom) sobre o navio + contra-lança sobre o cais */
   [-1.7,1.7].forEach(function(off){
-    box(gx+off,15.35,-17.5,0.62,0.95,44,OR,0,0,0,0,1,6);
+    box(gx+off,15.35,-17.5,craneFP?0.34:0.62,craneFP?0.5:0.95,44,OR,0,0,0,0,1,6);
   });
   for(var bz=3;bz>=-38;bz-=5.2)
-    box(gx,15.35,bz,4.0,0.34,0.34,ORD,0,0,0,0,1,6);
+    box(gx,15.35,bz,4.0,craneFP?0.2:0.34,craneFP?0.2:0.34,ORD,0,0,0,0,1,6);
   box(gx,15.35,-39.2,4.2,1.15,0.7,ORD,0,0,0,0,1,6);
   /* torre em A + tirantes */
   [-5.8,5.8].forEach(function(off){
@@ -6377,13 +6773,18 @@ function drawShipAndCrane(t){
   cyl(gx+1.7,15.15,tz2-0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
   cyl(gx-1.7,15.15,tz2+0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
   cyl(gx+1.7,15.15,tz2+0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
-  box(gx+3.05,13.55,tz2,1.55,1.9,1.7,"#f4f7f9",0,0,0,0,1,6); /* cabine */
-  cyl(gx+3.05,13.62,tz2-0.25,0.34,0.4,0.34,"#c68863");       /* operador */
-  box(gx+3.05,13.15,tz2-0.1,0.46,0.55,0.34,"#e86a2a");
-  cyl(gx+3.05,13.88,tz2-0.25,0.42,0.15,0.42,"#ffd54a",0,0,0,0,1,6);
-  box(gx+3.05,13.35,tz2-0.88,1.35,1.05,0.08,"#9fd3e8",0,0,0,0.4,0.55,7);
-  box(gx+3.05,12.85,tz2-0.4,1.3,0.09,0.9,"#9fd3e8",0,0.5,0,0.35,0.5,7);
-  box(gx+2.45,14.45,tz2,0.35,0.5,0.5,DK);
+  /* na 1a pessoa a cabine externa sai de cena: era a parede opaca
+     tampando a tela ("nao enxergo o navio daqui"). Fica o interior
+     desenhado por cima: painel embaixo, vidro livre em cima. */
+  if(!craneFP){
+    box(gx+3.05,13.55,tz2,1.55,1.9,1.7,"#f4f7f9",0,0,0,0,1,6); /* cabine */
+    cyl(gx+3.05,13.62,tz2-0.25,0.34,0.4,0.34,"#c68863");       /* operador */
+    box(gx+3.05,13.15,tz2-0.1,0.46,0.55,0.34,"#e86a2a");
+    cyl(gx+3.05,13.88,tz2-0.25,0.42,0.15,0.42,"#ffd54a",0,0,0,0,1,6);
+    box(gx+3.05,13.35,tz2-0.88,1.35,1.05,0.08,"#9fd3e8",0,0,0,0.4,0.55,7);
+    box(gx+3.05,12.85,tz2-0.4,1.3,0.09,0.9,"#9fd3e8",0,0.5,0,0.35,0.5,7);
+    box(gx+2.45,14.45,tz2,0.35,0.5,0.5,DK);
+  }
   /* detalhes do guindaste: escada com corrimao, passarela da lanca,
      polias do carrinho, refletores e faixas de advertencia */
   (function(){
@@ -6394,10 +6795,12 @@ function drawShipAndCrane(t){
     }
     drawSeg(sx3+0.78,0.9,-7.6,sx3+0.78,15.2,-6.4,0.055,"#ffd54a");
     drawSeg(sx3-0.78,0.9,-6.4,sx3-0.78,15.2,-7.6,0.055,"#ffd54a");
-    box(gx+2.55,15.95,-17.5,0.85,0.08,43,"#59636b",0,0,0,0,1,6); /* passarela */
-    if(qLevel>=1)for(var rp2=3;rp2>=-38;rp2-=4.1)
-      box(gx+2.95,16.45,rp2,0.06,0.95,0.06,"#ffd54a");
-    drawSeg(gx+2.95,16.92,3,gx+2.95,16.92,-38,0.05,"#ffd54a");
+    if(!craneFP){ /* passarela da lanca fora da vista da cabine */
+      box(gx+2.55,15.95,-17.5,0.85,0.08,43,"#59636b",0,0,0,0,1,6);
+      if(qLevel>=1)for(var rp2=3;rp2>=-38;rp2-=4.1)
+        box(gx+2.95,16.45,rp2,0.06,0.95,0.06,"#ffd54a");
+      drawSeg(gx+2.95,16.92,3,gx+2.95,16.92,-38,0.05,"#ffd54a");
+    }
     [[-1.7,-0.9],[1.7,-0.9],[-1.7,0.9],[1.7,0.9]].forEach(function(o){
       cyl(gx+o[0],14.35,tz2+o[1],0.52,0.16,0.52,"#232a30",0,0,Math.PI/2);
       cyl(gx+o[0],14.35,tz2+o[1],0.2,0.2,0.2,"#d4820a",0,0,Math.PI/2);
@@ -8937,6 +9340,26 @@ applyLocation("galpao");
 resetPlayer();
 demoPallet();
 updateBankChip();
+/* se o jogo fechou/recarregou no meio do turno, volta direto
+   para onde estava: local, ganhos, entregas, tempo e camera */
+if(pendingResumeSession&&LOCATIONS[pendingResumeSession.loc]){
+  var rs=pendingResumeSession;pendingResumeSession=null;
+  selectedLocationId=rs.loc;everStarted=true;
+  startShift();
+  pendingCash=Math.max(0,pendingCash-
+    Math.max(0,(rs.money||0)-(rs.deposited||0)));
+  money=Math.max(0,Math.round(rs.money||0));
+  deliveries=Math.max(0,Math.round(rs.deliveries||0));
+  timeLeft=clamp(rs.timeLeft||600,20,900);
+  battery=clamp(rs.battery===undefined?100:rs.battery,5,100);
+  shiftSeconds=Math.max(0,rs.shiftSeconds||0);
+  depositedThisShift=Math.max(0,Math.round(rs.deposited||0));
+  camMode=clamp(Math.round(rs.camMode||0),0,2);
+  resetCamera();updateFpButton();setControlLabels(isCraneMode());
+  updateMissionHUD();updateHUD(1);saveProgress();
+  toast("↩️ Turno recuperado: "+LOC.name+" · "+fmtMoney(money)+
+    " · banco "+fmtMoney(bankBalance),3400);
+}
 
 requestAnimationFrame(frame);
 updateMissionHUD();
