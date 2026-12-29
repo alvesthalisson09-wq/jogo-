@@ -499,7 +499,7 @@
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
   </div>
-  <div id="versionSeal">v30 • corredores livres • placas p/ Estoque Fundo • 3 colegas + paleteiras • gráfico estável</div>
+  <div id="versionSeal">v31 • Área Nova com portão automático • mãos fora do painel • corredores largos</div>
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
@@ -1790,29 +1790,42 @@ var RACKS=[
   {x1:-6,x2:12,z:18.2},{x1:15,x2:27,z:18.2},{x1:-27,x2:-17,z:18.2},
   /* ala norte nova: outra fileira de prateleiras e um corredor
      inteiro de manobra entre ela e a fileira antiga */
-  {x1:-27,x2:-9,z:-24.8},{x1:-6,x2:12,z:-24.8},{x1:15,x2:18,z:-24.8}
+  {x1:-27,x2:-9,z:-24.8},{x1:-6,x2:12,z:-24.8},{x1:15,x2:18,z:-24.8},
+  /* v31 AREA NOVA (anexo oeste, atras do portao automatico):
+     duas fileiras encostadas nas paredes e um salao largo no meio */
+  {x1:-45,x2:-34,z:-18.6},{x1:-45,x2:-34,z:-3.6}
 ];
 var PILLARS=[[-15,-9.5],[0,-9.5],[15,-9.5],[-15,9.5],[0,9.5],[15,9.5],[-7.5,-21.5],[13.5,-21.5]];
 var CRATES=[[-11.2,-15.9,1.5],[16.8,-15.9,1.5],[-11.5,18,1.5],[-29,-18.2,1.5],[19.5,-26.1,1.5]]; /* v30: fora das passagens do fundo */
 /* pátio externo (sul do galpão): portão de empilhadeira na parede sul,
    área demarcada dos paletes vazios e a rua com carros atrás da cerca */
 var YARD_GATE={x:13.5,x1:11.2,x2:15.8};
+/* v31 AREA NOVA: anexo oeste (x -46,2..-31,4 / z -20,2..-1,8) com
+   portao automatico de correr na parede oeste, vao bem largo
+   (5,4 m) p/ passar sem apertar. Abre sozinho quando a
+   empilhadeira chega perto e fecha depois que ela sai. */
+var ANNEX_GATE={x:-31.4,z:-11,z1:-13.7,z2:-8.3};
+var annexGate={open:0,wasMoving:false,announced:false};
 var EMPTY_AREA={name:"Pátio externo",x:22,z:28.8,w:10,d:7,color:"#2f9e5f",colorName:"verde"};
 var emptyStacksDone=0; /* pilhas já entregues no pátio (ficam lá) */
 /* v30 corredores livres: palete esperando SO em baia demarcada
    encostada na parede ou na frente da prateleira (x,z,ry do palete).
    Nada no meio da circulacao do jogador, do caminhao e dos colegas. */
-var LOOSE_SPOTS=[[-28.3,-12.5,Math.PI/2],[-28.3,12.5,Math.PI/2],
-  [-28.3,-6,Math.PI/2],[-28.3,6,Math.PI/2],
+/* v31: baias da parede oeste fora da boca do portao automatico
+   (z -13,7..-8,3 livre p/ passar) + baia dentro da Area Nova */
+var LOOSE_SPOTS=[[-28.3,-16.2,Math.PI/2],[-28.3,12.5,Math.PI/2],
+  [-28.3,-4.2,Math.PI/2],[-28.3,6,Math.PI/2],
   [-24,-15.6,0],[-10,-15.6,0],[20,-15.6,0],
-  [-24,15.7,0],[20,15.7,0],[-26.5,-20.4,0]];
+  [-24,15.7,0],[20,15.7,0],[-26.5,-20.4,0],[-44.9,-11,Math.PI/2]];
 var TRUCK_BAYS=[[-13,-15.6],[8,-15.6],[16,-15.6],[-20,15.7],[-13,15.7],[11,15.7]];
 /* vagas destacadas nas prateleiras: nível 0 baixo, 1 médio, 2 alto */
 var SHELF_SLOTS=[
   {x:-18,z:-18.2,level:0},{x:-2,z:-18.2,level:1},{x:20,z:-18.2,level:2},
   {x:-22,z:18.2,level:1},{x:4,z:18.2,level:0},{x:22,z:18.2,level:2},
   {x:-12,z:-18.2,level:2},{x:16,z:18.2,level:1},
-  {x:-22,z:-24.8,level:2},{x:-14,z:-24.8,level:1},{x:8,z:-24.8,level:0}
+  {x:-22,z:-24.8,level:2},{x:-14,z:-24.8,level:1},{x:8,z:-24.8,level:0},
+  {x:-42,z:-18.6,level:1},{x:-37,z:-18.6,level:2},
+  {x:-40,z:-3.6,level:0},{x:-43,z:-3.6,level:2}
 ];
 var SHELF_Y=[0.46,1.76,3.06];
 var shelfFilled={}; /* chave "x,z,level" -> cargo organizado */
@@ -1825,11 +1838,12 @@ var TARGETS=[
   {name:"Estoque Norte",x:2,z:-14.6,w:9,d:4.2,color:"#e86a2a",colorName:"laranja",shelf:true,desc:"guardar nas prateleiras"},
   {name:"Expedição Sul",x:2,z:14.6,w:9,d:4.2,color:"#9b59c9",colorName:"roxa",shelf:true,desc:"separar para entrega"},
   {name:"Estoque Fundo",x:-18,z:-21.5,w:8,d:3.4,color:"#148f77",colorName:"verde-água",shelf:true,desc:"guardar no corredor do fundo"},
-  {name:"Doca 3",x:24.5,z:-24.3,w:7,d:5,color:"#d4820a",colorName:"laranja",dock:true,desc:"doca do fundo"}
+  {name:"Doca 3",x:24.5,z:-24.3,w:7,d:5,color:"#d4820a",colorName:"laranja",dock:true,desc:"doca do fundo"},
+  {name:"Área Nova",x:-39.5,z:-11,w:9,d:6.5,color:"#0e7c86",colorName:"azul-petróleo",shelf:true,desc:"estoque da área nova, pelo portão oeste"}
 ];
 var CHARGER={x:-25,z:15.2,w:5,d:3.6};
 var SLALOM_GATES=[[-10,0],[-5,-2.4],[0,2.4],[5,-2.4],[10,0]];
-var SPAWNS=[[-28.3,-12.5],[-28.3,12.5],[-24,-15.6],[20,15.7],[-26.5,-20.4],[20,-15.6],[-24,15.7],[-28.3,-6],[-28.3,6],[-10,-15.6]]; /* v30: nas baias de espera */
+var SPAWNS=[[-28.3,-16.2],[-28.3,12.5],[-24,-15.6],[20,15.7],[-26.5,-20.4],[20,-15.6],[-24,15.7],[-28.3,-4.2],[-28.3,6],[-10,-15.6],[-44.9,-11],[-36,-15.9]]; /* baias de espera + Area Nova */
 var CARGOS=[
   {name:"Caixas de papelão",colors:["#b98a52","#a97a45","#c79a63"],mul:1},
   {name:"Bebidas",colors:["#c0392b","#2471a3","#e67e22"],mul:1.1},
@@ -1869,6 +1883,13 @@ var CARGOS=[
      (x 11,2..15,8) é a passagem da empilhadeira para o pátio */
   obstacles.push({x1:-32,z1:21.0,x2:YARD_GATE.x1,z2:21.8});
   obstacles.push({x1:YARD_GATE.x2,z1:21.0,x2:32,z2:21.8});
+  /* v31 paredes da Area Nova + parede oeste com o vao do portao:
+     os trechos colidem, o vao (z -13,7..-8,3) e a passagem */
+  obstacles.push({x1:-31.7,z1:-27.8,x2:-31.1,z2:ANNEX_GATE.z1});
+  obstacles.push({x1:-31.7,z1:ANNEX_GATE.z2,x2:-31.1,z2:21.6});
+  obstacles.push({x1:-46.6,z1:-20.6,x2:-31.2,z2:-19.9});  /* parede norte do anexo */
+  obstacles.push({x1:-46.6,z1:-2.1,x2:-31.2,z2:-1.4});    /* parede sul do anexo */
+  obstacles.push({x1:-46.6,z1:-20.6,x2:-45.9,z2:-1.4});   /* parede oeste do anexo */
   /* pátio: pilhas decorativas, placa, postes e carros estacionados */
   [[17.2,31.8],[26.8,31.8],[-14,31.6]].forEach(function(p){
     obstacles.push({x1:p[0]-0.85,z1:p[1]-0.85,x2:p[0]+0.85,z2:p[1]+0.85});
@@ -1879,11 +1900,34 @@ var CARGOS=[
   });
   obstacles.push({x1:-27.6,z1:27.9,x2:-23.4,z2:29.9});     /* carro estacionado */
   obstacles.push({x1:-21.6,z1:27.9,x2:-17.4,z2:29.9});     /* picape estacionada */
-  [[-29.3,-16.2],[-28.2,-16.2],[28.7,-16.9],[28.7,16.9],[-29.3,19.9],[-28.5,-23.5],[19,-26.5]].forEach(function(b){barrels.push({x:b[0],z:b[1]});});
+  [[-29.3,-16.2],[-28.2,-16.2],[28.7,-16.9],[28.7,16.9],[-29.3,19.9],[-28.5,-23.5],[19,-26.5],[-45.3,-15.6],[-45.3,-6.4]].forEach(function(b){barrels.push({x:b[0],z:b[1]});});
   /* v30: bem menos cones — so marcando as bordas da area do caminhao
      e das docas, nada enfileirado na pista nem no corredor do fundo */
   [[15.5,-4.4],[15.5,4.4],[28.9,-7.8],[28.9,7.8]].forEach(function(c){cones.push({x:c[0],z:c[1],fallen:false,ry:rnd()*3});});
 })();
+
+/* portao automatico da Area Nova: sensor de presenca abre as duas
+   folhas de correr quando a empilhadeira chega a ~9,5 m (de qualquer
+   lado) e fecha devagar quando ela se afasta. Luz de sinalizacao:
+   vermelha fechado, amarela mexendo, verde aberto. */
+function updateAnnexGate(dt){
+  if(!player)return;
+  var d=dist2(player.x,player.z,ANNEX_GATE.x,ANNEX_GATE.z);
+  var want=d<9.5?1:0,prev=annexGate.open;
+  if(want!==prev){
+    var sp=want>prev?0.85:0.45; /* abre rapido p/ nao travar a passagem */
+    annexGate.open=want>prev?Math.min(1,prev+sp*dt):Math.max(0,prev-sp*dt);
+  }
+  var moving=annexGate.open!==prev;
+  if(moving&&!annexGate.wasMoving&&want===1){
+    tone(660,0.14,"triangle",0.10);tone(880,0.16,"triangle",0.10,0.13);
+    if(!annexGate.announced&&state==="playing"){
+      annexGate.announced=true;
+      toast("🚪 Portão automático abrindo — Área Nova liberada!",3000);
+    }
+  }
+  annexGate.wasMoving=moving;
+}
 
 /* ---------- estado do jogo ---------- */
 var state="menu"; // menu | playing | paused | ended
@@ -1942,7 +1986,7 @@ function resetPlayer(){
   player={x:sp[0],z:sp[1],angle:Math.PI/2,speed:0,steer:0,fork:0.10,forkVel:0,wheelSpin:0,hitCooldown:0};
 }
 resetPlayer();
-pallet={x:-28.3,z:-6,y:0,ry:Math.PI/2,cargo:CARGOS[0],attached:false,raised:false,integrity:100,reattach:0,attachAge:0,wasHigh:false,hidden:false,placeReady:false};
+pallet={x:-28.3,z:-4.2,y:0,ry:Math.PI/2,cargo:CARGOS[0],attached:false,raised:false,integrity:100,reattach:0,attachAge:0,wasHigh:false,hidden:false,placeReady:false};
 mission={type:"normal",target:TARGETS[0],pay:180,cargo:CARGOS[0],urgent:0,gateIdx:0,fragile:false,count:0,total:0,slot:null,slots:[],phase:""};
 
 /* Atividades do turno: além da entrega normal, o galpão pede caminhão na
@@ -2087,6 +2131,8 @@ function newMission(forceType){
   updateMissionHUD();
   if(target&&target.name==="Estoque Fundo")
     toast("🗄️ Estoque Fundo: siga as setas verde-água até o corredor do fundo",3000);
+  if(target&&target.name==="Área Nova")
+    toast("🚪 Área Nova: passe pelo portão automático da parede oeste",3200);
 }
 function startShift(){
   applyLocation(selectedLocationId);
@@ -2851,7 +2897,9 @@ function updateHUD(dt){
     var needH=SHELF_Y[mission.slot.level]+0.35;
     if(sdist<2.4&&player.fork<needH)hint="⬆ Suba até o nível "+["baixo","médio","alto"][mission.slot.level]+" da prateleira";
     else if(sdist<1.9&&pallet.placeReady)hint="⬇ Baixe devagar na vaga acesa";
-    else hint="🗄️ Leve à vaga acesa da prateleira · "+mission.count+"/4";
+    else hint=(mission.slot.x<-32&&player.x>-33)?
+      "🚪 Vaga na Área Nova: passe pelo portão oeste (abre sozinho) · "+mission.count+"/4":
+      "🗄️ Leve à vaga acesa da prateleira · "+mission.count+"/4";
   }else if(mission.type==="empties"&&pallet.attached){
     if(inTarget(pallet.x,pallet.z)&&pallet.y>=0.16)hint="⬇ Baixe a pilha na área demarcada";
     else if(player.z<20)hint="🪵 Saia pelo portão sul (parede do fundo) → pátio";
@@ -2877,6 +2925,8 @@ function updateHUD(dt){
       pallet.isContainer?"📦 Chegue pela LATERAL do contêiner, garfos de lado":
       (pallet.cargo&&pallet.cargo.long)?"🏗️ Chegue de frente: a carga vai deitada de lado":
       "🎯 Alinhe as linhas com a abertura do palete";
+  }else if(pallet.attached&&mission.target&&mission.target.name==="Área Nova"&&player.x>-33){
+    hint="🚪 Área Nova: vá ao portão da parede oeste — ele abre sozinho";
   }else if(pallet.attached&&mission.target&&mission.target.name==="Estoque Fundo"&&!inTarget(pallet.x,pallet.z)){
     hint=player.z>-19.5?
       "🗄️ Estoque Fundo: siga as setas verde-água no chão até a passagem":
@@ -2976,14 +3026,25 @@ function collideCircle(cx,cz,r){
      obstáculos (com o vão do portão); aqui só as bordas do mundo:
      norte do galpão, cerca do pátio ao sul e laterais. */
   var lb=(typeof LOC!=="undefined"&&LOC&&LOC.bounds)?LOC.bounds:{x:BOUND.x,zMin:-BOUND.z,zMax:33.9};
-  var xLim=lb.x-r+((!LOC||LOC.id==="galpao")&&cz>22?1.4:0);
-  if(cx<-xLim){hit=Math.max(hit,Math.abs(player.speed));cx=-xLim;}
+  var galp=(!LOC||LOC.id==="galpao");
+  var xLim=lb.x-r+(galp&&cz>22?1.4:0);
+  /* v31: dentro da faixa do anexo (z -20,6..-1,4) o limite oeste
+     recua p/ a parede do fundo da Area Nova; fora dela vale a
+     parede oeste do galpao (e a cerca do patio ao sul) */
+  var xMinLim=galp?((cz>-20.6&&cz<-1.4)?-44.6+r:(cz>22?-(lb.x+1.4)+r:-lb.x+r)):-lb.x+r;
+  if(cx<xMinLim){hit=Math.max(hit,Math.abs(player.speed));cx=xMinLim;}
   if(cx>xLim){hit=Math.max(hit,Math.abs(player.speed));cx=xLim;}
   if(cz<lb.zMin+r){hit=Math.max(hit,Math.abs(player.speed));cz=lb.zMin+r;}
   if(cz>lb.zMax-r){hit=Math.max(hit,Math.abs(player.speed));cz=lb.zMax-r;}
-  for(var i=0;i<obstacles.length+1;i++){
+  for(var i=0;i<obstacles.length+2;i++){
     var o=i<obstacles.length?obstacles[i]:
-      ((!LOC||LOC.id==="galpao")&&truck.x>-32&&truck.x<35?{x1:truck.x-5.0,z1:-1.5,x2:truck.x+5.55,z2:1.5}:null);
+      i===obstacles.length?
+      (galp&&truck.x>-32&&truck.x<35?{x1:truck.x-5.0,z1:-1.5,x2:truck.x+5.55,z2:1.5}:null):
+      /* folha do portao automatico: o meio ainda fechado colide,
+         as laterais ja abertas deixam passar */
+      (galp&&annexGate.open<0.85?
+        {x1:-31.75,z1:ANNEX_GATE.z-(2.7*(1-annexGate.open)+0.05),
+         x2:-31.05,z2:ANNEX_GATE.z+(2.7*(1-annexGate.open)+0.05)}:null);
     if(!o)continue;
     var nx=clamp(cx,o.x1,o.x2),nz=clamp(cz,o.z1,o.z2);
     var dx=cx-nx,dz=cz-nz,d2=dx*dx+dz*dz;
@@ -3524,6 +3585,7 @@ function update(dt){
   elapsed+=dt;
   if(state==="driving"){updateDriving(dt);return;}
   if(state!=="paused"&&(!LOC||LOC.id==="galpao"||LOC.id==="patio"))updateCars(dt); /* rua viva */
+  if(state!=="paused"&&(!LOC||LOC.id==="galpao"))updateAnnexGate(dt); /* portao da Area Nova */
   if(state!=="playing"){
     if(state==="ended"&&pressAnim.active)updatePressAnim(dt);
     if(state==="menu"&&(!LOC||LOC.id==="galpao"))updateWorkers(dt); /* colega trabalha no turno, nao na vitrine */
@@ -4009,11 +4071,17 @@ function drawWarehouse(t){
   box(-10.4,3.6,21.4,42.4,7.2,0.6,"#aeb8be",0,0,0,0,1,4);
   box(23.9,3.6,21.4,16.2,7.2,0.6,"#aeb8be",0,0,0,0,1,4);
   box(YARD_GATE.x,5.85,21.4,4.6,2.7,0.6,"#aeb8be",0,0,0,0,1,4); /* verga do portão */
-  box(-31.4,3.6,-3.1,0.6,7.2,50.4,"#a3aeb5",0,0,0,0,1,4);box(31.4,3.6,-3.1,0.6,7.2,50.4,"#a3aeb5",0,0,0,0,1,4);
+  /* parede oeste em dois trechos + verga: vao do portao automatico
+     da Area Nova (z -13,7..-8,3, altura livre de 4,6 m) */
+  box(-31.4,3.6,-21,0.6,7.2,14.6,"#a3aeb5",0,0,0,0,1,4);
+  box(-31.4,3.6,6.9,0.6,7.2,30.4,"#a3aeb5",0,0,0,0,1,4);
+  box(-31.4,5.9,-11,0.6,2.6,5.4,"#aeb8be",0,0,0,0,1,4);
+  box(31.4,3.6,-3.1,0.6,7.2,50.4,"#a3aeb5",0,0,0,0,1,4);
   box(0,1.0,-27.25,64,2.0,0.12,"#5f7d8c",0,0,0,0,1,4);
   box(-10.4,1.0,21.05,42.4,2.0,0.12,"#5f7d8c",0,0,0,0,1,4);
   box(23.9,1.0,21.05,16.2,2.0,0.12,"#5f7d8c",0,0,0,0,1,4);
-  box(-31.05,1.0,-3.1,0.12,2.0,50.4,"#5f7d8c",0,0,0,0,1,4);box(31.05,1.0,-3.1,0.12,2.0,50.4,"#5f7d8c",0,0,0,0,1,4);
+  box(-31.05,1.0,-21,0.12,2.0,14.6,"#5f7d8c",0,0,0,0,1,4);box(-31.05,1.0,6.9,0.12,2.0,30.4,"#5f7d8c",0,0,0,0,1,4);
+  box(31.05,1.0,-3.1,0.12,2.0,50.4,"#5f7d8c",0,0,0,0,1,4);
   box(0,2.06,-27.22,64,0.14,0.14,"#f5b301");
   box(-10.4,2.06,21.02,42.4,0.14,0.14,"#f5b301");box(23.9,2.06,21.02,16.2,0.14,0.14,"#f5b301");
   /* portão sul aberto: trilhos, porta de enrolar recolhida, placa e
@@ -4040,6 +4108,96 @@ function drawWarehouse(t){
     /* faixas-guia do portão até a área dos paletes vazios */
     box(gx-2.6,0.035,26.5,0.22,0.025,10,"#f4f7f9",0,0,0,0.06,0.55);
     box(gx+2.6,0.035,26.5,0.22,0.025,10,"#f4f7f9",0,0,0,0.06,0.55);
+  })();
+  /* ===== v31 AREA NOVA: anexo oeste + portao automatico =====
+     Salao largo (prateleiras nas paredes norte/sul, meio livre p/
+     manobrar), placa grande e semaforo dos dois lados do portao. */
+  (function(){
+    var gx=ANNEX_GATE.x,gz=ANNEX_GATE.z,op=annexGate.open;
+    /* piso do anexo + faixas-guia ate o portao */
+    box(-38.8,-0.06,-11,15.6,0.12,18.8,"#6e757b",0,0,0,0,1,1);
+    box(-38.8,0.005,-11,15.0,0.02,18.2,"#7e868d",0,0,0,0,1,14);
+    wornLine(-29.5,-13.35,-45.5,-13.35,"#0e7c86");
+    wornLine(-29.5,-8.65,-45.5,-8.65,"#0e7c86");
+    wornLine(-36,-16.9,-36,-5.1,"#e8b90f");
+    /* paredes do anexo com faixa inferior e janelas altas */
+    box(-38.8,3.6,-20.2,15.2,7.2,0.6,"#aeb8be",0,0,0,0,1,4);
+    box(-38.8,3.6,-1.8,15.2,7.2,0.6,"#aeb8be",0,0,0,0,1,4);
+    box(-46.2,3.6,-11,0.6,7.2,18.4,"#a3aeb5",0,0,0,0,1,4);
+    box(-38.8,1.0,-19.85,15.2,2.0,0.12,"#0e7c86",0,0,0,0,1,4);
+    box(-38.8,1.0,-2.15,15.2,2.0,0.12,"#0e7c86",0,0,0,0,1,4);
+    box(-45.85,1.0,-11,0.12,2.0,18.4,"#0e7c86",0,0,0,0,1,4);
+    box(-38.8,2.06,-19.82,15.2,0.14,0.14,"#f5b301");
+    box(-38.8,2.06,-2.18,15.2,0.14,0.14,"#f5b301");
+    [-43,-38.8,-34.6].forEach(function(wx2){
+      box(wx2,5.6,-19.85,3.4,1.7,0.1,"#bfe3f2",0,0,0,0.55,1,7);
+      box(wx2,5.6,-2.15,3.4,1.7,0.1,"#bfe3f2",0,0,0,0.55,1,7);
+    });
+    [-16,-11,-6].forEach(function(wz2){
+      box(-45.85,5.6,wz2,0.1,1.7,3.4,"#bfe3f2",0,0,0,0.55,1,7);
+    });
+    /* telhado, vigas, claraboia e luminarias do anexo */
+    box(-38.8,7.55,-11,15.6,0.28,19.2,"#59636b",0,0,0,0,1,6);
+    box(-38.8,7.32,-20.55,15.6,0.5,0.3,"#46525b");
+    box(-38.8,7.32,-1.45,15.6,0.5,0.3,"#46525b");
+    box(-46.55,7.32,-11,0.3,0.5,19.2,"#46525b");
+    [-43,-38.8,-34.6].forEach(function(bx2){
+      box(bx2,7.1,-11,0.4,0.5,18.4,"#46525b",0,0,0,0,1,6);
+    });
+    box(-38.8,7.32,-11,7.5,0.1,3.2,"#bfe3f2",0,0,0,0.5,0.75,7);
+    box(-38.8,7.36,-12.6,7.5,0.14,0.2,"#46525b");
+    box(-38.8,7.36,-9.4,7.5,0.14,0.2,"#46525b");
+    [[-42.5,-14.5],[-42.5,-7.5],[-35,-11]].forEach(function(lp){
+      icyl(lp[0],6.8,lp[1],0.06,0.45,0.06,"#39424a");
+      icone(lp[0],6.52,lp[1],0.85,0.42,0.85,"#39424a",0,Math.PI,0,0,1,6);
+      icyl(lp[0],6.34,lp[1],0.42,0.1,0.42,"#fff6d8",0,0,0,1.1);
+      glow(lp[0],6.3,lp[1],2.6,"#ffedb8",0.20);
+    });
+    /* placa grande dentro do anexo + placa sobre o portao */
+    if(typeof drawHangSign==="function"){
+      drawHangSign("area-nova",-44.6,4.95,-11,6.2,1.15,Math.PI/2);
+      drawHangSign("area-nova",gx,5.35,gz,5.6,1.0,Math.PI/2);
+    }
+    cyl(-44.6,6.05,-13.6,0.05,1.0,0.05,"#39424a");
+    cyl(-44.6,6.05,-8.4,0.05,1.0,0.05,"#39424a");
+    /* moldura, trilho e as duas folhas de correr do portao */
+    box(gx,2.3,gz-2.85,0.5,4.6,0.35,"#39424a",0,0,0,0,1,6);
+    box(gx,2.3,gz+2.85,0.5,4.6,0.35,"#39424a",0,0,0,0,1,6);
+    box(gx-0.35,4.72,gz,0.3,0.28,11.6,"#232a30",0,0,0,0,1,6); /* trilho */
+    box(gx-0.35,4.95,gz,0.42,0.22,1.1,"#0e7c86",0,0,0,0.35);   /* motor */
+    cyl(gx-0.35,5.22,gz,0.22,0.22,0.22,"#ffb020",0,0,0,
+        annexGate.wasMoving?(Math.sin(t*9)>0?1.1:0.1):0.08);   /* giroflex */
+    [-1,1].forEach(function(sd){
+      var cz=gz+sd*(1.35+op*2.55); /* folha corre p/ dentro da parede */
+      box(gx-0.35,2.2,cz,0.14,4.4,2.7,"#7d8891",0,0,0,0,1,6);
+      for(var sl3=0;sl3<6;sl3++)
+        box(gx-0.27,0.55+sl3*0.68,cz,0.05,0.1,2.55,"#59636b");
+      box(gx-0.26,3.55,cz,0.06,0.62,2.2,"#bfe3f2",0,0,0,0.4,0.9,7); /* visor */
+      box(gx-0.26,0.32,cz,0.06,0.5,2.7,"#f5b301",0,0,0,0.2);       /* faixa */
+      for(var st3=-1;st3<=1;st3++)
+        box(gx-0.22,0.32,cz+st3*0.85,0.05,0.52,0.42,"#232a30",0,0,0.6);
+      box(gx-0.26,2.2,cz-sd*1.28,0.08,4.4,0.14,"#0e7c86",0,0,0,0.3); /* batente */
+    });
+    /* semaforo dos dois lados: vermelho fechado, amarelo mexendo,
+       verde aberto */
+    var moving=annexGate.wasMoving;
+    var lampR=(!moving&&op<0.05)?1.15:0.08;
+    var lampA=moving?(Math.sin(t*8)>0?1.15:0.15):0.08;
+    var lampG=(!moving&&op>0.95)?1.15:0.08;
+    [[gx+0.55,gz-3.35,1],[gx-1.15,gz+3.35,-1]].forEach(function(sf){
+      cyl(sf[0],1.15,sf[1],0.09,2.3,0.09,"#39424a");
+      box(sf[0],2.75,sf[1],0.3,1.05,0.42,"#232a30",0,0,0,0,1,6);
+      cyl(sf[0]+sf[2]*0.17,3.08,sf[1],0.2,0.2,0.2,"#ff3b30",0,0,Math.PI/2,lampR);
+      cyl(sf[0]+sf[2]*0.17,2.75,sf[1],0.2,0.2,0.2,"#ffb020",0,0,Math.PI/2,lampA);
+      cyl(sf[0]+sf[2]*0.17,2.42,sf[1],0.2,0.2,0.2,"#58d68a",0,0,Math.PI/2,lampG);
+      glow(sf[0]+sf[2]*0.45,2.75,sf[1],1.5,
+           lampG>0.5?"#7be495":(lampA>0.5?"#ffd54a":"#ff8a7a"),0.35);
+    });
+    /* balizadores nas bocas do portao (fora da passagem) */
+    [[gx+1.15,gz-3.6],[gx+1.15,gz+3.6],[gx-1.7,gz-3.6],[gx-1.7,gz+3.6]].forEach(function(bp){
+      cyl(bp[0],0.45,bp[1],0.34,0.9,0.34,"#f5b301",0,0,0,0,1,6);
+      cyl(bp[0],0.72,bp[1],0.37,0.16,0.37,"#232a30");
+    });
   })();
   /* telhado (visto do pátio) com caixas de ar-condicionado */
   box(0,7.55,-3.1,64.6,0.28,50.8,"#59636b",0,0,0,0,1,6);
@@ -4118,9 +4276,9 @@ function drawWarehouse(t){
     });
   })();
   /* faixa de segurança + placa na parede oeste */
-  box(-31.0,4.6,0,0.12,1.5,17,"#f5b301",0,0,0,0.18);
-  box(-30.92,4.6,0,0.08,1.05,15.5,"#232a30");
-  for(var st=-6;st<=6;st+=2)box(-30.86,4.6,st,0.06,0.62,1.15,"#ffd54a",0,0,0,0.25);
+  box(-31.0,4.6,1.6,0.12,1.5,15,"#f5b301",0,0,0,0.18);
+  box(-30.92,4.6,1.6,0.08,1.05,13.5,"#232a30");
+  for(var st=-6;st<=6;st+=2)box(-30.86,4.6,st+1.6,0.06,0.62,1.15,"#ffd54a",0,0,0,0.25);
   /* vigas, treliças, claraboias e luminárias do teto */
   for(var bx=-24;bx<=24;bx+=12){
     box(bx,7.1,-3.1,0.4,0.5,49,"#46525b",0,0,0,0,1,6);
@@ -5530,7 +5688,7 @@ var NPC_DEFS=[
   {x:-13,z:-13.8,angle:Math.PI/2,color:"#2471a3",colorD:"#1c5a96",
    skin:"#8a5a3b",shirt:"#1e6f5c",vest:"#c6e02e",helmet:"#f4f7f9",
    jobs:[
-    {pick:{x:-28.3,z:-9.2,head:-Math.PI/2},drop:{x:-14,z:-24.8,y:1.76,head:Math.PI}},
+    {pick:{x:-28.3,z:-16.2,head:-Math.PI/2},drop:{x:-14,z:-24.8,y:1.76,head:Math.PI}},
     {pick:{x:-17,z:-15.6,head:Math.PI},drop:{x:-20.5,z:-22.6,y:0,head:-Math.PI/2}},
     {pick:{x:-28.3,z:9.2,head:-Math.PI/2},drop:{x:-22,z:18.2,y:1.76,head:0}}
    ]},
@@ -6343,7 +6501,8 @@ function frameInner(ts){
     }else if(!LOC||LOC.id==="galpao"){
       var camZMax=player.z>19.5?37.5:19.5;
       var camXMax=player.z>19.5?31.5:29.5;
-      desired[0]=clamp(desired[0],-camXMax,camXMax);
+      var camXMin=player.x<-29?-45.8:-camXMax; /* camera entra na Area Nova */
+      desired[0]=clamp(desired[0],camXMin,camXMax);
       desired[2]=clamp(desired[2],-26.2,camZMax);
     }else{
       desired[0]=clamp(desired[0],-LOC.bounds.x-3,LOC.bounds.x+3);
@@ -7912,7 +8071,7 @@ function drawCabInterior(kind,t){
     segP(-0.48,-0.48,0.98,-0.44,-0.68,0.92,0.012,"#11161a");
     bx(-0.44,-0.72,0.92,0.06,0.12,0.05,DK,0,1,6);
     /* joysticks + maos de 5 dedos acompanhando o comando */
-    var joyL=[-0.30,-0.46,0.98],joyR=[0.30,-0.46,0.98];
+    var joyL=[-0.30,-0.44,0.94],joyR=[0.30,-0.44,0.94]; /* maos acima do painel, sem atravessar */
     var tiltLx=clamp(crane.vx*0.05,-0.16,0.16);
     var tiltLz=clamp(crane.vz*0.05,-0.16,0.16);
     var tiltRz=input.forkUp?-0.20:(input.forkDown?0.20:clamp(crane.vy*0.05,-0.16,0.16));
@@ -7959,7 +8118,7 @@ function drawCabInterior(kind,t){
     [-0.48,0.86].forEach(function(vx){bx(vx,-0.42,0.60,0.16,0.06,0.02,"#10161c",0.25);});
     bx(0.50,-0.52,0.56,0.07,0.05,0.02,"#e03c31",0.55);
     /* volante que gira com o esterço + mãos de 5 dedos */
-    var cwc=[0,-0.44,0.54],cwr=0.21,cSteer=player.steer*2.2;
+    var cwc=[0,-0.42,0.44],cwr=0.21,cSteer=player.steer*2.2; /* volante fora do painel (face em c=0,52) */
     for(var ci=0;ci<16;ci++){
       var ca1=ci/16*Math.PI*2+cSteer,ca2=(ci+1)/16*Math.PI*2+cSteer;
       segP(cwc[0]+Math.cos(ca1)*cwr,cwc[1]+Math.sin(ca1)*cwr,cwc[2],
@@ -7970,7 +8129,7 @@ function drawCabInterior(kind,t){
       segP(cwc[0],cwc[1],cwc[2],cwc[0]+Math.cos(sa2)*cwr,cwc[1]+Math.sin(sa2)*cwr,cwc[2],0.03,"#39424a");
     });
     bx(cwc[0],cwc[1],cwc[2]-0.01,0.13,0.10,0.05,"#39424a",0,1,6);
-    segP(cwc[0],cwc[1]-0.03,cwc[2]+0.03,cwc[0],-0.54,0.70,0.05,"#59636b");
+    segP(cwc[0],cwc[1]-0.03,cwc[2]+0.03,cwc[0],-0.52,0.66,0.05,"#59636b");
     [[Math.PI,-1],[0,1]].forEach(function(hd){
       var ha2=hd[0]+cSteer;
       var ox2=Math.cos(ha2),oy2=Math.sin(ha2);
@@ -8012,33 +8171,35 @@ function drawCabInterior(kind,t){
     bx(0,0.80,1.28,2.48,0.04,0.05,DK);
     segP(-1.14,0.76,1.24,-1.14,0.86,0.22,0.025,DK);
     segP(1.14,0.76,1.24,1.14,0.86,0.22,0.025,DK);
-    /* painel baixo e estreito: faixa inferior, trabalho livre */
-    bx(0,-0.66,1.04,1.58,0.30,0.32,PN,0,1,6);
-    bx(0,-0.52,0.98,1.46,0.05,0.40,"#39424a",0,1,6,-0.45);
-    /* mostrador: bateria + altura dos garfos + avisos */
-    bx(-0.68,-0.39,0.95,0.36,0.17,0.025,"#10161c",0.35);
+    /* painel baixo, recuado e fora do alcance das maos: a face
+       dele fica em c=0,96 e o topo em b=-0,55; volante, maos e
+       antebracos vivem antes disso (c<=0,90), sem atravessar nada */
+    bx(0,-0.70,1.12,1.58,0.30,0.32,PN,0,1,6);
+    bx(0,-0.56,1.06,1.46,0.05,0.40,"#39424a",0,1,6,-0.45);
+    /* mostrador alto a esquerda, longe da mao do volante */
+    bx(-0.70,-0.32,1.04,0.36,0.17,0.025,"#10161c",0.35);
     var batW=0.29*clamp(battery,0,100)/100;
-    bx(-0.68-0.145+Math.max(batW,0.012)/2,-0.355,0.935,Math.max(batW,0.012),0.038,0.012,
+    bx(-0.70-0.145+Math.max(batW,0.012)/2,-0.285,1.025,Math.max(batW,0.012),0.038,0.012,
        battery>45?"#58d68a":(battery>22?"#ffb84a":"#ff6b5e"),0.85);
     var forkW=0.29*clamp(player.fork/3.4,0,1);
-    bx(-0.68-0.145+Math.max(forkW,0.012)/2,-0.41,0.935,Math.max(forkW,0.012),0.033,0.012,"#ffd54a",0.85);
-    bx(-0.78,-0.445,0.935,0.05,0.032,0.012,"#ff5a4a",input.brake?1.0:0.12);
-    bx(-0.70,-0.445,0.935,0.05,0.032,0.012,"#58d68a",pallet.attached?0.95:0.12);
-    bx(-0.62,-0.445,0.935,0.05,0.032,0.012,"#ffb020",
+    bx(-0.70-0.145+Math.max(forkW,0.012)/2,-0.34,1.025,Math.max(forkW,0.012),0.033,0.012,"#ffd54a",0.85);
+    bx(-0.80,-0.375,1.025,0.05,0.032,0.012,"#ff5a4a",input.brake?1.0:0.12);
+    bx(-0.72,-0.375,1.025,0.05,0.032,0.012,"#58d68a",pallet.attached?0.95:0.12);
+    bx(-0.64,-0.375,1.025,0.05,0.032,0.012,"#ffb020",
        Math.abs(player.steer)>0.25?(Math.sin(t*7)>0?1.0:0.15):0.12);
     /* ===== monitor da camera frontal (garfos/carga ao vivo) ===== */
-    bx(0.44,-0.34,1.05,0.46,0.32,0.05,DK,0,1,6);
+    bx(0.42,-0.32,1.10,0.46,0.32,0.05,DK,0,1,6);
     if(camViewOK&&camFrontReady&&camFrontTex){
       /* camera frontal de verdade: sem espelhar */
-      camQuad(camFrontTex,0.44,-0.34,1.015,0.42,0.28,false);
+      camQuad(camFrontTex,0.42,-0.32,1.065,0.42,0.28,false);
     }else{
-      bx(0.44,-0.34,1.015,0.42,0.28,0.02,"#0d2b3d",0.55);
-      bx(0.44,-0.40,1.0,0.26,0.09,0.012,pallet.attached?"#58d68a":"#ffd54a",0.6,0.7);
-      bx(0.44,-0.34,0.995,0.010,0.26,0.01,"#eaf6fb",0.8,0.8);
+      bx(0.42,-0.32,1.065,0.42,0.28,0.02,"#0d2b3d",0.55);
+      bx(0.42,-0.38,1.05,0.26,0.09,0.012,pallet.attached?"#58d68a":"#ffd54a",0.6,0.7);
+      bx(0.42,-0.32,1.045,0.010,0.26,0.01,"#eaf6fb",0.8,0.8);
     }
     /* REC piscando + tempo de turno (contando p/ cima) no monitor */
-    bx(0.255,-0.225,0.995,0.028,0.028,0.012,"#ff3b30",Math.sin(t*5)>0?1.15:0.2);
-    bx(0.32,-0.225,0.995,0.06,0.018,0.01,"#ffffff",0.75,0.9);
+    bx(0.235,-0.205,1.045,0.028,0.028,0.012,"#ff3b30",Math.sin(t*5)>0?1.15:0.2);
+    bx(0.30,-0.205,1.045,0.06,0.018,0.01,"#ffffff",0.75,0.9);
     (function(){
       var DIG=["111101101101111","010010010010010","111001111100111",
                "111001111001111","101101111001001","111100111001111",
@@ -8047,20 +8208,22 @@ function drawCabInterior(kind,t){
       var tl=Math.floor(shiftSeconds),mm=Math.min(99,Math.floor(tl/60)),ss=tl%60;
       var txt=[Math.floor(mm/10),mm%10,-1,Math.floor(ss/10),ss%10];
       for(var di=0;di<5;di++){
-        var da=0.475+di*0.032;
+        var da=0.455+di*0.032;
         if(txt[di]<0){
-          bx(da,-0.217,0.995,0.008,0.008,0.01,"#ffffff",0.8);
-          bx(da,-0.233,0.995,0.008,0.008,0.01,"#ffffff",0.8);
+          bx(da,-0.197,1.045,0.008,0.008,0.01,"#ffffff",0.8);
+          bx(da,-0.213,1.045,0.008,0.008,0.01,"#ffffff",0.8);
           continue;
         }
         var pat=DIG[txt[di]];
         for(var py2=0;py2<5;py2++)for(var px2=0;px2<3;px2++)
           if(pat.charAt(py2*3+px2)==="1")
-            bx(da+(px2-1)*0.0085,-0.208-py2*0.0085,0.995,0.007,0.007,0.01,"#ffffff",0.8);
+            bx(da+(px2-1)*0.0085,-0.188-py2*0.0085,1.045,0.007,0.007,0.01,"#ffffff",0.8);
       }
     })();
-    /* volante pequeno embaixo + maos de 5 dedos no aro */
-    var wc=[-0.30,-0.54,1.02],wr2=0.185,steerA=player.steer*1.7;
+    /* volante perto do operador, na frente do painel (c=0,86,
+       painel em c>=0,96): maos sobre o aro, dedos fechando sem
+       tocar o painel, antebracos ligando manga e mao */
+    var wc=[-0.30,-0.47,0.86],wr2=0.185,steerA=player.steer*1.7;
     for(var wi=0;wi<14;wi++){
       var a1=wi/14*Math.PI*2+steerA,a2=(wi+1)/14*Math.PI*2+steerA;
       segP(wc[0]+Math.cos(a1)*wr2,wc[1]+Math.sin(a1)*wr2,wc[2],
@@ -8071,7 +8234,7 @@ function drawCabInterior(kind,t){
       segP(wc[0],wc[1],wc[2],wc[0]+Math.cos(sa)*wr2,wc[1]+Math.sin(sa)*wr2,wc[2],0.028,"#39424a");
     });
     bx(wc[0],wc[1],wc[2]-0.01,0.11,0.11,0.05,"#39424a",0,1,6);
-    segP(wc[0],wc[1]-0.04,wc[2]+0.02,wc[0],-0.62,1.02,0.045,"#59636b");
+    segP(wc[0],wc[1]-0.04,wc[2]+0.02,wc[0],-0.58,1.00,0.045,"#59636b"); /* coluna ate o painel */
     var onLever=input.forkUp||input.forkDown||autoFork!==null;
     [[Math.PI*0.92,-1],[Math.PI*0.08,1]].forEach(function(hd){
       if(hd[1]>0&&onLever)return; /* mao direita vai p/ alavanca */
@@ -8093,15 +8256,16 @@ function drawCabInterior(kind,t){
     });
     /* alavancas hidraulicas a direita do monitor */
     [[0.72,true],[0.84,false]].forEach(function(lv){
-      bx(lv[0],-0.51,0.98,0.09,0.10,0.16,DK,0,1,6);
+      bx(lv[0],-0.52,0.94,0.09,0.10,0.16,DK,0,1,6);
       var ltilt=lv[1]?(input.forkUp?-0.09:(input.forkDown?0.09:0)):0;
-      segP(lv[0],-0.47,0.98,lv[0],-0.27,0.98+ltilt,0.026,"#11161a");
-      bx(lv[0],-0.255,0.98+ltilt,0.055,0.055,0.055,lv[1]?"#e03c31":"#232a30",0.25,1,6);
+      segP(lv[0],-0.48,0.94,lv[0],-0.28,0.94+ltilt,0.026,"#11161a");
+      bx(lv[0],-0.265,0.94+ltilt,0.055,0.055,0.055,lv[1]?"#e03c31":"#232a30",0.25,1,6);
     });
     if(onLever){
-      drawHandAt(P(0.72*ia,-0.25,0.98+(input.forkUp?-0.09:(input.forkDown?0.09:0))),
+      /* mao sobre a manopla, ao lado do monitor e fora do painel */
+      drawHandAt(P(0.72*ia,-0.26,0.94+(input.forkUp?-0.09:(input.forkDown?0.09:0))),
         R,F,[-U[0],-U[1],-U[2]],0.78,0.90,HERO.skin,null,true);
-      var elb2=P(0.60*ia,-0.88,0.62),wri2=P(0.72*ia,-0.33,0.90);
+      var elb2=P(0.60*ia,-0.88,0.62),wri2=P(0.72*ia,-0.34,0.86);
       drawMuscleForearm(elb2,wri2,HERO.tee,"#e86a2a",1);
     }
     /* ===== retrovisores funcionais: laterais + central =====
@@ -8952,7 +9116,7 @@ function buildSignAtlas(){
   }
   cell("fundo",4,4,1016,150,"#0e6e5c","#ffffff","ESTOQUE FUNDO","corredor do fundo · siga as setas");
   cell("fundo-pass",4,158,640,130,"#148f77","#ffffff","ESTOQUE FUNDO ↓",null);
-  cell("espera",648,158,372,130,"#e8b90f","#232a30","ÁREA DE ESPERA",null);
+  cell("area-nova",648,158,372,130,"#0e7c86","#ffffff","ÁREA NOVA","portão automático");
   cell("norte",4,292,500,104,"#e86a2a","#ffffff","ESTOQUE NORTE",null);
   cell("sul",508,292,500,104,"#9b59c9","#ffffff","EXPEDIÇÃO SUL",null);
   cell("doca1",4,400,330,104,"#2f9e5f","#ffffff","DOCA 1",null);
@@ -9493,8 +9657,8 @@ function nextAtacDocaPallet(){
 var LOCATIONS={
   galpao:{id:"galpao",name:"Galpão Central",icon:"🏭",payMul:1,outdoor:false,
     badge:"Galpão Central · Turno da manhã",title:"Turno no Galpão",
-    desc:"<b>Corredores livres</b>, <b>placas e setas</b> para o <b>Estoque Fundo</b>, <b>3 colegas</b> e funcionários com <b>paleteira</b>. Carregue <b>8 paletes</b> no caminhão, leve os <b>vazios</b> ao pátio e trabalhe <b>sem relógio</b>. Olho na 🔋!",
-    bounds:{x:29.2,zMin:-25.9,zMax:33.9},spawn:[-16,0],carSpot:{x:6,z:28.9,dir:1},
+    desc:"<b>Área Nova</b> atrás do <b>portão automático</b> da parede oeste (ele abre sozinho!), corredores largos, <b>3 colegas</b> e funcionários com <b>paleteira</b>. Carregue <b>8 paletes</b> no caminhão, leve os <b>vazios</b> ao pátio e trabalhe <b>sem relógio</b>. Olho na 🔋!",
+    bounds:{x:29.2,xMin:-44.6,zMin:-25.9,zMax:33.9},spawn:[-16,0],carSpot:{x:6,z:28.9,dir:1},
     obstacles:GALPAO_WORLD.obstacles,barrels:GALPAO_WORLD.barrels,cones:GALPAO_WORLD.cones,
     targets:GALPAO_WORLD.targets,spawns:GALPAO_WORLD.spawns,charger:GALPAO_WORLD.charger,
     cargos:CARGOS},
