@@ -496,7 +496,7 @@
   <div class="card">
     <span class="badge" id="menuBadge">Galpão Central · Turno da manhã</span>
     <h1>Império da Empilhadeira<br><span id="menuTitle" style="font-size:.62em">Turno no Galpão</span></h1>
-    <p id="menuDesc"><b>3 caminhões nas docas</b> com os <b>3 colegas</b> carregando junto — <b>cada carga cai direto na sua conta do banco</b> 🏦. <b>Estoque Fundo livre</b> e funcionário a pé <b>para na lateral</b>. Olho na 🔋!</p>
+    <p id="menuDesc"><b>3 caminhões nas docas</b> com os <b>3 colegas</b> carregando junto — <b>cada carga cai direto na sua conta do banco</b> 🏦. <b>Estoque Fundo largo e sem funcionário</b>: colegas sempre <b>pela esquerda</b>, você <b>pela direita</b> (faixas no chão). Olho na 🔋!</p>
     <div class="locGrid" id="locGrid">
       <button class="locBtn sel" data-loc="galpao"><span class="ic">🏭</span><b>Galpão</b><small>caminhão e prateleiras</small></button>
       <button class="locBtn" data-loc="distribuidora"><span class="ic">🏬</span><b>Distribuidora</b><small>docas e estoque gigante</small></button>
@@ -518,7 +518,7 @@
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
   </div>
-  <div id="versionSeal">v32 • 3 docas + colegas • banco direto • fundo livre • cabine do guindaste nova</div>
+  <div id="versionSeal">v33 • fundo largo sem funcionário • colegas à esquerda, você à direita • cabine do guindaste completa</div>
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
@@ -880,6 +880,9 @@ gl.attachShader(prog,shader(gl.VERTEX_SHADER,
    (ceu/chao) via fresnel — reflexo "planar" falso e leve no piso. */
 var FRAG_BODY=
  "float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*0.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}"+
+ /* v33: ruido de valor SUAVE — sem celulas, sem quadriculado */
+ "float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);"+
+ "return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}"+
  "vec3 aces(vec3 x){return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0);}"+
  "void main(){vec3 N=normalize(vN);vec3 base=uColor;float specK=0.13;float specP=18.0;"+
  "float camDist=length(uCam-vW);"+
@@ -915,19 +918,19 @@ var FRAG_BODY=
  "if(uTexOn>0.01){"+ /* textura PBR fica mesmo no degrau mais leve */
  "float tile=-1.0;float tscale=0.15;vec2 tuv=vec2(0.0);"+
  "vec2 wuv=abs(N.y)>0.62?vW.xz:(abs(N.x)>abs(N.z)?vW.zy:vW.xy);"+
- "if(uMode>0.5&&uMode<1.5){tile=0.0;tscale=0.13;tuv=wuv;texMix=0.96;}"+
- "else if(uMode>10.5&&uMode<11.5){tile=1.0;tscale=0.17;tuv=vW.xz;texMix=0.97;}"+
- "else if(uMode>9.5&&uMode<10.5){tile=2.0;tscale=1.0;tuv=vec2(vL.z*2.2,vL.y*1.1);texMix=0.86;}"+
- "else if(uMode>12.5&&uMode<13.5){tile=3.0;tscale=0.16;tuv=vec2(abs(N.x)>0.5?vW.z:vW.x,vW.y);texMix=0.92;texTint=0.0;}"+
- "else if(uMode>2.5&&uMode<3.5){tile=4.0;tscale=1.0;tuv=vec2(vL.z*1.6+vL.x,vL.y*1.2);texMix=0.82;}"+
- "else if(uMode>17.5&&uMode<18.5){tile=5.0;tscale=0.11;tuv=vW.xz;texMix=0.80;texTint=0.35;}"+
- "else if(uMode>11.5&&uMode<12.5){tile=6.0;tscale=0.10;tuv=wuv;texMix=0.78;texTint=0.30;}"+
- "else if(uMode>3.5&&uMode<4.5){tile=7.0;tscale=0.12;tuv=vec2(abs(N.x)>0.5?vW.z:vW.x,vW.y);texMix=0.90;}"+
- "else if(uMode>13.5&&uMode<14.5){tile=0.0;tscale=0.13;tuv=vW.xz;texMix=0.82;}"+
- "else if(uMode>5.5&&uMode<6.5){tile=6.0;tscale=0.09;tuv=wuv;texMix=0.52;texTint=0.88;}"+ /* pintura gasta: metal/ferrugem sob a tinta */
- "else if(uMode>1.5&&uMode<2.5){tile=4.0;tscale=0.8;tuv=vec2(vL.z*1.6+vL.x,vL.y*1.2);texMix=0.46;}"+ /* papelao com fibra */
- "else if(uMode>4.5&&uMode<5.5){tile=7.0;tscale=0.22;tuv=wuv;texMix=0.48;}"+ /* lona/tecido */
- "else if(uMode>18.5&&uMode<19.5){tile=7.0;tscale=0.55;tuv=wuv;texMix=0.20;texTint=0.92;}"+ /* pele/tecido: microtextura discreta */
+ "if(uMode>0.5&&uMode<1.5){tile=0.0;tscale=0.42;tuv=wuv;texMix=0.88;}"+
+ "else if(uMode>10.5&&uMode<11.5){tile=1.0;tscale=0.50;tuv=vW.xz;texMix=0.90;}"+
+ "else if(uMode>9.5&&uMode<10.5){tile=2.0;tscale=1.0;tuv=vec2(vL.z*2.2,vL.y*1.1);texMix=0.52;}"+
+ "else if(uMode>12.5&&uMode<13.5){tile=3.0;tscale=0.30;tuv=vec2(abs(N.x)>0.5?vW.z:vW.x,vW.y);texMix=0.72;texTint=0.0;}"+
+ "else if(uMode>2.5&&uMode<3.5){tile=4.0;tscale=1.0;tuv=vec2(vL.z*1.6+vL.x,vL.y*1.2);texMix=0.58;}"+
+ "else if(uMode>17.5&&uMode<18.5){tile=5.0;tscale=0.38;tuv=vW.xz;texMix=0.72;texTint=0.35;}"+
+ "else if(uMode>11.5&&uMode<12.5){tile=6.0;tscale=0.34;tuv=wuv;texMix=0.62;texTint=0.30;}"+
+ "else if(uMode>3.5&&uMode<4.5){tile=7.0;tscale=0.34;tuv=vec2(abs(N.x)>0.5?vW.z:vW.x,vW.y);texMix=0.62;}"+
+ "else if(uMode>13.5&&uMode<14.5){tile=0.0;tscale=0.42;tuv=vW.xz;texMix=0.76;}"+
+ "else if(uMode>5.5&&uMode<6.5){tile=6.0;tscale=0.38;tuv=wuv;texMix=0.18;texTint=0.88;}"+ /* pintura gasta: metal/ferrugem sob a tinta */
+ "else if(uMode>1.5&&uMode<2.5){tile=4.0;tscale=0.8;tuv=vec2(vL.z*1.6+vL.x,vL.y*1.2);texMix=0.28;}"+ /* papelao com fibra */
+ "else if(uMode>4.5&&uMode<5.5){tile=7.0;tscale=0.40;tuv=wuv;texMix=0.28;}"+ /* lona/tecido */
+ "else if(uMode>18.5&&uMode<19.5){tile=7.0;tscale=0.55;tuv=wuv;texMix=0.10;texTint=0.92;}"+ /* pele/tecido: microtextura discreta */
  "if(tile>=0.0){"+
  "vec2 fuv=fract(tuv*tscale);"+
  "vec2 auv=vec2(mod(tile,4.0)*0.25,floor(tile/4.0)*0.5)+(0.032+0.936*fuv)*vec2(0.25,0.5);"+
@@ -946,30 +949,30 @@ var FRAG_BODY=
  "else if(uMode>9.5&&uMode<10.5){"+ /* conteiner corrugado com ferrugem */
    "if(abs(vL.x)>0.47){float rib=sin(vL.z*44.0);base*=0.90+rib*0.075;}"+
    "if(vL.y>0.47){float rib2=sin(vL.z*44.0);base*=0.96+rib2*0.03;}"+
-   "float rust=smoothstep(0.1,-0.5,vL.y)*(0.45+0.55*hash(floor(vec2(vL.z*22.0,vL.y*6.0))));"+
-   "base=mix(base,vec3(0.42,0.24,0.14),rust*0.5*detail);"+
-   "base*=1.0+(hash(floor(vW.xz*13.0)+floor(vW.yy*13.0))-0.5)*0.09*detail;specK=0.38;specP=30.0;}"+
+   "float rust=smoothstep(0.1,-0.5,vL.y)*(0.35+0.65*vnoise(vec2(vL.z*9.0,vL.y*3.0)));"+
+   "base=mix(base,vec3(0.42,0.24,0.14),rust*0.42*detail);"+
+   "base*=1.0+(vnoise(vW.xz*5.0+vW.yy*5.0)-0.5)*0.05*detail;specK=0.38;specP=30.0;}"+
  "else if(uMode>10.5&&uMode<11.5){"+ /* asfalto: agregado, remendo, trinca */
-   "base*=1.0+(hash(floor(vW.xz*23.0))-0.5)*0.16*detail;"+
+   "base*=1.0+(vnoise(vW.xz*9.0)-0.5)*0.10*detail;"+
    "float patch=sin(vW.x*0.16+1.3)*sin(vW.z*0.13-0.6);base*=1.0-smoothstep(0.45,0.9,patch)*0.14;"+
    "vec2 cp=fract(vW.xz/vec2(5.0,4.0));"+
    "float crack=(1.0-smoothstep(0.0,0.025,min(cp.x,cp.y)))*step(0.55,hash(floor(vW.xz/vec2(5.0,4.0))));"+
    "base*=1.0-crack*0.35*detail;specK=0.17;specP=38.0;}"+
  "else if(uMode>11.5&&uMode<12.5){"+ /* ferrugem / metal gasto */
-   "float rn=hash(floor(vW.xz*7.0)+floor(vW.yy*7.0));"+
+   "float rn=vnoise(vW.xz*3.2+vW.yy*3.2);"+
    "float rn2=0.5+0.5*sin(vW.x*3.1+vW.y*5.3+sin(vW.z*4.2)*2.0);"+
-   "base=mix(base,vec3(0.45,0.25,0.13),smoothstep(0.3,0.85,rn*0.6+rn2*0.4)*0.7*detail);"+
-   "base*=1.0-smoothstep(0.8,0.98,rn)*0.3*detail;specK=0.09;specP=14.0;}"+
+   "base=mix(base,vec3(0.45,0.25,0.13),smoothstep(0.3,0.85,rn*0.6+rn2*0.4)*0.62*detail);"+
+   "base*=1.0-smoothstep(0.8,0.98,rn)*0.22*detail;specK=0.09;specP=14.0;}"+
  "else if(uMode>12.5&&uMode<13.5){"+ /* tijolo da obra: fiadas + argamassa */
    "float bu=abs(N.x)>0.5?vW.z:vW.x;float row=floor(vW.y/0.32);"+
    "float uu=bu+mod(row,2.0)*0.4;"+
    "float mh=smoothstep(0.0,0.07,fract(vW.y/0.32))*smoothstep(1.0,0.93,fract(vW.y/0.32));"+
    "float mv=smoothstep(0.0,0.05,fract(uu/0.8))*smoothstep(1.0,0.95,fract(uu/0.8));"+
-   "base*=0.92+hash(vec2(floor(uu/0.8),row))*0.18;"+
+   "base*=0.96+vnoise(vec2(uu*1.4,vW.y*1.4))*0.08;"+
    "base=mix(vec3(0.62,0.58,0.52),base,mix(1.0,mh*mv,detail));"+
    "base*=0.85+0.15*smoothstep(0.0,1.2,vW.y);specK=0.06;}"+
  "else if(uMode>13.5&&uMode<14.5){"+ /* piso polido: junta fina + reflexo */
-   "base*=1.0+(hash(floor(vW.xz*19.0))-0.5)*0.07*detail;"+
+   "base*=1.0+(vnoise(vW.xz*8.0)-0.5)*0.05*detail;"+
    "vec2 tg=abs(fract(vW.xz/4.0)-0.5);float tj=smoothstep(0.475,0.5,max(tg.x,tg.y));"+
    "base*=1.0-tj*0.16;"+
    "float streak=pow(0.5+0.5*sin(vW.x*0.85),6.0)+pow(0.5+0.5*sin(vW.z*0.85+1.7),6.0);"+
@@ -979,11 +982,11 @@ var FRAG_BODY=
    "float lampBar2=pow(0.5+0.5*sin(vW.x*1.05+2.1),18.0)*pow(0.5+0.5*sin(vW.z*0.42),3.0);"+
    "base+=vec3(0.85,0.92,1.0)*lampBar2*0.18*detail;specK=0.95;specP=90.0;}"+
  "else if(uMode>17.5&&uMode<18.5){"+ /* terra batida / grama: torrões e manchas */
-   "base*=1.0+(hash(floor(vW.xz*15.0))-0.5)*0.18*detail;"+
-   "float clod=hash(floor(vW.xz*3.0));base*=0.92+clod*0.16;"+
+   "base*=1.0+(vnoise(vW.xz*7.0)-0.5)*0.12*detail;"+
+   "float clod=vnoise(vW.xz*1.6);base*=0.94+clod*0.12;"+
    "float dry=sin(vW.x*0.19-0.8)*sin(vW.z*0.15+2.1);base*=1.0-smoothstep(0.4,0.9,dry)*0.12;specK=0.04;}"+
  "if(uMode>0.5&&uMode<1.5){"+ /* concreto gasto: junta, mancha de óleo, trinca */
-   "float sp=hash(floor(vW.xz*17.0));base*=1.0+(sp-0.5)*0.13*detail;"+
+   "float sp=vnoise(vW.xz*7.0);base*=1.0+(sp-0.5)*0.08*detail;"+
    "float stain=sin(vW.x*0.33+sin(vW.z*0.41)*2.0)*sin(vW.z*0.27+1.7);base*=1.0-stain*0.055;"+
    "float oil=smoothstep(0.55,0.92,sin(vW.x*0.21+2.0)*sin(vW.z*0.17-1.0));base*=1.0-oil*0.17;"+
    "vec2 g=abs(fract(vW.xz/vec2(7.0,6.0))-0.5);float joint=smoothstep(0.455,0.5,max(g.x,g.y));base*=1.0-joint*0.19;"+
@@ -993,41 +996,42 @@ var FRAG_BODY=
  "else if(uMode>1.5&&uMode<2.5){"+ /* papelão com fita e desgaste */
    "float edge=max(max(abs(vL.x),abs(vL.y)),abs(vL.z));base*=1.0-smoothstep(0.34,0.5,edge)*0.13;"+
    "if(N.y>0.7&&abs(vL.z)<0.085)base=mix(base,vec3(0.86,0.78,0.62),0.55);"+
-   "base*=1.0+(hash(floor(vW.xz*14.0)+floor(vW.yy*14.0))-0.5)*0.10*detail;"+
-   "base*=1.0-smoothstep(0.75,0.98,hash(floor(vec2(vL.x*9.0,vL.y*9.0))))*0.12*detail;specK=0.05;}"+
+   "base*=1.0+(vnoise(vW.xz*6.0+vW.yy*6.0)-0.5)*0.06*detail;"+
+   "base*=1.0-smoothstep(0.75,0.98,vnoise(vec2(vL.x*5.0,vL.y*5.0)))*0.08*detail;specK=0.05;}"+
  "else if(uMode>2.5&&uMode<3.5){"+ /* madeira de palete: veio, junta, nó */
    "float grain=sin((vL.x*3.0+vL.z*22.0+vW.x*1.3+vW.z*1.3)*6.2831);base*=0.92+grain*0.07;"+
    "float gap=smoothstep(0.44,0.5,abs(fract(vL.z*3.0)-0.5));base*=1.0-gap*0.16;"+
-   "base*=1.0-smoothstep(0.82,0.97,hash(floor(vW.xz*5.0)))*0.22*detail;"+
-   "base*=1.0+(hash(floor(vW.xz*9.0))-0.5)*0.15*detail;specK=0.07;}"+
+   "base*=1.0-smoothstep(0.82,0.97,vnoise(vW.xz*2.6))*0.16*detail;"+
+   "base*=1.0+(vnoise(vW.xz*4.5)-0.5)*0.09*detail;specK=0.07;}"+
  "else if(uMode>3.5&&uMode<4.5){"+ /* parede: painéis, sujeira na base, escorrido */
    "float u=abs(N.x)>0.5?vW.z:vW.x;float seam=smoothstep(0.44,0.5,abs(fract(u/3.0)-0.5));"+
    "float seam2=smoothstep(0.43,0.5,abs(fract(vW.y/1.8)-0.5));base*=1.0-max(seam,seam2)*0.13;"+
    "base*=0.80+0.20*smoothstep(0.0,1.7,vW.y);"+
    "float drip=smoothstep(0.46,0.5,abs(fract(u/3.0)-0.5))*smoothstep(4.5,1.0,vW.y);"+
    "base=mix(base,vec3(0.45,0.32,0.20),drip*0.28*detail);"+
-   "base*=1.0+(hash(floor(vec2(u,vW.y)*8.0))-0.5)*0.12*detail;specK=0.10;}"+
+   "base*=1.0+(vnoise(vec2(u,vW.y)*3.6)-0.5)*0.07*detail;specK=0.10;}"+
  "else if(uMode>4.5&&uMode<5.5){"+ /* lona */
    "float weave=sin((vW.x+vW.z)*46.0)*sin(vW.y*46.0);base*=0.96+weave*0.045;"+
    "float seam=smoothstep(0.47,0.5,abs(fract((vW.x+vW.z)/1.8)-0.5));base*=1.0-seam*0.22;"+
    "base*=0.88+0.12*smoothstep(0.0,1.4,vW.y);specK=0.20;specP=18.0;}"+
  "else if(uMode>5.5&&uMode<6.5){"+ /* pintura gasta: arranhao, sujeira na base, ferrugem */
-   "base*=1.0+(hash(floor(vW.xz*16.0)+floor(vW.yy*16.0))-0.5)*0.09*detail;"+
-   "float scr=step(0.955,hash(vec2(floor((vW.x+vW.z)*38.0),floor(vW.y*3.0))));"+
-   "base+=scr*0.10*detail;"+
-   "float grime=smoothstep(1.1,0.15,vW.y)*(0.5+0.5*hash(floor(vW.xz*6.0)));"+
-   "base=mix(base,vec3(0.30,0.23,0.16),grime*0.30*detail);"+
-   "float chip=smoothstep(0.86,0.97,hash(floor(vW.xz*11.0)+floor(vW.yy*11.0)));"+
-   "base=mix(base,vec3(0.42,0.25,0.14),chip*0.35*detail);specK=0.46;specP=40.0;}"+
+   /* pintura lisa e nitida: variacao suave, sem bloco de cor */
+   "base*=1.0+(vnoise(vW.xz*6.5+vW.yy*6.5)-0.5)*0.045*detail;"+
+   "float scr=smoothstep(0.86,0.97,vnoise(vec2((vW.x+vW.z)*14.0,vW.y*2.2)));"+
+   "base+=scr*0.05*detail;"+
+   "float grime=smoothstep(1.1,0.15,vW.y)*(0.5+0.5*vnoise(vW.xz*2.8));"+
+   "base=mix(base,vec3(0.30,0.23,0.16),grime*0.22*detail);"+
+   "float chip=smoothstep(0.88,0.98,vnoise(vW.xz*4.2+vW.yy*4.2));"+
+   "base=mix(base,vec3(0.42,0.25,0.14),chip*0.20*detail);specK=0.46;specP=40.0;}"+
  "else if(uMode>6.5&&uMode<7.5){"+ /* vidro: faixa de reflexo diagonal + ambiente */
    "float gstreak=pow(0.5+0.5*sin((vW.x+vW.y*1.6+vW.z)*2.4),7.0);"+
    "base+=vec3(0.75,0.85,0.95)*gstreak*0.16*detail;specK=0.85;specP=64.0;}"+
  "else if(uMode>19.5){"+ /* borracha: sulcos do pneu, poeira, ombro gasto */
    "float ang=atan(vL.x,vL.z);float tread=0.5+0.5*sin(ang*34.0+vL.y*7.0);"+
    "base*=0.82+tread*0.30*detail;"+
-   "float dust=smoothstep(0.75,0.1,vW.y)*(0.45+0.55*hash(floor(vW.xz*8.0)));"+
-   "base=mix(base,vec3(0.46,0.40,0.32),dust*0.38*detail);"+
-   "base*=1.0+(hash(floor(vW.xz*21.0)+floor(vW.yy*21.0))-0.5)*0.12*detail;specK=0.06;specP=10.0;}"+
+   "float dust=smoothstep(0.75,0.1,vW.y)*(0.45+0.55*vnoise(vW.xz*3.6));"+
+   "base=mix(base,vec3(0.46,0.40,0.32),dust*0.30*detail);"+
+   "base*=1.0+(vnoise(vW.xz*8.0+vW.yy*8.0)-0.5)*0.07*detail;specK=0.06;specP=10.0;}"+
  "else if(uMode>18.5){"+ /* pele/tecido: microtextura, sem ruido em celulas */
    "float micro=sin((vW.x+vW.z)*150.0)*sin(vW.y*150.0);base*=1.0+micro*0.018*detail;"+
    "specK=0.27;specP=38.0;}"+
@@ -1047,7 +1051,7 @@ var FRAG_BODY=
  /* grao fino + manchas largas em tudo que e material: quebra a
     cor chapada de desenho em caixa, prateleira, caminhao e roupa */
  "if(uMode<18.5||uMode>19.5){"+
- "base*=1.0+(hash(floor(vW.xz*17.0)+floor(vW.yy*17.0))-0.5)*0.042*detail;"+
+ "base*=1.0+(vnoise(vW.xz*7.5+vW.yy*7.5)-0.5)*0.028*detail;"+
  "float blotch=sin(vW.x*0.55+sin(vW.z*0.7)*1.8)*sin(vW.z*0.48+vW.y*0.9);"+
  "base*=1.0-blotch*0.045*detail;}"+
  /* normal procedural barata nos pisos: a luz quebra como relevo */
@@ -1061,7 +1065,7 @@ var FRAG_BODY=
  "float diff=mix(pow(ndl*0.5+0.5,1.7),pow(ndl*0.5+0.5,2.7)+max(ndl,0.0)*0.38,body);"+
  "float fill=pow(dot(N,L2)*0.5+0.5,2.2);"+
  "vec3 hemi=mix(vec3(0.33,0.31,0.29),vec3(0.50,0.56,0.65),N.y*0.5+0.5);"+
- "float rough=(uMode>18.5&&uMode<19.5)?1.0:0.7+0.6*hash(floor(vW.xz*9.0)+floor(vW.yy*9.0));"+
+ "float rough=(uMode>18.5&&uMode<19.5)?1.0:0.75+0.45*vnoise(vW.xz*4.0+vW.yy*4.0);"+
  "float spec=pow(max(dot(reflect(-L,N),V),0.0),specP)*specK*rough;"+
  "float fres=pow(1.0-max(dot(N,V),0.0),3.0);"+
  "vec3 R=reflect(-V,N);"+
@@ -1119,7 +1123,7 @@ var FRAG_BODY_LITE=
    "gl_FragColor=vec4(base,a);return;}"+
  "if(uMode>16.5&&uMode<17.5){vec2 e=abs(vL.xz)*2.0;"+
    "gl_FragColor=vec4(base,uAlpha*smoothstep(1.0,0.5,max(e.x,e.y)));return;}"+
- "if(uMode<18.5)base*=1.0+(hash(floor(vW.xz*13.0)+floor(vW.yy*13.0))-0.5)*0.10;"+
+ "if(uMode<18.5)base*=1.0+sin(vW.x*6.3+vW.y*4.1)*sin(vW.z*6.3)*0.028;"+
  "if(uMode>13.5&&uMode<14.5){float lampBar=pow(0.5+0.5*sin(vW.z*1.05+0.6),18.0)*pow(0.5+0.5*sin(vW.x*0.42),3.0);"+
  "base+=vec3(1.0,0.93,0.78)*lampBar*0.30;}"+
  "if(uMode>8.5&&uMode<9.5){base*=0.94+0.06*sin(vW.x*0.8+uTime*1.3+vW.z);specK=0.85;specP=56.0;}"+
@@ -1655,8 +1659,8 @@ function sph(x,y,z,sx,sy,sz,color,ry,rx,rz,em,al,mode){draw(G_SPH,x,y,z,sx,sy,sz
    ============================================================ */
 var G_QUAD=makeGeom([-0.5,-0.5,0,0.5,-0.5,0,0.5,0.5,0,-0.5,0.5,0],
   [0,0,1,0,0,1,0,0,1,0,0,1],[0,1,2,0,2,3]);
-[G_BOX,G_RBOX,G_CYL,G_CONE,G_SPH,G_TAPER,G_LIMB,G_FORE_FP_R,G_FORE_FP_L,G_SLEEVE_FP_R,G_SLEEVE_FP_L].forEach(function(g,i){g.iid=i;});
-var INST_GEOMS=[G_BOX,G_RBOX,G_CYL,G_CONE,G_SPH,G_TAPER,G_LIMB,G_FORE_FP_R,G_FORE_FP_L,G_SLEEVE_FP_R,G_SLEEVE_FP_L];
+[G_BOX,G_RBOX,G_CYL,G_CONE,G_SPH,G_TAPER,G_LIMB,G_FORE_FP_R,G_FORE_FP_L,G_SLEEVE_FP_R,G_SLEEVE_FP_L,G_ARM_R,G_ARM_L,G_SLEEVE_R,G_SLEEVE_L].forEach(function(g,i){g.iid=i;});
+var INST_GEOMS=[G_BOX,G_RBOX,G_CYL,G_CONE,G_SPH,G_TAPER,G_LIMB,G_FORE_FP_R,G_FORE_FP_L,G_SLEEVE_FP_R,G_SLEEVE_FP_L,G_ARM_R,G_ARM_L,G_SLEEVE_R,G_SLEEVE_L];
 var instExt=null,progInst=null,instLoc=null,instBuf=null;
 try{if(fullShader&&!SOFTWARE_GL)instExt=gl.getExtension("ANGLE_instanced_arrays");}catch(e){instExt=null;} /* sem GPU, compilar o 2o programa trava a abertura */
 if(instExt){
@@ -1800,18 +1804,18 @@ function glow(x,y,z,size,color,strength){
 }
 
 /* ---------- mundo / layout ---------- */
-var BOUND={x:29.2,z:25.9}; /* galpao maior (v29): ala norte nova */
+var BOUND={x:29.2,z:29.5}; /* v33: galpao ampliado p/ o norte — rua do fundo com 7,5 m */
 var obstacles=[];   // {x1,z1,x2,z2}
 var barrels=[],cones=[];
 var rackBoxes=[];
 var RACKS=[
-  /* v32: passagens do fundo bem largas (4,2 m nos vaos x -7,5 e
-     13,5) p/ a empilhadeira passar com folga, sem apertar */
-  {x1:-27,x2:-9.6,z:-18.2},{x1:-5.4,x2:11.4,z:-18.2},{x1:15.6,x2:27,z:-18.2},
-  {x1:-6,x2:12,z:18.2},{x1:15,x2:27,z:18.2},{x1:-27,x2:-17,z:18.2},
-  /* ala norte nova: outra fileira de prateleiras e um corredor
-     inteiro de manobra entre ela e a fileira antiga */
-  {x1:-27,x2:-9.6,z:-24.8},{x1:-5.4,x2:11.4,z:-24.8},{x1:15.6,x2:18,z:-24.8},
+  /* v33: passagens de 6,0 m (vaos x -7,5 e 13,5) e rua do fundo
+     com 7,5 m livres entre as fileiras (z -19,6..-27,1): duas
+     faixas de verdade, colegas a esquerda e jogador a direita */
+  {x1:-27,x2:-10.5,z:-18.2},{x1:-4.5,x2:10.5,z:-18.2},{x1:16.5,x2:27,z:-18.2},
+  {x1:-6,x2:10.5,z:18.2},{x1:16.5,x2:27,z:18.2},{x1:-27,x2:-17,z:18.2},
+  /* fileira do fundo recuada p/ z -28,4 (galpao ampliado) */
+  {x1:-27,x2:-10.5,z:-28.4},{x1:-4.5,x2:10.5,z:-28.4},{x1:16.5,x2:18,z:-28.4},
   /* v31 AREA NOVA (anexo oeste, atras do portao automatico):
      duas fileiras encostadas nas paredes e um salao largo no meio */
   {x1:-45,x2:-34,z:-18.6},{x1:-45,x2:-34,z:-3.6}
@@ -1819,9 +1823,9 @@ var RACKS=[
 /* v32: SEM pilar no corredor do fundo — os dois que ficavam bem
    na frente das passagens (x -7,5 e 13,5, z -21,5) sairam */
 var PILLARS=[[-15,-9.5],[0,-9.5],[15,-9.5],[-15,9.5],[0,9.5],[15,9.5]];
-/* v32: sem pilha de caixas na boca oeste do fundo nem na manobra
-   da Doca 3 — corredor e passagens totalmente livres */
-var CRATES=[[-11.2,-15.9,1.5],[16.8,-15.9,1.5],[-11.5,18,1.5]];
+/* v33: sem pilha de caixas nas bocas das passagens nem nas ruas —
+   so uma encostada na prateleira sul, fora da circulacao */
+var CRATES=[[-11.5,18,1.5]];
 /* pátio externo (sul do galpão): portão de empilhadeira na parede sul,
    área demarcada dos paletes vazios e a rua com carros atrás da cerca */
 var YARD_GATE={x:13.5,x1:11.2,x2:15.8};
@@ -1840,15 +1844,15 @@ var emptyStacksDone=0; /* pilhas já entregues no pátio (ficam lá) */
    (z -13,7..-8,3 livre p/ passar) + baia dentro da Area Nova */
 var LOOSE_SPOTS=[[-28.3,-16.2,Math.PI/2],[-28.3,12.5,Math.PI/2],
   [-28.3,-4.2,Math.PI/2],[-28.3,6,Math.PI/2],
-  [-24,-15.6,0],[-10,-15.6,0],[20,-15.6,0],
-  [-24,15.7,0],[20,15.7,0],[-28.3,-21.5,Math.PI/2],[-44.9,-11,Math.PI/2]];
+  [-24,-15.6,0],[1,-15.6,0],[20,-15.6,0],
+  [-24,15.7,0],[20,15.7,0],[-28.3,-25.8,Math.PI/2],[-44.9,-11,Math.PI/2]];
 var TRUCK_BAYS=[[-13,-15.6],[8,-15.6],[16,-15.6],[-20,15.7],[-13,15.7],[11,15.7]];
 /* vagas destacadas nas prateleiras: nível 0 baixo, 1 médio, 2 alto */
 var SHELF_SLOTS=[
   {x:-18,z:-18.2,level:0},{x:-2,z:-18.2,level:1},{x:20,z:-18.2,level:2},
   {x:-22,z:18.2,level:1},{x:4,z:18.2,level:0},{x:22,z:18.2,level:2},
-  {x:-12,z:-18.2,level:2},{x:16,z:18.2,level:1},
-  {x:-22,z:-24.8,level:2},{x:-14,z:-24.8,level:1},{x:8,z:-24.8,level:0},
+  {x:-12,z:-18.2,level:2},{x:19,z:18.2,level:1},
+  {x:-22,z:-28.4,level:2},{x:-14,z:-28.4,level:1},{x:8,z:-28.4,level:0},
   {x:-42,z:-18.6,level:1},{x:-37,z:-18.6,level:2},
   {x:-40,z:-3.6,level:0},{x:-43,z:-3.6,level:2}
 ];
@@ -1856,19 +1860,19 @@ var SHELF_Y=[0.46,1.76,3.06];
 var shelfFilled={}; /* chave "x,z,level" -> cargo organizado */
 function shelfKey(sl){return sl.x+","+sl.z+","+sl.level;}
 /* mesas de separação onde os colaboradores trabalham */
-var STAGING=[{x:-4,z:7.4},{x:6,z:7.4},{x:-4,z:-7.4},{x:-14,z:-23.15}]; /* v32: mesa do fundo encostada na prateleira, corredor livre */
+var STAGING=[{x:-4,z:7.4},{x:6,z:7.4},{x:-4,z:-7.4}]; /* v33: sem mesa no fundo — rua livre, funcionario so na frente */
 var TARGETS=[
   {name:"Doca 1",x:25,z:-11,w:7.5,d:7,color:"#2f9e5f",colorName:"verde",dock:true,desc:"carregar o caminhão"},
   {name:"Doca 2",x:25,z:11,w:7.5,d:7,color:"#2b7fd4",colorName:"azul",dock:true,desc:"carregar o caminhão"},
   {name:"Estoque Norte",x:2,z:-14.6,w:9,d:4.2,color:"#e86a2a",colorName:"laranja",shelf:true,desc:"guardar nas prateleiras"},
   {name:"Expedição Sul",x:2,z:14.6,w:9,d:4.2,color:"#9b59c9",colorName:"roxa",shelf:true,desc:"separar para entrega"},
-  {name:"Estoque Fundo",x:-18,z:-21.5,w:8,d:3.4,color:"#148f77",colorName:"verde-água",shelf:true,desc:"guardar no corredor do fundo"},
-  {name:"Doca 3",x:24.5,z:-24.3,w:7,d:5,color:"#d4820a",colorName:"laranja",dock:true,desc:"doca do fundo"},
+  {name:"Estoque Fundo",x:-18,z:-25.7,w:9,d:3.8,color:"#148f77",colorName:"verde-água",shelf:true,desc:"guardar no corredor do fundo"},
+  {name:"Doca 3",x:24.5,z:-27.6,w:7,d:5.4,color:"#d4820a",colorName:"laranja",dock:true,desc:"doca do fundo"},
   {name:"Área Nova",x:-39.5,z:-11,w:9,d:6.5,color:"#0e7c86",colorName:"azul-petróleo",shelf:true,desc:"estoque da área nova, pelo portão oeste"}
 ];
 var CHARGER={x:-25,z:15.2,w:5,d:3.6};
 var SLALOM_GATES=[[-10,0],[-5,-2.4],[0,2.4],[5,-2.4],[10,0]];
-var SPAWNS=[[-28.3,-16.2],[-28.3,12.5],[-24,-15.6],[20,15.7],[-28.3,-21.5],[20,-15.6],[-24,15.7],[-28.3,-4.2],[-28.3,6],[-10,-15.6],[-44.9,-11],[-36,-15.9]]; /* baias de espera + Area Nova */
+var SPAWNS=[[-28.3,-16.2],[-28.3,12.5],[-24,-15.6],[20,15.7],[-28.3,-25.8],[20,-15.6],[-24,15.7],[-28.3,-4.2],[-28.3,6],[1,-15.6],[-44.9,-11],[-36,-15.9]]; /* baias de espera + Area Nova */
 var CARGOS=[
   {name:"Caixas de papelão",colors:["#b98a52","#a97a45","#c79a63"],mul:1},
   {name:"Bebidas",colors:["#c0392b","#2471a3","#e67e22"],mul:1.1},
@@ -1901,7 +1905,7 @@ var CARGOS=[
      carrega pela lateral, na area da doca ao lado do caminhao */
   obstacles.push({x1:22.7,z1:-12.45,x2:30.1,z2:-9.55});   /* Doca 1 */
   obstacles.push({x1:22.7,z1:9.55,x2:30.1,z2:12.45});     /* Doca 2 */
-  obstacles.push({x1:23.15,z1:-27.2,x2:25.85,z2:-19.85}); /* Doca 3 */
+  obstacles.push({x1:23.15,z1:-30.8,x2:25.85,z2:-23.1}); /* Doca 3 (v33: encostada na parede nova) */
   /* pilhas de paletes vazios encostadas na parede e mesas de separação */
   [[-28.6,-16.5],[-28.6,16.5]].forEach(function(p){
     obstacles.push({x1:p[0]-0.78,z1:p[1]-0.78,x2:p[0]+0.78,z2:p[1]+0.78});
@@ -1915,7 +1919,7 @@ var CARGOS=[
   obstacles.push({x1:YARD_GATE.x2,z1:21.0,x2:32,z2:21.8});
   /* v31 paredes da Area Nova + parede oeste com o vao do portao:
      os trechos colidem, o vao (z -13,7..-8,3) e a passagem */
-  obstacles.push({x1:-31.7,z1:-27.8,x2:-31.1,z2:ANNEX_GATE.z1});
+  obstacles.push({x1:-31.7,z1:-31.4,x2:-31.1,z2:ANNEX_GATE.z1});
   obstacles.push({x1:-31.7,z1:ANNEX_GATE.z2,x2:-31.1,z2:21.6});
   obstacles.push({x1:-46.6,z1:-20.6,x2:-31.2,z2:-19.9});  /* parede norte do anexo */
   obstacles.push({x1:-46.6,z1:-2.1,x2:-31.2,z2:-1.4});    /* parede sul do anexo */
@@ -1930,7 +1934,7 @@ var CARGOS=[
   });
   obstacles.push({x1:-27.6,z1:27.9,x2:-23.4,z2:29.9});     /* carro estacionado */
   obstacles.push({x1:-21.6,z1:27.9,x2:-17.4,z2:29.9});     /* picape estacionada */
-  [[-29.3,-16.2],[-28.2,-16.2],[28.7,-16.9],[28.7,16.9],[-29.3,19.9],[-28.5,-23.5],[-45.3,-15.6],[-45.3,-6.4]].forEach(function(b){barrels.push({x:b[0],z:b[1]});});
+  [[-29.3,-16.2],[-28.2,-16.2],[28.7,-16.9],[28.7,16.9],[-29.3,19.9],[-28.8,-28.4],[-45.3,-15.6],[-45.3,-6.4]].forEach(function(b){barrels.push({x:b[0],z:b[1]});});
   /* v30: bem menos cones — so marcando as bordas da area do caminhao
      e das docas, nada enfileirado na pista nem no corredor do fundo */
   [[15.5,-4.4],[15.5,4.4],[28.9,-7.8],[28.9,7.8]].forEach(function(c){cones.push({x:c[0],z:c[1],fallen:false,ry:rnd()*3});});
@@ -2033,9 +2037,9 @@ var DOCK_TRUCKS=[
   {name:"Doca 2",x:26.4,z:11,ry:-Math.PI/2,color:"#2471a3",shirt:"#7a1f1f",
    driver:"#c68863",loadSide:-1,slots:dockSlots(-0.68),loaded:[],state:"loading",timer:0,
    loadPoint:{x:26.0,z:8.5}},
-  {name:"Doca 3",x:24.5,z:-23.55,ry:0,color:"#d4820a",shirt:"#2c4a73",
+  {name:"Doca 3",x:24.5,z:-26.9,ry:0,color:"#d4820a",shirt:"#2c4a73",
    driver:"#6e4530",loadSide:-1,slots:dockSlots(-0.68),loaded:[],state:"loading",timer:0,
-   loadPoint:{x:21.8,z:-24.3}}
+   loadPoint:{x:21.8,z:-27.6}}
 ];
 function dockSlotWorld(truck,idx){
   var sl=truck.slots[clamp(idx|0,0,truck.slots.length-1)];
@@ -3187,6 +3191,10 @@ function collideCircle(cx,cz,r){
   if(cx>xLim){hit=Math.max(hit,Math.abs(player.speed));cx=xLim;}
   if(cz<lb.zMin+r){hit=Math.max(hit,Math.abs(player.speed));cz=lb.zMin+r;}
   if(cz>lb.zMax-r){hit=Math.max(hit,Math.abs(player.speed));cz=lb.zMax-r;}
+  /* v33: resolucao dos obstaculos em funcao p/ rodar DE NOVO depois
+     do empurrao de colega/funcionario — ninguem encurrala o jogador
+     contra a prateleira nem joga a maquina p/ dentro dela */
+  function resolveObs(){
   for(var i=0;i<obstacles.length+2;i++){
     var o=i<obstacles.length?obstacles[i]:
       i===obstacles.length?
@@ -3209,6 +3217,8 @@ function collideCircle(cx,cz,r){
       }
     }
   }
+  }
+  resolveObs();
   if(typeof npcs!=="undefined"&&(!LOC||LOC.id==="galpao")){
     for(var nci=0;nci<npcs.length;nci++){
       var dn=dist2(cx,cz,npcs[nci].x,npcs[nci].z),minn=r+0.95;
@@ -3228,6 +3238,7 @@ function collideCircle(cx,cz,r){
     var d=dist2(cx,cz,b.x,b.z),min=r+0.42;
     if(d<min&&d>0.001){hit=Math.max(hit,Math.abs(player.speed));cx=b.x+(cx-b.x)/d*min;cz=b.z+(cz-b.z)/d*min;}
   });
+  resolveObs(); /* empurrao de gente/maquina nunca atravessa prateleira */
   if(!pallet.attached&&!pallet.hidden){
     var d=computeDock();
     var inserting=d&&player.fork<=0.55&&d.lon>=1.30&&Math.abs(d.lat)<=0.88&&
@@ -3263,7 +3274,9 @@ var workers=[
   {role:"checker",x:0.5,z:8.9,angle:-Math.PI/2,state:"patrol",t:0,carry:false,pts:[[0.5,8.9],[3.2,8.9]],pt:1,skin:"#6e4530",shirt:"#7a1f1f",vest:"#ff8c1a",helmet:"#ffd54a",walkPhase:1,moving:false,bend:0,point:false},
   {role:"assembler",x:-6.4,z:7.0,angle:Math.PI,state:"assemble",t:0,carry:false,skin:"#d99e73",shirt:"#2456a6",vest:"#c6e02e",helmet:"#e86a2a",walkPhase:0,moving:false,bend:0,stack:0},
   {role:"spotter",x:8.5,z:6.9,angle:Math.PI/2,state:"spot",t:0,carry:false,skin:"#a06a42",shirt:"#333a40",vest:"#ff8c1a",helmet:"#f4f7f9",walkPhase:3,moving:false,bend:0},
-  {role:"carrier",x:-16.5,z:-22.2,angle:Math.PI,state:"toTable",t:0,carry:true,rack:[-18.5,-22.3],table:[-13.4,-22.15],skin:"#7a4a2e",shirt:"#7a1f1f",vest:"#c6e02e",helmet:"#e86a2a",walkPhase:5,moving:false,bend:0},
+  /* v33: SEM funcionario no Estoque Fundo (nem carregador, nem
+     paleteira) — a rua do fundo fica livre p/ o jogador manobrar
+     e colocar as cargas nas prateleiras. Equipe so na frente. */
   /* v30: funcionarios com paleteira manual — pegam o palete na baia,
      bombeiam o macaco, empurram pelo corredor e baixam na outra baia */
   {role:"jack",x:-20.5,z:-12.75,angle:Math.PI,state:"insert",t:0,carry:false,
@@ -3273,11 +3286,7 @@ var workers=[
   {role:"jack",x:17,z:12.8,angle:-Math.PI/2,state:"return",t:0,carry:false,
    a:{x:-9,z:15.5,head:0},b:{x:17,z:15.5,head:0},aisleZ:12.8,
    forkY:0.03,pumpPh:2,loaded:false,cargoIdx:3,dropPallet:null,
-   skin:"#8a5a3b",shirt:"#1e6f5c",vest:"#c6e02e",helmet:"#f4f7f9",walkPhase:2,moving:false,bend:0},
-  {role:"jack",x:-11,z:-21.25,angle:Math.PI,state:"insert",t:0,carry:false,
-   a:{x:-11,z:-23.05,head:Math.PI},b:{x:10,z:-23.05,head:Math.PI},aisleZ:-22.45,
-   forkY:0.03,pumpPh:4,loaded:false,cargoIdx:5,dropPallet:null,
-   skin:"#6e4530",shirt:"#7a1f1f",vest:"#ff8c1a",helmet:"#2b7fd4",walkPhase:4,moving:false,bend:0}
+   skin:"#8a5a3b",shirt:"#1e6f5c",vest:"#c6e02e",helmet:"#f4f7f9",walkPhase:2,moving:false,bend:0}
 ];
 /* Marcha natural: a fase das pernas avança pela DISTÂNCIA andada
    (3,3 rad por metro = passo de ~0,95 m por ciclo completo), então
@@ -3296,7 +3305,7 @@ function workerFace(w,tx,tz,dt){
 /* ponto ocupado? prateleiras, mesas, pilares, caixas, barris, cones,
    paletes e o caminhão — colaborador não atravessa nada disso */
 function workerBlocked(x,z){
-  if(x<-28.6||x>28.6||z<-25.7||z>19.9)return true; /* v30: corredor do fundo incluido */
+  if(x<-28.6||x>28.6||z<-29.3||z>19.9)return true; /* v33: rua do fundo incluida (fuga) */
   for(var i=0;i<obstacles.length;i++){
     var o=obstacles[i];
     if(x>o.x1-0.36&&x<o.x2+0.36&&z>o.z1-0.36&&z<o.z2+0.36)return true;
@@ -3318,7 +3327,7 @@ function workerBlocked(x,z){
 }
 /* empurra para fora se algo (fuga da empilhadeira) jogou para dentro */
 function workerResolve(w){
-  w.x=clamp(w.x,-28.6,28.6);w.z=clamp(w.z,-25.7,19.9);
+  w.x=clamp(w.x,-28.6,28.6);w.z=clamp(w.z,-29.3,19.9);
   for(var i=0;i<obstacles.length;i++){
     var o=obstacles[i],pad=0.36;
     if(w.x>o.x1-pad&&w.x<o.x2+pad&&w.z>o.z1-pad&&w.z<o.z2+pad){
@@ -3365,8 +3374,8 @@ function forkliftThreatAt(x,z){
     var dx=x-vx,dz=z-vz;
     var ahead=dx*fx+dz*fz;
     var lat=dx*fz-dz*fx;
-    var reach=3.4+Math.abs(speed)*1.05;
-    if(ahead<-1.7||ahead>reach||Math.abs(lat)>2.05)return;
+    var reach=3.9+Math.abs(speed)*1.15;
+    if(ahead<-1.9||ahead>reach||Math.abs(lat)>2.4)return;
     var score=ahead+Math.abs(lat)*1.6;
     if(!best||score<best.score)
       best={x:vx,z:vz,fx:fx,fz:fz,ahead:ahead,lat:lat,
@@ -3384,7 +3393,7 @@ function workerEvade(w,th,dt){
      teleportar e sem atravessar mesa/prateleira/caminhao) */
   var side=th.lat>=0?1:-1;
   var lx=th.fz,lz=-th.fx; /* direcao lateral da empilhadeira */
-  var need=Math.max(0.7,2.4-Math.abs(th.lat));
+  var need=Math.max(0.85,2.7-Math.abs(th.lat));
   var tx=null,tz=null;
   [side,-side].forEach(function(sd){
     if(tx!==null)return;
@@ -3392,17 +3401,29 @@ function workerEvade(w,th,dt){
     var pz=w.z+lz*sd*need-th.fz*0.35;
     if(!workerBlocked(px,pz)){tx=px;tz=pz;}
   });
-  if(tx===null){ /* sem lateral livre: para e encara a empilhadeira */
+  if(tx===null){
+    /* encostado na prateleira sem lateral: anda AO LONGO dela p/
+       longe da maquina (nunca fica prendendo o jogador no canto) */
+    var bestD=dist2(w.x,w.z,th.x,th.z);
+    for(var ea=0;ea<8;ea++){
+      var ang=ea*Math.PI/4;
+      var ex2=w.x+Math.sin(ang)*1.7,ez2=w.z+Math.cos(ang)*1.7;
+      if(workerBlocked(ex2,ez2))continue;
+      var dd=dist2(ex2,ez2,th.x,th.z);
+      if(dd>bestD+0.55){bestD=dd;tx=ex2;tz=ez2;}
+    }
+  }
+  if(tx===null){ /* sem saida: para e encara a empilhadeira */
     workerIdle(w,dt);workerFace(w,th.x,th.z,dt);return true;
   }
   workerTurn(w,Math.atan2(tx-w.x,tz-w.z),dt);
-  workerStep(w,w.angle,2.15,dt);
+  workerStep(w,w.angle,2.45,dt);
   return true;
 }
 function workerSafety(w,dt,destX,destZ){
   var th=forkliftThreatAt(w.x,w.z);
   if(!th){w.safeHold=false;return false;}
-  var inPath=Math.abs(th.lat)<1.72;
+  var inPath=Math.abs(th.lat)<1.95;
   var veryClose=dist2(w.x,w.z,th.x,th.z)<2.45;
   if(inPath||veryClose){
     w.safeHold=true;
@@ -3440,10 +3461,10 @@ function workerMove(w,tx,tz,dt,speed){
       var side=(Math.sin(w.angle)*(tz-w.z)-Math.cos(w.angle)*(tx-w.x))>0?1:-1;
       var pa=w.angle+side*Math.PI/2;
       w.avoidX=clamp(w.x+Math.sin(pa)*1.6,-28,28);
-      w.avoidZ=clamp(w.z+Math.cos(pa)*1.6,-25.2,19.4);
+      w.avoidZ=clamp(w.z+Math.cos(pa)*1.6,-28.8,19.4);
       if(workerBlocked(w.avoidX,w.avoidZ)){
         w.avoidX=clamp(w.x-Math.sin(pa)*1.6,-28,28);
-        w.avoidZ=clamp(w.z-Math.cos(pa)*1.6,-25.2,19.4);
+        w.avoidZ=clamp(w.z-Math.cos(pa)*1.6,-28.8,19.4);
       }
       w.avoidT=1.4;
     }
@@ -3475,8 +3496,8 @@ function updateWorkers(dt){
     w.bend=0;
     if(w.role!=="jack"&&state==="playing"){
       var thS=forkliftThreatAt(w.x,w.z);
-      if(thS&&(Math.abs(thS.lat)<1.72||
-         dist2(w.x,w.z,thS.x,thS.z)<2.45)){
+      if(thS&&(Math.abs(thS.lat)<1.95||
+         dist2(w.x,w.z,thS.x,thS.z)<2.7)){
         if(w.role==="carrier"&&(w.state==="pick"||w.state==="place"))
           w.state=w.carry?"toTable":"toRack";
         workerEvade(w,thS,dt);
@@ -4189,11 +4210,11 @@ function update(dt){
 /* ---------- desenho do cenário ---------- */
 function drawWarehouse(t){
   /* piso de concreto com textura procedural e reflexo leve das luminárias */
-  box(0,-0.06,-3.1,64,0.12,50.4,"#6e757b",0,0,0,0,1,1);
-  box(0,0.005,-3.1,63,0.02,49.4,"#7e868d",0,0,0,0,1,14); /* concreto polido: reflexo das luminárias */
+  box(0,-0.06,-5.0,64,0.12,54.2,"#6e757b",0,0,0,0,1,1);
+  box(0,0.005,-5.0,63,0.02,53.2,"#7e868d",0,0,0,0,1,14); /* concreto polido: reflexo das luminárias */
   /* poças de luz / reflexo suave sob as luminárias */
   if(qLevel>=1){
-    for(var lx2=-24;lx2<=24;lx2+=12)for(var lz2=-18.6;lz2<=9.3;lz2+=9.3)
+    for(var lx2=-24;lx2<=24;lx2+=12)for(var lz2=-25.5;lz2<=9.3;lz2+=8.7)
       cyl(lx2,0.035,lz2,6.4,0.012,4.6,"#fff2c8",0,0,0,0.25,0.10);
     for(var rx2=-20;rx2<=20;rx2+=10)
       box(rx2,0.04,0,5.5,0.012,0.8,"#dfe9ef",0,0,0,0.2,0.07);
@@ -4210,10 +4231,62 @@ function drawWarehouse(t){
   }
   wornLine(-28,-4.6,28,-4.6,"#e8b90f");wornLine(-28,4.6,28,4.6,"#e8b90f");
   wornLine(-21,-16,-21,16,"#e8b90f");wornLine(19.5,-16,19.5,16,"#e8b90f");
-  /* corredor do fundo (ala norte): faixas de circulacao proprias */
-  wornLine(-28,-20.1,28,-20.1,"#e8b90f");wornLine(-28,-22.95,19,-22.95,"#e8b90f");
-  wornLine(-7.5,-25.5,-7.5,-15,"#f4f7f9");wornLine(13.5,-25.5,13.5,-15,"#f4f7f9");
-  wornLine(-28,-21.5,-24,-21.5,"#f4f7f9");
+  /* v33 TRAFEGO ORGANIZADO: colegas/funcionarios sempre pela
+     ESQUERDA (faixa amarela), jogador sempre pela DIREITA (faixa
+     verde). Rua do fundo larga (7,5 m): colegas na faixa sul
+     (z -21,7), jogador na faixa norte (z -25,7), junto as
+     prateleiras do fundo. Passagens: colegas na metade oeste,
+     jogador na metade leste. Ruas norte/sul do salao idem. */
+  (function(){
+    function laneBand(x,z,w,d,color){
+      ibox(x,0.036,z,w,0.018,d,color,0,0,0,0.10,0.16);
+    }
+    function laneArrow(x,z,ang,color){
+      var fx=Math.sin(ang),fz=Math.cos(ang),rx=Math.cos(ang),rz=-Math.sin(ang);
+      ibox(x-fx*0.35,0.055,z-fz*0.35,0.30,0.025,1.15,color,ang,0,0,0.35,0.85);
+      [-1,1].forEach(function(sd){
+        ibox(x+fx*0.42+rx*sd*0.34,0.055,z+fz*0.42+rz*sd*0.34,
+          0.26,0.025,0.95,color,ang-sd*0.72,0,0,0.35,0.85);
+      });
+    }
+    /* rua do fundo: bordas, centro tracejado e as duas faixas */
+    wornLine(-28.5,-19.9,19.5,-19.9,"#e8b90f");
+    wornLine(-28.5,-27.1,19.5,-27.1,"#58d68a");
+    laneBand(-4.5,-21.7,47,3.1,"#e8b90f");   /* colegas: esquerda */
+    laneBand(-4.5,-25.7,47,3.1,"#58d68a");   /* jogador: direita */
+    for(var cx3=-27;cx3<=18;cx3+=3)
+      ibox(cx3,0.05,-23.5,1.7,0.025,0.20,"#f4f7f9",0,0,0,0.30,0.85);
+    [-24,-8,8].forEach(function(ax){laneArrow(ax,-21.7,-Math.PI/2,"#ffd54a");});
+    [-16,0,16].forEach(function(ax){laneArrow(ax,-21.7,Math.PI/2,"#ffd54a");});
+    [-20,-4,12].forEach(function(ax){laneArrow(ax,-25.7,-Math.PI/2,"#7be495");});
+    [-12,4].forEach(function(ax){laneArrow(ax,-25.7,Math.PI/2,"#7be495");});
+    /* passagens (6 m): metade oeste colegas, metade leste jogador */
+    [-7.5,13.5].forEach(function(gx){
+      laneBand(gx-1.5,-18.2,2.7,6.4,"#e8b90f");
+      laneBand(gx+1.5,-18.2,2.7,6.4,"#58d68a");
+      laneArrow(gx-1.5,-15.2,Math.PI,"#ffd54a");
+      laneArrow(gx-1.5,-21.2,0,"#ffd54a");
+      laneArrow(gx+1.5,-15.2,Math.PI,"#7be495");
+      laneArrow(gx+1.5,-21.2,0,"#7be495");
+      wornLine(gx,-21.4,gx,-15.0,"#f4f7f9");
+    });
+    /* ruas do salao: norte (colegas z -12,4 / jogador z -15,2) e
+       sul (colegas z 12,4 / jogador z 15,2) */
+    [[-12.4,"#ffd54a"],[-15.2,"#7be495"],[12.4,"#ffd54a"],[15.2,"#7be495"]].forEach(function(ln){
+      for(var dx3=-26;dx3<=26;dx3+=4)
+        ibox(dx3,0.045,ln[0],2.1,0.02,0.17,ln[1],0,0,0,0.22,0.55);
+    });
+    [-18,-2,14].forEach(function(ax){
+      laneArrow(ax,-12.4,Math.PI/2,"#ffd54a");
+      laneArrow(ax+8,-12.4,-Math.PI/2,"#ffd54a");
+      laneArrow(ax,-15.2,-Math.PI/2,"#7be495");
+      laneArrow(ax+8,-15.2,Math.PI/2,"#7be495");
+      laneArrow(ax,12.4,Math.PI/2,"#ffd54a");
+      laneArrow(ax+8,12.4,-Math.PI/2,"#ffd54a");
+      laneArrow(ax,15.2,-Math.PI/2,"#7be495");
+      laneArrow(ax+8,15.2,Math.PI/2,"#7be495");
+    });
+  })();
   /* pista central dos caminhões (portão oeste -> carregamento -> portão leste) */
   wornLine(-30,-2.35,30,-2.35,"#f4f7f9");wornLine(-30,2.35,30,2.35,"#f4f7f9");
   for(var dx2=-27;dx2<=27;dx2+=4.5)
@@ -4263,9 +4336,9 @@ function drawWarehouse(t){
       (state==="playing"||state==="paused");
     var aA=fundoActive?(pallet.attached?0.85+Math.sin(t*5)*0.15:0.62):0.36;
     [-7.5,13.5].forEach(function(gx){
-      ibox(gx,0.04,-18.2,4.0,0.02,4.8,"#148f77",0,0,0,0.25,aA*0.42);
-      ibox(gx-2.05,0.055,-18.2,0.13,0.025,4.8,"#1abc9c",0,0,0,0.4,aA);
-      ibox(gx+2.05,0.055,-18.2,0.13,0.025,4.8,"#1abc9c",0,0,0,0.4,aA);
+      ibox(gx+1.5,0.04,-18.2,2.7,0.02,5.2,"#148f77",0,0,0,0.25,aA*0.42);
+      ibox(gx+0.12,0.055,-18.2,0.13,0.025,5.2,"#1abc9c",0,0,0,0.4,aA);
+      ibox(gx+2.88,0.055,-18.2,0.13,0.025,5.2,"#1abc9c",0,0,0,0.4,aA);
     });
     function floorArrow(x,z,ang){
       var fx=Math.sin(ang),fz=Math.cos(ang),rx=Math.cos(ang),rz=-Math.sin(ang);
@@ -4275,23 +4348,23 @@ function drawWarehouse(t){
       });
     }
     [-11,-13.8,-16.6].forEach(function(az){
-      floorArrow(-7.5,az,Math.PI);
-      floorArrow(13.5,az,Math.PI);
+      floorArrow(-6.0,az,Math.PI);   /* metade leste: faixa do jogador */
+      floorArrow(15.0,az,Math.PI);
     });
     [10,4,-2,-5.8,-10.5,-13.5].forEach(function(ax){
-      floorArrow(ax,-21.5,-Math.PI/2);
+      floorArrow(ax,-25.7,-Math.PI/2); /* faixa norte do fundo: jogador */
     });
   })();
   /* placas grandes penduradas: passagens e Estoque Fundo */
   if(typeof drawHangSign==="function"){
     drawHangSign("fundo-pass",-7.5,4.95,-18.2,4.8,0.98,0);
     drawHangSign("fundo-pass",13.5,4.95,-18.2,4.8,0.98,0);
-    drawHangSign("fundo",-18,5.0,-21.5,6.4,1.26,0);
+    drawHangSign("fundo",-18,5.0,-23.5,6.4,1.26,0);
     drawHangSign("norte",2,4.95,-16.1,4.6,0.95,0);
     drawHangSign("sul",2,4.95,16.1,4.6,0.95,Math.PI);
     drawHangSign("doca1",30.8,4.95,-11,3.4,1.0,-Math.PI/2);
     drawHangSign("doca2",30.8,4.95,11,3.4,1.0,-Math.PI/2);
-    drawHangSign("doca3",24.5,4.95,-27.05,3.4,1.0,0);
+    drawHangSign("doca3",24.5,4.95,-30.55,3.4,1.0,0);
   }
   /* áreas de entrega */
   TARGETS.forEach(function(tg,i){
@@ -4310,22 +4383,22 @@ function drawWarehouse(t){
     box(px,1.95,pz,0.8,0.34,0.1,"#f4f7f9",0.5,0,0,0.15);
   });
   /* paredes de painéis metálicos; a sul tem o vão do portão do pátio */
-  box(0,3.6,-27.6,64,7.2,0.6,"#aeb8be",0,0,0,0,1,4);
+  box(0,3.6,-31.2,64,7.2,0.6,"#aeb8be",0,0,0,0,1,4);
   box(-10.4,3.6,21.4,42.4,7.2,0.6,"#aeb8be",0,0,0,0,1,4);
   box(23.9,3.6,21.4,16.2,7.2,0.6,"#aeb8be",0,0,0,0,1,4);
   box(YARD_GATE.x,5.85,21.4,4.6,2.7,0.6,"#aeb8be",0,0,0,0,1,4); /* verga do portão */
   /* parede oeste em dois trechos + verga: vao do portao automatico
      da Area Nova (z -13,7..-8,3, altura livre de 4,6 m) */
-  box(-31.4,3.6,-21,0.6,7.2,14.6,"#a3aeb5",0,0,0,0,1,4);
+  box(-31.4,3.6,-22.55,0.6,7.2,17.7,"#a3aeb5",0,0,0,0,1,4);
   box(-31.4,3.6,6.9,0.6,7.2,30.4,"#a3aeb5",0,0,0,0,1,4);
   box(-31.4,5.9,-11,0.6,2.6,5.4,"#aeb8be",0,0,0,0,1,4);
-  box(31.4,3.6,-3.1,0.6,7.2,50.4,"#a3aeb5",0,0,0,0,1,4);
-  box(0,1.0,-27.25,64,2.0,0.12,"#5f7d8c",0,0,0,0,1,4);
+  box(31.4,3.6,-5.0,0.6,7.2,54.2,"#a3aeb5",0,0,0,0,1,4);
+  box(0,1.0,-30.85,64,2.0,0.12,"#5f7d8c",0,0,0,0,1,4);
   box(-10.4,1.0,21.05,42.4,2.0,0.12,"#5f7d8c",0,0,0,0,1,4);
   box(23.9,1.0,21.05,16.2,2.0,0.12,"#5f7d8c",0,0,0,0,1,4);
-  box(-31.05,1.0,-21,0.12,2.0,14.6,"#5f7d8c",0,0,0,0,1,4);box(-31.05,1.0,6.9,0.12,2.0,30.4,"#5f7d8c",0,0,0,0,1,4);
-  box(31.05,1.0,-3.1,0.12,2.0,50.4,"#5f7d8c",0,0,0,0,1,4);
-  box(0,2.06,-27.22,64,0.14,0.14,"#f5b301");
+  box(-31.05,1.0,-22.55,0.12,2.0,17.7,"#5f7d8c",0,0,0,0,1,4);box(-31.05,1.0,6.9,0.12,2.0,30.4,"#5f7d8c",0,0,0,0,1,4);
+  box(31.05,1.0,-5.0,0.12,2.0,54.2,"#5f7d8c",0,0,0,0,1,4);
+  box(0,2.06,-30.82,64,0.14,0.14,"#f5b301");
   box(-10.4,2.06,21.02,42.4,0.14,0.14,"#f5b301");box(23.9,2.06,21.02,16.2,0.14,0.14,"#f5b301");
   /* portão sul aberto: trilhos, porta de enrolar recolhida, placa e
      balizadores — a passagem da empilhadeira para o pátio externo */
@@ -4443,15 +4516,15 @@ function drawWarehouse(t){
     });
   })();
   /* telhado (visto do pátio) com caixas de ar-condicionado */
-  box(0,7.55,-3.1,64.6,0.28,50.8,"#59636b",0,0,0,0,1,6);
-  box(0,7.32,22.15,64.6,0.5,0.3,"#46525b");box(0,7.32,-28.35,64.6,0.5,0.3,"#46525b");
+  box(0,7.55,-5.0,64.6,0.28,54.6,"#59636b",0,0,0,0,1,6);
+  box(0,7.32,22.15,64.6,0.5,0.3,"#46525b");box(0,7.32,-32.15,64.6,0.5,0.3,"#46525b");
   [[-18,-8],[6,9],[20,-6]].forEach(function(ac){
     box(ac[0],8.15,ac[1],3.4,0.95,2.2,"#8d9aa5",0,0,0,0,1,6);
     cyl(ac[0],8.68,ac[1],1.5,0.12,1.5,"#39424a");
   });
   /* janelas altas com caixilho e céu */
   for(var wx=-27;wx<=27;wx+=6){
-    [-27.25,21.05].forEach(function(wz){
+    [-30.85,21.05].forEach(function(wz){
       box(wx,5.6,wz,4.2,1.7,0.1,"#bfe3f2",0,0,0,0.55,1,7);
       if(qLevel>=1){
         box(wx,6.05,wz+(wz<0?0.07:-0.07),4.2,0.55,0.05,"#e8f6fc",0,0,0,0.5,0.8);
@@ -4482,7 +4555,7 @@ function drawWarehouse(t){
     });
   });
   /* placas de segurança nas paredes */
-  [[-14,-27.15,0],[14,-27.15,0],[-14,20.95,0],[14,20.95,0],[-24,-27.15,0]].forEach(function(sg,i){
+  [[-14,-30.75,0],[14,-30.75,0],[-14,20.95,0],[14,20.95,0],[-24,-30.75,0]].forEach(function(sg,i){
     var inward2=sg[1]<0?0.15:-0.15;
     box(sg[0],3.6,sg[1],2.4,1.25,0.08,i%2?"#2b7fd4":"#e8b90f",0,0,0,0.22);
     glow(sg[0],3.6,sg[1]+(sg[1]<0?0.5:-0.5),3.0,i%2?"#9fd0ff":"#ffe9a8",0.10);
@@ -4506,16 +4579,16 @@ function drawWarehouse(t){
   });
   /* Doca 3: porta de enrolar na parede do fundo (ala norte) */
   (function(){
-    box(24.5,2.3,-27.32,6.4,4.6,0.14,"#6d777f",0,0,0,0,1,6);
-    for(var s3=0;s3<7;s3+=(qLevel===0?2:1))box(24.5,0.55+s3*0.62,-27.22,6.2,0.09,0.06,"#59636b");
-    box(24.5,4.95,-27.25,6.8,0.5,0.18,"#d4820a",0,0,0,0.35);
-    glow(24.5,4.95,-26.7,4.2,"#ffd9a8",0.11);
+    box(24.5,2.3,-30.92,6.4,4.6,0.14,"#6d777f",0,0,0,0,1,6);
+    for(var s3=0;s3<7;s3+=(qLevel===0?2:1))box(24.5,0.55+s3*0.62,-30.82,6.2,0.09,0.06,"#59636b");
+    box(24.5,4.95,-30.85,6.8,0.5,0.18,"#d4820a",0,0,0,0.35);
+    glow(24.5,4.95,-30.3,4.2,"#ffd9a8",0.11);
     var blink3=Math.sin(t*4+2)>0?0.9:0.05;
-    cyl(21.3,5.45,-27.1,0.3,0.3,0.3,"#ffb020",0,0,0,blink3);
-    cyl(27.7,5.45,-27.1,0.3,0.3,0.3,"#ffb020",0,0,0,blink3);
+    cyl(21.3,5.45,-30.7,0.3,0.3,0.3,"#ffb020",0,0,0,blink3);
+    cyl(27.7,5.45,-30.7,0.3,0.3,0.3,"#ffb020",0,0,0,blink3);
     [-3.6,3.6].forEach(function(bx3){
-      cyl(24.5+bx3,0.45,-26.4,0.34,0.9,0.34,"#f5b301",0,0,0,0,1,6);
-      cyl(24.5+bx3,0.72,-26.4,0.37,0.16,0.37,"#232a30");
+      cyl(24.5+bx3,0.45,-30.0,0.34,0.9,0.34,"#f5b301",0,0,0,0,1,6);
+      cyl(24.5+bx3,0.72,-30.0,0.37,0.16,0.37,"#232a30");
     });
   })();
   /* faixa de segurança + placa na parede oeste */
@@ -4524,11 +4597,11 @@ function drawWarehouse(t){
   for(var st=-6;st<=6;st+=2)box(-30.86,4.6,st+1.6,0.06,0.62,1.15,"#ffd54a",0,0,0,0.25);
   /* vigas, treliças, claraboias e luminárias do teto */
   for(var bx=-24;bx<=24;bx+=12){
-    box(bx,7.1,-3.1,0.4,0.5,49,"#46525b",0,0,0,0,1,6);
-    box(bx,6.55,-3.1,0.22,0.22,49,"#39424a");
+    box(bx,7.1,-5.0,0.4,0.5,53,"#46525b",0,0,0,0,1,6);
+    box(bx,6.55,-5.0,0.22,0.22,53,"#39424a");
     if(qLevel>=1)for(var tz=-24;tz<=19;tz+=9.5)
       box(bx,6.82,tz,0.14,0.75,0.14,"#59636b",0,0.6,0);
-    for(var lz=-23.3;lz<=14;lz+=9.3){
+    for(var lz=-26.5;lz<=14;lz+=9.3){
       if(qLevel===0&&Math.abs(bx)%24!==0&&Math.abs(lz)>5)continue;
       icyl(bx,6.8,lz,0.06,0.45,0.06,"#39424a");
       icone(bx,6.52,lz,0.85,0.42,0.85,"#39424a",0,Math.PI,0,0,1,6);
@@ -4549,7 +4622,7 @@ function drawWarehouse(t){
     box(sx2,7.36,-1.6,7.5,0.14,0.2,"#46525b");box(sx2,7.36,1.6,7.5,0.14,0.2,"#46525b");
     if(qLevel>=1)for(var mx=-3;mx<=3;mx+=1.5)box(sx2+mx,7.36,0,0.16,0.14,3.2,"#46525b");
   });
-  box(0,7.15,-19,62,0.3,0.3,"#46525b");box(0,7.15,-10,62,0.3,0.3,"#46525b");box(0,7.15,10,62,0.3,0.3,"#46525b");
+  box(0,7.15,-27,62,0.3,0.3,"#46525b");box(0,7.15,-19,62,0.3,0.3,"#46525b");box(0,7.15,-10,62,0.3,0.3,"#46525b");box(0,7.15,10,62,0.3,0.3,"#46525b");
   /* ventiladores de teto girando */
   [-12,12].forEach(function(fx2){
     cyl(fx2,6.9,0,0.12,0.9,0.12,"#39424a");
@@ -4662,9 +4735,9 @@ function drawWarehouse(t){
     box(-24,1.05,20.35,2.6,2.1,0.7,"#c0392b",0,0,0,0,1,6);
     box(-24.65,1.05,19.97,1.1,1.8,0.05,"#a93226");box(-23.35,1.05,19.97,1.1,1.8,0.05,"#a93226");
     box(-24,1.85,19.95,1.7,0.3,0.05,"#f4f7f9",0,0,0,0.15);
-    box(14.2,1.9,-16.6,0.09,3.8,0.09,"#8d9aa5",0,0.24,0);
-    box(14.9,1.9,-16.6,0.09,3.8,0.09,"#8d9aa5",0,0.24,0);
-    for(var lr=0;lr<7;lr++)box(14.55,0.45+lr*0.52,-16.6+lr*0.125,0.75,0.07,0.22,"#59636b");
+    box(19.2,1.9,-16.6,0.09,3.8,0.09,"#8d9aa5",0,0.24,0);
+    box(19.9,1.9,-16.6,0.09,3.8,0.09,"#8d9aa5",0,0.24,0);
+    for(var lr=0;lr<7;lr++)box(19.55,0.45+lr*0.52,-16.6+lr*0.125,0.75,0.07,0.22,"#59636b");
     [[-29.3,11.5],[-29.3,12.4]].forEach(function(rl){
       cyl(rl[0],0.75,rl[1],0.62,1.5,0.62,"#e8eef2",0,0,0,0.12);
       cyl(rl[0],1.52,rl[1],0.3,0.06,0.3,"#b98a52");
@@ -6037,14 +6110,14 @@ var NPC_DEFS=[
    jobs:[ /* v32: colega do sul carrega a Doca 2 */
     {pick:{x:13,z:15.7,head:0},dock:1},
     {pick:{x:-17,z:15.7,head:0},dock:1},
-    {pick:{x:24,z:15.7,head:0},drop:{x:16,z:18.2,y:1.76,head:0}}
+    {pick:{x:24,z:15.7,head:0},drop:{x:19,z:18.2,y:1.76,head:0}}
    ]},
   {x:14,z:-13.8,angle:-Math.PI/2,color:"#1e8449",colorD:"#145a32",
    skin:"#6e4530",shirt:"#2c4a73",vest:"#ff8c1a",helmet:"#e86a2a",
    jobs:[ /* v32: colega do norte carrega a Doca 1 */
     {pick:{x:13,z:-15.6,head:Math.PI},dock:0},
     {pick:{x:24,z:-15.6,head:Math.PI},dock:0},
-    {pick:{x:8,z:-15.6,head:Math.PI},drop:{x:8,z:-24.8,y:0.46,head:Math.PI}}
+    {pick:{x:8,z:-15.6,head:Math.PI},drop:{x:8,z:-28.4,y:0.46,head:Math.PI}}
    ]}
 ];
 var npcs=[],npc=null;
@@ -6066,8 +6139,24 @@ function npcPlan(n,sx,sz,gx,gz){
   npcPlanBudget--;
   return npcPath(sx,sz,gx,gz,n);
 }
+/* v33: custo de faixa p/ o A* dos colegas — eles andam sempre
+   pela ESQUERDA (faixa amarela do chao) e o jogador pela direita:
+   rua do fundo colegas z -21,7; passagens metade oeste; rua norte
+   colegas z -12,4; rua sul colegas z 12,4. Sair da faixa so p/
+   manobrar na baia/prateleira/doca. */
+function lanePenalty(x,z){
+  if(z<-19.6&&z>-27.2&&x<19.5)return Math.abs(z+21.7)*0.55;
+  if(z>=-19.6&&z<=-16.6){
+    if(x>=-10.5&&x<=-4.5)return Math.abs(x+9.0)*0.50;
+    if(x>=10.5&&x<=16.5)return Math.abs(x-12.0)*0.50;
+    return 0;
+  }
+  if(z>=-16.6&&z<=-10.2)return Math.abs(z+12.4)*0.38;
+  if(z>=10.2&&z<=16.6)return Math.abs(z-12.4)*0.38;
+  return 0;
+}
 function npcBlockedAt(x,z,clear,dyn,self){
-  if(x<-28.4||x>28.4||z<-25.6||z>19.6)return true;
+  if(x<-28.4||x>28.4||z<-29.2||z>19.6)return true;
   var obs=GALPAO_WORLD.obstacles;
   for(var i=0;i<obs.length;i++){
     var o=obs[i];
@@ -6087,7 +6176,7 @@ function npcBlockedAt(x,z,clear,dyn,self){
   return false;
 }
 function npcPath(sx,sz,gx,gz,self){
-  var X0=-28,Z0=-25,W=57,H=45;
+  var X0=-28,Z0=-29,W=57,H=49;
   function idx(cx,cz){return cz*W+cx;}
   /* grade estatica pre-calculada uma vez por rota (obstaculos, barris,
      caminhao) + circulos dinamicos na consulta: A* leve no iPhone,
@@ -6160,7 +6249,7 @@ function npcPath(sx,sz,gx,gz,self){
       var nx=cur[0]+dirs[d][0],nz=cur[1]+dirs[d][1];
       if(!free(nx,nz))continue;
       if(d>=4&&(!free(cur[0]+dirs[d][0],cur[1])||!free(cur[0],cur[1]+dirs[d][1])))continue;
-      var ng=gs[ci]+(d>=4?1.414:1);
+      var ng=gs[ci]+(d>=4?1.414:1)*(1+lanePenalty(X0+nx,Z0+nz)*0.9);
       var ni=idx(nx,nz);
       if(ng<gs[ni]){
         gs[ni]=ng;fs[ni]=ng+Math.hypot(g[0]-nx,g[1]-nz);
@@ -6184,10 +6273,14 @@ function npcPath(sx,sz,gx,gz,self){
   /* suaviza: corta caminho onde ha linha de visao livre */
   function los(a2,b3){
     var d2=dist2(a2.x,a2.z,b3.x,b3.z),n=Math.max(1,Math.ceil(d2/0.4));
+    var pen=0;
     for(var k=1;k<n;k++){
-      var f=k/n;
-      if(npcBlockedAt(lerp(a2.x,b3.x,f),lerp(a2.z,b3.z,f),0.62,true,self))return false;
+      var f=k/n,px=lerp(a2.x,b3.x,f),pz=lerp(a2.z,b3.z,f);
+      if(npcBlockedAt(px,pz,0.62,true,self))return false;
+      pen+=lanePenalty(px,pz);
     }
+    /* atalho nao pode cortar pela faixa do jogador */
+    if(d2>2.5&&n>1&&pen/(n-1)>1.05)return false;
     return true;
   }
   var out=[],from={x:sx,z:sz},i2=0;
@@ -6213,6 +6306,10 @@ function npcChooseJob(n){
       if(dtr.state!=="loading"||dtr.loaded.length>=6)continue;
       dropPt=dockSlotWorld(dtr,dtr.loaded.length);
     }
+    /* jogador no Estoque Fundo: colega nao entra p/ nao encurralar
+       — faz outro servico na frente e volta quando o fundo liberar */
+    if(player.z<-19.4&&(job.dock===2||job.pick.z<-19.4||
+       (dropPt&&dropPt.z<-19.4)))continue;
     if(dist2(job.pick.x,job.pick.z,player.x,player.z)<5)continue;
     if(dist2(dropPt.x,dropPt.z,player.x,player.z)<4.2)continue;
     if(!pallet.hidden&&dist2(job.pick.x,job.pick.z,pallet.x,pallet.z)<3.4)continue;
@@ -6260,7 +6357,8 @@ function npcDriveTo(n,tx,tz,dt,maxSpeed,finalDist){
   /* para p/ jogador, colaborador ou caminhao na frente */
   var fx=Math.sin(n.angle),fz=Math.cos(n.angle);
   var aheadX=n.x+fx*2.0,aheadZ=n.z+fz*2.0;
-  var playerBlock=dist2(aheadX,aheadZ,player.x,player.z)<1.8;
+  var playerBlock=dist2(aheadX,aheadZ,player.x,player.z)<1.9||
+    dist2(n.x,n.z,player.x,player.z)<3.0;
   var blocked=playerBlock||
     (truck.x>-32&&truck.x<35&&Math.abs(aheadX-truck.x)<5.4&&Math.abs(aheadZ)<1.9);
   if(!blocked)for(var wi=0;wi<workers.length;wi++)
@@ -6272,12 +6370,9 @@ function npcDriveTo(n,tx,tz,dt,maxSpeed,finalDist){
   }
   if(blocked){
     sp=0;n.blockT+=dt;
-    if(playerBlock&&n.blockT>2.2&&n.honkCd<=0&&state==="playing"){
-      n.honkCd=9;n.blockT=0;
-      toast("📯 Colega empilhadeirista: sai da frente, parceiro!",2200);
-      tone(392,0.22,"square",0.10);tone(392,0.22,"square",0.10,0.3);
-    }else if(npcBlock&&n.blockT>2.8&&(n.phase==="toPick"||n.phase==="toDrop")&&n.path.length){
-      /* cede passagem: replana contornando o colega */
+    if((npcBlock||playerBlock)&&n.blockT>2.6&&(n.phase==="toPick"||n.phase==="toDrop")&&n.path.length){
+      /* cede passagem: replana contornando quem esta na frente
+         (jogador tem prioridade — nada de buzinar nem empurrar) */
       var goal=n.path[n.path.length-1];
       var np=npcPlan(n,n.x,n.z,goal.x,goal.z);
       if(np){n.path=np;n.pathI=0;n.blockT=0;}
@@ -6289,6 +6384,10 @@ function npcDriveTo(n,tx,tz,dt,maxSpeed,finalDist){
   return d;
 }
 function npcStraight(n,tx,tz,dt,speed,reverse){
+  /* jogador perto da manobra: colega espera, nunca reversa nele */
+  if(state==="playing"&&dist2(n.x,n.z,player.x,player.z)<2.9){
+    n.speed=lerp(n.speed,0,Math.min(1,dt*6));return 9;
+  }
   var dx=tx-n.x,dz=tz-n.z,d=Math.hypot(dx,dz);
   var fx=Math.sin(n.angle),fz=Math.cos(n.angle);
   var lon=dx*fx+dz*fz;
@@ -6352,6 +6451,42 @@ function updateOneNpc(n,dt){
     }
   }
   var job=n.job;
+  /* v33 PRIORIDADE DO JOGADOR: colega nunca encurrala, empurra ou
+     trava a maquina do jogador. Perto dele: para; perto demais e
+     com a traseira livre: recua p/ abrir espaco. Com o jogador no
+     fundo, colega nao entra (espera na frente) e quem ja esta la
+     encosta na faixa da esquerda e da passagem. */
+  if(state==="playing"){
+    var dP=dist2(n.x,n.z,player.x,player.z);
+    var maneuver=n.phase==="insertPick"||n.phase==="insertDrop"||
+      n.phase==="liftPick"||n.phase==="lowerDrop";
+    if(dP<3.1&&!maneuver){
+      var bfx=Math.sin(n.angle),bfz=Math.cos(n.angle);
+      if(dP<2.35&&!npcBlockedAt(n.x-bfx*1.9,n.z-bfz*1.9,0.35,false,n)){
+        n.speed=lerp(n.speed,-0.55,Math.min(1,dt*4));
+        n.x+=bfx*n.speed*dt;n.z+=bfz*n.speed*dt;
+        n.wheelSpin+=n.speed*dt/0.34;
+      }else n.speed=lerp(n.speed,0,Math.min(1,dt*6));
+      return;
+    }
+    if(player.z<-19.4&&(n.phase==="toPick"||n.phase==="toDrop")){
+      if(n.z>=-19.4){
+        /* a caminho do fundo: espera na frente, fora da passagem */
+        var enters=false;
+        for(var wi2=n.pathI;wi2<n.path.length;wi2++)
+          if(n.path[wi2].z<-19.4){enters=true;break;}
+        if(enters&&n.z<-14.6){
+          n.speed=lerp(n.speed,0,Math.min(1,dt*5));return;
+        }
+      }else if(n.x<19&&Math.abs(n.z+21.7)>0.8&&dP>3.1){
+        /* ja esta na rua do fundo: encosta na faixa da esquerda */
+        npcDriveTo(n,n.x,-21.7,dt,1.5);
+        return;
+      }else if(n.x<19&&dP<4.4){
+        n.speed=lerp(n.speed,0,Math.min(1,dt*5));return;
+      }
+    }
+  }
   switch(n.phase){
     case "choose":npcChooseJob(n);break;
     case "toPick":
@@ -6652,7 +6787,7 @@ function resize(force){
      contexto e "sair do jogo" no meio do turno */
   if(!force&&wasLand===forceLand&&lastCssW&&Math.abs(w-lastCssW)<10&&Math.abs(h-lastCssH)<10)return;
   lastCssW=w;lastCssH=h;
-  var dprCap=[1.30,1.80,2.0][qLevel],maxW=[1280,1750,2048][qLevel]; /* v32: sem quadriculado */
+  var dprCap=[1.50,2.0,2.0][qLevel],maxW=[1440,1920,2048][qLevel]; /* v33: nitido no iPhone, sem pixelado */
   var dpr=Math.min(window.devicePixelRatio||1,dprCap)*dprScale;
   if(SOFTWARE_GL)dpr=Math.min(dpr,0.75); /* sem GPU: resolucao baixa p/ nao travar */
   /* limita a resolução total: o Safari não trava nem apaga a tela */
@@ -6819,12 +6954,16 @@ function frameInner(ts){
       /* v32: olho na cabine pendurada (gx+4,3 / tz+2,6), longe das
          pernas e da lanca: spreader/contêiner/caminhão embaixo,
          navio e cais na parte de cima, painel na faixa inferior */
-      desired=[crane.x+4.3,13.85,crane.z+2.6];
+      /* v33: olho na cabine pendurada a sudeste do carrinho,
+         olhando p/ noroeste: spreader/coneteiner no centro,
+         navio alem, caminhao e cais embaixo — tudo ao mesmo
+         tempo, sem perna/lanca tampando. O casco da cabine fica
+         estavel (pitch fixo); so o olhar acompanha o spreader. */
+      desired=[crane.x+3.6,14.05,crane.z+3.6];
       var cdx=crane.x-desired[0],cdy=(crane.y-0.7)-desired[1],cdz=crane.z-desired[2];
       var cbaseYaw=Math.atan2(cdx,cdz);
-      var cbasePitch=clamp(Math.atan2(cdy,Math.hypot(cdx,cdz))+0.20,-0.62,-0.28);
-      /* interior ancorado na cabine (sem o giro da cabeca) */
-      cabAnchor={eye:desired.slice(),yaw:cbaseYaw,pitch:cbasePitch};
+      var cbasePitch=clamp(Math.atan2(cdy,Math.hypot(cdx,cdz))+0.26,-0.56,-0.20);
+      cabAnchor={eye:desired.slice(),yaw:cbaseYaw,pitch:-0.40};
       var cyaw=cbaseYaw+headYawCur;
       var cpitch=clamp(cbasePitch+headPitchCur,-1.15,0.30);
       look=[desired[0]+Math.sin(cyaw)*Math.cos(cpitch)*12,
@@ -6890,7 +7029,7 @@ function frameInner(ts){
       var camXMax=player.z>19.5?31.5:29.5;
       var camXMin=player.x<-29?-45.8:-camXMax; /* camera entra na Area Nova */
       desired[0]=clamp(desired[0],camXMin,camXMax);
-      desired[2]=clamp(desired[2],-26.2,camZMax);
+      desired[2]=clamp(desired[2],-30.0,camZMax);
     }else{
       desired[0]=clamp(desired[0],-LOC.bounds.x-3,LOC.bounds.x+3);
       desired[2]=clamp(desired[2],LOC.bounds.zMin-3,LOC.bounds.zMax+4);
@@ -6926,8 +7065,8 @@ function frameInner(ts){
   if(camMode===2&&state!=="menu"){
     /* campo de visao amplo da cabine: painel embaixo, trabalho
        livre em cima (guindaste mais aberto p/ caber navio+cais) */
-    fov=(isCraneMode()?1.40:1.22)+(aspect<1?0.08:0);
-    fov=clamp(fov*camZoom,0.42,1.42); /* zoom do operador (pinca) */
+    fov=(isCraneMode()?1.44:1.22)+(aspect<1?0.08:0);
+    fov=clamp(fov*camZoom,0.42,1.46); /* zoom do operador (pinca) */
   }
   VP=matMul(matId(),matPersp(fov,aspect,camMode===2?0.07:0.30,165),matLook(camPos,lookSmooth,[0,1,0])); /* perto curto na cabine: nada cortado atravessando o olho */
   /* céu clareia ao sair para o pátio */
@@ -8397,7 +8536,7 @@ function drawCabInterior(kind,t){
     U=[R[1]*F[2]-R[2]*F[1],R[2]*F[0]-R[0]*F[2],R[0]*F[1]-R[1]*F[0]];
     C=camPos;ry=Math.atan2(F[0],F[2]);rx=-Math.asin(clamp(F[1],-1,1));
   }
-  var bOff=kind==="crane"?-0.12:0; /* v32: interior do guindaste na faixa inferior */
+  var bOff=0; /* v33: cabine do guindaste em coordenadas reais do casco */
   function P(a,b,c){b+=bOff;
     return[C[0]+R[0]*a+U[0]*b+F[0]*c,
            C[1]+R[1]*a+U[1]*b+F[1]*c,
@@ -8420,68 +8559,149 @@ function drawCabInterior(kind,t){
   }
   var DK="#232a30",PN="#2e363d",skin=HERO.skin,glove="#e86a2a";
   if(kind==="crane"){
-    /* ===== cabine do guindaste: PAINEL EMBAIXO, NAVIO EM CIMA =====
-       Interior inteiro na faixa inferior (~25% da altura): painel,
-       joysticks com maos de 5 dedos, monitor do spreader e radio.
-       Pelo vidro frontal inclinado, na parte maior da tela, ficam
-       livres o navio, o conteiner, o spreader, o caminhao e o cais. */
-    /* moldura fina nas bordas + vidro transparente inclinado */
-    bx(-1.48,0.05,1.72,0.05,1.95,0.06,DK);bx(1.48,0.05,1.72,0.05,1.95,0.06,DK);
-    bx(0,1.00,1.76,3.02,0.07,0.08,DK);
-    bx(0,-0.88,1.68,3.02,0.07,0.08,DK);
-    bx(0,0.06,1.74,2.92,1.82,0.012,"#bfe0f2",0.08,0.03,7,-0.16);
-    bx(-0.38,0.22,1.27,0.13,0.80,0.01,"#ffffff",0.22,0.07,7,-0.16,0.55);
+    /* ===== v33 CABINE DO GUINDASTE COMPLETA =====
+       Casco fechado ao redor do operador: teto com luminaria e
+       ar-condicionado, paredes laterais com vidro, parede de tras
+       com janela e porta, piso com vidro de chao, vidro frontal
+       inclinado com montantes e limpador. Painel embaixo, monitor
+       e radio presos nos montantes, joysticks nos apoios de braco
+       do banco e o operador sentado inteiro: tronco, ombros,
+       bracos ligados do ombro a mao, coxas e botas — nada
+       flutuando. Pelo vidro: navio, conteiner, caminhao e cais. */
+    var WALL="#dfe6ea",WALLD="#39424a",TRIM="#e07b12";
+    /* teto + beiral + luminaria + saidas de ar */
+    bx(0,0.86,0.18,2.34,0.10,2.55,WALL,0,1,6);
+    bx(0,0.78,1.32,2.34,0.09,0.22,TRIM,0,1,6);
+    bx(0,0.80,-0.15,0.52,0.035,0.30,"#fff6d8",0.85);
+    [-0.62,0.62].forEach(function(vx){
+      bx(vx,0.805,0.92,0.42,0.03,0.20,"#232a30",0,1,6);
+      bx(vx,0.79,0.92,0.36,0.015,0.05,"#59636b",0,1,6);
+    });
+    /* piso + vidro de chao na frente (ver o spreader embaixo) */
+    bx(0,-1.10,-0.25,2.30,0.09,1.55,WALLD,0,1,6);
+    bx(-0.88,-1.10,0.95,0.52,0.09,0.95,WALLD,0,1,6);
+    bx(0.88,-1.10,0.95,0.52,0.09,0.95,WALLD,0,1,6);
+    bx(0,-1.085,0.95,1.24,0.03,0.95,"#9fd3e8",0.25,0.20,7);
+    bx(0,-1.07,0.50,1.30,0.035,0.07,DK,0,1,6);
+    bx(0,-1.07,1.40,1.30,0.035,0.07,DK,0,1,6);
+    /* paredes laterais: painel inferior, vidro, montantes, faixa */
+    [-1,1].forEach(function(sd){
+      bx(sd*1.12,-0.62,0.18,0.08,0.92,2.45,WALL,0,1,6);
+      bx(sd*1.12,-0.20,0.18,0.09,0.07,2.45,TRIM,0,1,6);
+      bx(sd*1.12,0.36,0.18,0.025,1.02,2.30,"#bfe0f2",0.10,0.09,7);
+      bx(sd*1.12,0.86,0.18,0.09,0.08,2.45,DK,0,1,6);
+      bx(sd*1.12,0.36,1.30,0.09,1.95,0.10,DK,0,1,6);
+      bx(sd*1.12,0.36,-0.95,0.09,1.95,0.10,DK,0,1,6);
+      bx(sd*1.12,0.36,0.18,0.07,1.02,0.07,DK,0,1,6);
+    });
+    /* porta na parede direita: moldura, vidro e macaneta */
+    bx(1.10,0.05,-0.55,0.05,1.80,0.78,"#c8d2d8",0,1,6);
+    bx(1.08,0.42,-0.55,0.04,0.72,0.58,"#9fd3e8",0.25,0.35,7);
+    bx(1.06,-0.18,-0.24,0.05,0.05,0.20,DK,0,1,6);
+    /* parede de tras: janela, faixa de aviso e quadro eletrico */
+    bx(0,-0.55,-1.02,2.30,1.05,0.08,WALL,0,1,6);
+    bx(-0.82,0.42,-1.02,0.62,0.95,0.08,WALL,0,1,6);
+    bx(0.82,0.42,-1.02,0.62,0.95,0.08,WALL,0,1,6);
+    bx(0,0.86,-1.02,2.30,0.10,0.08,WALL,0,1,6);
+    bx(0,0.42,-1.03,1.05,0.82,0.03,"#9fd3e8",0.25,0.30,7);
+    bx(0,-0.06,-0.97,2.30,0.10,0.04,TRIM,0,1,6);
+    bx(-0.78,-0.52,-0.96,0.42,0.58,0.06,"#59636b",0,1,6);
+    bx(-0.78,-0.38,-0.92,0.30,0.06,0.02,"#58d68a",0.6);
+    /* frente inclinada: vidro, montantes, painel inferior, visor */
+    bx(0,0.18,1.30,2.08,1.42,0.02,"#bfe0f2",0.08,0.045,7,-0.24);
+    bx(-0.42,0.30,1.24,0.13,0.85,0.01,"#ffffff",0.20,0.06,7,-0.24,0.55);
+    segP(-1.10,-0.52,1.48,-1.10,0.80,1.16,0.038,DK);
+    segP(1.10,-0.52,1.48,1.10,0.80,1.16,0.038,DK);
+    segP(-1.10,0.80,1.16,1.10,0.80,1.16,0.038,DK);
+    bx(0,-0.94,1.32,2.20,0.34,0.30,WALLD,0,1,6,-0.10);
+    bx(0,0.66,1.22,1.55,0.14,0.025,"#2e363d",0,0.92,6,-0.42); /* quebra-sol */
     var wipe=(t%9)<3.2?Math.sin(t*2.6)*0.8:-0.9;
-    segP(-0.58,-0.54,1.24,-0.58+Math.sin(wipe)*0.5,-0.54+Math.cos(wipe)*0.5,1.24,0.016,DK);
-    segP(-0.58+Math.sin(wipe)*0.38,-0.54+Math.cos(wipe)*0.38,1.245,
-         -0.58+Math.sin(wipe)*0.62,-0.54+Math.cos(wipe)*0.62,1.245,0.028,"#11161a");
-    /* painel baixo, largo, com luzes de aviso na parte inclinada */
-    bx(0,-0.57,1.06,1.78,0.38,0.36,PN,0,1,6);
-    bx(0,-0.41,1.00,1.64,0.06,0.44,"#39424a",0,1,6,-0.45);
+    segP(-0.58,-0.46,1.42,-0.58+Math.sin(wipe)*0.52,-0.46+Math.cos(wipe)*0.52,1.34,0.016,DK);
+    segP(-0.58+Math.sin(wipe)*0.40,-0.46+Math.cos(wipe)*0.40,1.345,
+         -0.58+Math.sin(wipe)*0.64,-0.46+Math.cos(wipe)*0.64,1.325,0.028,"#11161a");
+    /* espelho interno preso no teto */
+    segP(0.55,0.82,1.05,0.55,0.66,1.10,0.022,DK);
+    bx(0.55,0.58,1.12,0.34,0.11,0.03,DK,0,1,6);
+    bx(0.55,0.58,1.10,0.31,0.09,0.012,"#9fd3e8",0.4,0.95,7);
+    /* painel baixo com luzes de aviso */
+    bx(0,-0.90,1.20,1.18,0.22,0.28,PN,0,1,6);
+    bx(0,-0.80,1.14,1.08,0.05,0.32,"#39424a",0,1,6,-0.45);
     var lampG=crane.carrying?0.95:0.15;
     var lampA=!shipDocked()?(Math.sin(t*6)>0?1.1:0.15):0.15;
-    bx(-0.17,-0.335,0.90,0.06,0.035,0.02,"#58d68a",lampG);
-    bx(-0.08,-0.335,0.90,0.06,0.035,0.02,"#ffb020",lampA);
-    bx(0.01,-0.335,0.90,0.06,0.035,0.02,"#ff5a4a",0.12);
-    bx(0.10,-0.335,0.90,0.06,0.035,0.02,"#9fd3e8",0.5);
-    /* monitor da camera do spreader (direita, legivel, sem tampar) */
-    bx(0.67,-0.27,1.10,0.48,0.36,0.05,DK,0,1,6);
-    bx(0.67,-0.27,1.07,0.43,0.31,0.02,"#0d2b3d",0.55);
+    bx(-0.17,-0.74,1.04,0.06,0.035,0.02,"#58d68a",lampG);
+    bx(-0.08,-0.74,1.04,0.06,0.035,0.02,"#ffb020",lampA);
+    bx(0.01,-0.74,1.04,0.06,0.035,0.02,"#ff5a4a",0.12);
+    bx(0.10,-0.74,1.04,0.06,0.035,0.02,"#9fd3e8",0.5);
+    /* monitor do spreader preso no montante direito */
+    segP(1.08,0.02,1.30,0.92,-0.08,1.12,0.026,DK);
+    bx(0.82,-0.16,1.10,0.40,0.30,0.05,DK,0,1,6,0,0,-0.18);
+    bx(0.82,-0.16,1.07,0.36,0.26,0.02,"#0d2b3d",0.55,1,0,0,0,-0.18);
     var tgt=crane.carrying&&crane.slot?crane.slot:{x:pickup.x,z:CRANE_PICK_Z};
     var mdx=clamp((crane.x-tgt.x)*0.016,-0.16,0.16);
     var mdz=clamp((crane.z-tgt.z)*0.016,-0.11,0.11);
-    bx(0.67,-0.27,1.055,0.17,0.11,0.012,"#58d68a",0.7,0.35);
-    bx(0.67+mdx*0.85,-0.27-mdz*0.85,1.05,0.14,0.09,0.014,
-       crane.carrying?crane.color:"#ffd54a",0.65);
-    bx(0.67,-0.27,1.045,0.011,0.29,0.01,"#eaf6fb",0.8,0.8);
-    bx(0.67,-0.27,1.045,0.41,0.011,0.01,"#eaf6fb",0.8,0.8);
-    bx(0.56,-0.15,1.05,0.13,0.022,0.01,"#7be495",0.8);
-    bx(0.50,-0.385,1.05,0.035,0.035,0.012,"#ff3b30",Math.sin(t*5)>0?1.1:0.25);
-    /* radio com microfone (esquerda do painel) */
-    bx(-0.68,-0.31,1.10,0.38,0.23,0.10,DK,0,1,6);
-    bx(-0.74,-0.275,1.045,0.15,0.075,0.015,"#7be495",0.65);
-    bx(-0.58,-0.355,1.045,0.045,0.045,0.02,"#e03c31",0.5);
-    segP(-0.48,-0.48,0.98,-0.44,-0.68,0.92,0.012,"#11161a");
-    bx(-0.44,-0.72,0.92,0.06,0.12,0.05,DK,0,1,6);
-    /* joysticks + maos de 5 dedos acompanhando o comando */
-    var joyL=[-0.30,-0.44,0.94],joyR=[0.30,-0.44,0.94]; /* maos acima do painel, sem atravessar */
+    bx(0.82,-0.16,1.055,0.14,0.09,0.012,"#58d68a",0.7,0.35,0,0,0,-0.18);
+    bx(0.82+mdx*0.7,-0.16-mdz*0.7,1.05,0.12,0.08,0.014,
+       crane.carrying?crane.color:"#ffd54a",0.65,1,0,0,0,-0.18);
+    bx(0.82,-0.16,1.045,0.011,0.24,0.01,"#eaf6fb",0.8,0.8,0,0,0,-0.18);
+    bx(0.82,-0.16,1.045,0.34,0.011,0.01,"#eaf6fb",0.8,0.8,0,0,0,-0.18);
+    bx(0.72,-0.055,1.05,0.11,0.02,0.01,"#7be495",0.8,1,0,0,0,-0.18);
+    /* radio preso no montante esquerdo, com microfone no cabo */
+    segP(-1.08,-0.04,1.30,-0.92,-0.14,1.14,0.024,DK);
+    bx(-0.82,-0.20,1.12,0.34,0.20,0.09,DK,0,1,6,0,0,0.18);
+    bx(-0.87,-0.16,1.065,0.14,0.07,0.015,"#7be495",0.65,1,0,0,0,0.18);
+    bx(-0.73,-0.23,1.065,0.04,0.04,0.02,"#e03c31",0.5,1,0,0,0,0.18);
+    segP(-0.66,-0.30,1.08,-0.58,-0.54,1.00,0.012,"#11161a");
+    bx(-0.58,-0.60,1.00,0.06,0.12,0.05,DK,0,1,6);
+    /* banco do operador: encosto, assento, apoios de braco */
+    bx(-0.40,-0.62,-0.30,0.14,0.85,0.16,"#232a30",0,1,6,0.10);
+    bx(0.40,-0.62,-0.30,0.14,0.85,0.16,"#232a30",0,1,6,0.10);
+    bx(0,-0.98,0.02,0.68,0.15,0.62,"#232a30",0,1,6);
+    bx(0,-1.06,-0.05,0.30,0.10,0.40,"#39424a",0,1,6);
+    /* tronco sentado: camiseta, peitorais, colete, corrente */
+    spP(0,-0.74,0.10,0.68,0.62,0.42,HERO.tee);
+    spP(-0.17,-0.63,0.26,0.31,0.25,0.21,HERO.tee);
+    spP(0.17,-0.63,0.26,0.31,0.25,0.21,HERO.tee);
+    spP(-0.28,-0.76,0.18,0.20,0.56,0.38,"#e86a2a");
+    spP(0.28,-0.76,0.18,0.20,0.56,0.38,"#e86a2a");
+    segP(-0.12,-0.55,0.32,0,-0.74,0.36,0.013,HERO.silver);
+    segP(0.12,-0.55,0.32,0,-0.74,0.36,0.013,HERO.silver);
+    /* coxas, canelas e botas nos pedais */
+    [-1,1].forEach(function(sd){
+      spP(sd*0.27,-0.98,0.48,0.35,0.27,0.64,"#2c4a73");
+      var kn=P(sd*0.30*ia,-0.94,0.74),an=P(sd*0.28*ia,-1.06,0.92);
+      drawLimbSeg(kn[0],kn[1],kn[2],an[0],an[1],an[2],0.145,"#2c4a73");
+      spP(sd*0.28,-1.05,1.00,0.15,0.09,0.30,"#191d20");
+      bx(sd*0.28,-1.09,1.06,0.20,0.035,0.26,DK,0,1,6,0.30);
+    });
+    /* joysticks nos apoios de braco + bracos inteiros ate as maos */
     var tiltLx=clamp(crane.vx*0.05,-0.16,0.16);
     var tiltLz=clamp(crane.vz*0.05,-0.16,0.16);
     var tiltRz=input.forkUp?-0.20:(input.forkDown?0.20:clamp(crane.vy*0.05,-0.16,0.16));
-    [[joyL,tiltLx,tiltLz,-1],[joyR,0,tiltRz,1]].forEach(function(j){
-      bx(j[0][0],j[0][1]-0.04,j[0][2],0.19,0.08,0.19,DK,0,1,6);
-      var top=[j[0][0]+j[1],j[0][1]+0.17,j[0][2]+j[2]];
-      segP(j[0][0],j[0][1]-0.01,j[0][2],top[0],top[1],top[2],0.038,"#11161a");
-      bx(top[0],top[1]+0.015,top[2],0.082,0.06,0.082,"#39424a",0,1,6);
-      bx(top[0],top[1]+0.052,top[2]-0.02,0.038,0.02,0.038,"#e03c31",0.6);
-      var handC=P((top[0]+(j[3]<0?-0.015:0.015))*ia,top[1]+0.01,top[2]+0.01);
-      drawHandAt(handC,R,F,[-U[0],-U[1],-U[2]],0.82,0.92,skin,null,j[3]>0);
-      var wrist=P(top[0]*ia,top[1]-0.07,top[2]-0.05);
-      var elbow=P(j[3]*0.62*ia,-0.92,0.66);
-      drawMuscleForearm(elbow,wrist,HERO.tee,"#c6e02e",j[3]);
+    [[-1,tiltLx,tiltLz],[1,0,tiltRz]].forEach(function(j){
+      var sd=j[0];
+      bx(sd*0.52,-0.72,0.50,0.13,0.09,0.70,"#232a30",0,1,6);   /* apoio */
+      segP(sd*0.52,-0.76,0.20,sd*0.40,-0.98,0.02,0.035,DK);     /* suporte */
+      bx(sd*0.52,-0.66,0.72,0.19,0.09,0.20,DK,0,1,6);           /* base */
+      var top=[sd*0.52+j[1],-0.46,0.72+j[2]];
+      segP(sd*0.52,-0.63,0.72,top[0],top[1],top[2],0.038,"#11161a");
+      bx(top[0],top[1]+0.015,top[2],0.085,0.06,0.085,"#39424a",0,1,6);
+      bx(top[0],top[1]+0.055,top[2]-0.02,0.038,0.02,0.038,"#e03c31",0.6);
+      var handC=P((top[0]+(sd<0?-0.015:0.015))*ia,top[1]+0.01,top[2]+0.01);
+      drawHandAt(handC,R,F,[-U[0],-U[1],-U[2]],0.95,0.92,skin,null,sd>0);
+      /* ombro -> cotovelo -> punho: braco ligado ao tronco */
+      var shoulder=P(sd*0.35*ia,-0.42,0.22);
+      var elbow=P(sd*0.58*ia,-0.62,0.60);
+      var wrist=P(top[0]*ia,top[1]-0.08,top[2]-0.05);
+      spP(sd*0.36,-0.42,0.22,0.25,0.27,0.27,HERO.tee);           /* deltoide */
+      drawSculptSeg(sd>0?G_ARM_R:G_ARM_L,
+        shoulder[0],shoulder[1],shoulder[2],elbow[0],elbow[1],elbow[2],0.150,skin);
+      var mid=[shoulder[0]+(elbow[0]-shoulder[0])*0.42,
+               shoulder[1]+(elbow[1]-shoulder[1])*0.42,
+               shoulder[2]+(elbow[2]-shoulder[2])*0.42];
+      drawSculptSeg(sd>0?G_SLEEVE_R:G_SLEEVE_L,
+        shoulder[0],shoulder[1],shoulder[2],mid[0],mid[1],mid[2],0.165,HERO.tee);
+      drawMuscleForearm(elbow,wrist,HERO.tee,"#c6e02e",sd);
     });
-    spP(-0.44,-0.86,0.62,0.39,0.27,0.52,"#2c4a73");  /* joelhos/quadriceps */
-    spP(0.44,-0.86,0.62,0.39,0.27,0.52,"#2c4a73");
   }else if(kind==="car"){
     /* ===== carro do funcionário: painel, volante, espelhos, capô ===== */
     bx(-0.64,0.04,0.80,0.09,1.3,0.09,DK,0,1,6,0,0.20);   /* coluna A esq. */
@@ -9066,13 +9286,14 @@ function drawShipAndCrane(t){
       cyl(gx+off-0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
       cyl(gx+off+0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
     });
-    box(gx+off,7.6,-12,craneFP?0.32:0.55,craneFP?0.32:0.55,10.6,ORD,0,0,0,0,1,6);
-    if(!craneFP)box(gx+off,13.9,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
-    box(gx+off,1.5,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
+    if(!craneFP){
+      box(gx+off,7.6,-12,0.55,0.55,10.6,ORD,0,0,0,0,1,6);
+      box(gx+off,13.9,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
+      box(gx+off,1.5,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
+    }
   });
-  [-7,-17].forEach(function(lz){
-    if(craneFP&&lz===-7)return; /* travessa colada no olho sai da vista */
-    box(gx,14.55,lz,12.6,craneFP?0.45:0.85,craneFP?0.45:0.85,OR,0,0,0,0,1,6);
+  if(!craneFP)[-7,-17].forEach(function(lz){
+    box(gx,14.55,lz,12.6,0.85,0.85,OR,0,0,0,0,1,6);
   });
   /* lança (boom) sobre o navio + contra-lança sobre o cais */
   if(!craneFP){ /* lança acima da cabine: fora da vista do operador */
@@ -9114,26 +9335,64 @@ function drawShipAndCrane(t){
      tampando a tela ("nao enxergo o navio daqui"). Fica o interior
      desenhado por cima: painel embaixo, vidro livre em cima. */
   if(!craneFP){
-    box(gx+4.3,13.55,tz2,1.55,1.9,1.7,"#f4f7f9",0,0,0,0,1,6); /* cabine */
-    /* operador = o jogador atletico: touca azul-marinho, peitoral/
-       deltoides sob a camiseta branca + colete aberto */
-    sph(gx+4.3,13.62,tz2+2.35,0.31,0.40,0.33,HERO.skin,0,0,0,0,1,19);
-    sph(gx+4.3,13.13,tz2+2.5,0.56,0.58,0.37,HERO.tee,0,0,0,0,1,19);
-    sph(gx+4.3,13.38,tz2+2.52,0.50,0.20,0.30,HERO.tee,0,0,0,0,1,19);    /* trapezio */
-    sph(gx+4.15,13.26,tz2+2.36,0.28,0.24,0.18,HERO.tee,0,0,0,0,1,19);    /* peitoral */
-    sph(gx+4.45,13.26,tz2+2.36,0.28,0.24,0.18,HERO.tee,0,0,0,0,1,19);
-    sph(gx+3.95,13.32,tz2+2.52,0.30,0.34,0.30,HERO.tee,0,0,0,0,1,19);    /* deltoides */
-    sph(gx+4.65,13.32,tz2+2.52,0.30,0.34,0.30,HERO.tee,0,0,0,0,1,19);
-    sph(gx+4.10,13.13,tz2+2.52,0.20,0.58,0.40,"#e86a2a",0,0,0,0,1,19);
-    sph(gx+4.50,13.13,tz2+2.52,0.20,0.58,0.40,"#e86a2a",0,0,0,0,1,19);
-    sph(gx+4.3,13.86,tz2+2.35,0.39,0.26,0.41,HERO.beanie,0,0,0,0,1,5);
-    cyl(gx+4.3,13.77,tz2+2.35,0.41,0.1,0.43,HERO.beanieD,0,0,0,0,1,5);
-    box(gx+4.3,13.66,tz2+2.17,0.2,0.035,0.03,HERO.hair); /* sobrancelhas */
-    box(gx+4.3,13.50,tz2+2.17,0.16,0.03,0.03,HERO.hair); /* bigode */
-    box(gx+4.3,13.35,tz2+1.72,1.35,1.05,0.08,"#9fd3e8",0,0,0,0.4,0.55,7);
-    box(gx+4.3,12.85,tz2+2.2,1.3,0.09,0.9,"#9fd3e8",0,0.5,0,0.35,0.5,7);
-    box(gx+3.35,14.55,tz2+1.55,2.3,0.32,0.42,DK,0.85,0,0,0,1,6); /* braço que pendura a cabine */
-    box(gx+4.3,14.52,tz2+2.6,0.4,0.35,0.5,DK);
+    /* v33: cabine completa pendurada a sudeste do carrinho, de
+       frente p/ noroeste (mesma posicao do olho em 1a pessoa):
+       paredes laterais e de tras, teto, piso, vidro frontal
+       inclinado e operador sentado dentro, bracos nos joysticks */
+    var cabRy=-Math.PI*0.75;
+    var cfx=Math.sin(cabRy),cfz=Math.cos(cabRy),crx=Math.cos(cabRy),crz=-Math.sin(cabRy);
+    var cabX=gx+3.6,cabZ=tz2+3.6,cabY=13.30;
+    function CW(lx,ly,lz){return [cabX+lx*crx+lz*cfx,ly,cabZ+lx*crz+lz*cfz];}
+    function cbx(lx,ly,lz,sx,sy,sz,col,em,al,mode,erx){
+      var w=CW(lx,ly,lz);
+      box(w[0],w[1],w[2],sx,sy,sz,col,cabRy,erx||0,0,em||0,al===undefined?1:al,mode||6);
+    }
+    function csp(lx,ly,lz,sx,sy,sz,col,mode){
+      var w=CW(lx,ly,lz);
+      sph(w[0],w[1],w[2],sx,sy,sz,col,cabRy,0,0,0,1,mode||19);
+    }
+    /* braco que pendura a cabine no carrinho + tirante diagonal */
+    drawSeg(gx+0.8,14.75,tz2+0.8,cabX,14.45,cabZ,0.20,DK,0,1,6);
+    drawSeg(gx+1.7,14.75,tz2-0.6,cabX,14.45,cabZ,0.11,DK,0,1,6);
+    cbx(0,14.42,0,0.55,0.30,0.55,DK);                 /* suporte no teto */
+    cbx(0,14.24,0.05,2.35,0.14,2.45,"#e8eef2");       /* teto */
+    cbx(0,14.34,0.05,2.45,0.07,2.55,OR);              /* beiral laranja */
+    cbx(0,12.28,0.05,2.25,0.14,2.35,"#39424a");       /* piso */
+    cbx(-1.10,13.25,0.05,0.09,1.95,2.35,"#f4f7f9");   /* parede esquerda */
+    cbx(1.10,13.25,0.05,0.09,1.95,2.35,"#f4f7f9");    /* parede direita */
+    cbx(0,13.25,-1.12,2.25,1.95,0.09,"#f4f7f9");      /* parede de tras */
+    cbx(-1.16,13.55,0.05,0.04,0.85,1.7,"#9fd3e8",0.35,0.55,7); /* vidro lateral */
+    cbx(1.16,13.55,0.05,0.04,0.85,1.7,"#9fd3e8",0.35,0.55,7);
+    cbx(0,13.62,-1.18,1.35,0.75,0.04,"#9fd3e8",0.35,0.55,7);   /* vidro traseiro */
+    cbx(-1.10,12.72,0.05,0.11,0.28,2.35,OR);          /* faixa laranja lateral */
+    cbx(1.10,12.72,0.05,0.11,0.28,2.35,OR);
+    /* frente: painel inferior + vidro inclinado + montantes */
+    cbx(0,12.62,1.16,2.25,0.62,0.10,"#39424a");
+    cbx(0,13.62,1.06,2.05,1.28,0.05,"#9fd3e8",0.4,0.42,7,-0.24);
+    cbx(-1.06,13.55,1.12,0.10,1.55,0.10,DK,0,1,6,-0.24);
+    cbx(1.06,13.55,1.12,0.10,1.55,0.10,DK,0,1,6,-0.24);
+    cbx(0,14.18,0.92,2.25,0.12,0.12,DK);
+    /* operador sentado: tronco, cabeca com touca, bracos p/ frente */
+    cbx(0,12.78,-0.28,0.66,0.75,0.16,"#232a30");      /* encosto do banco */
+    cbx(0,12.52,0.02,0.62,0.14,0.58,"#232a30");       /* assento */
+    csp(0,13.18,-0.05,0.58,0.62,0.40,HERO.tee,5);
+    csp(-0.16,13.28,0.10,0.30,0.26,0.20,HERO.tee,5);
+    csp(0.16,13.28,0.10,0.30,0.26,0.20,HERO.tee,5);
+    csp(-0.24,13.16,0.02,0.20,0.52,0.36,"#e86a2a",5); /* colete */
+    csp(0.24,13.16,0.02,0.20,0.52,0.36,"#e86a2a",5);
+    csp(0,13.72,-0.02,0.34,0.38,0.36,HERO.skin);
+    csp(0,13.90,-0.04,0.40,0.26,0.42,HERO.beanie,5);
+    [-1,1].forEach(function(sd){
+      var sh=CW(sd*0.34,13.42,0.0),el=CW(sd*0.55,13.02,0.30),wr=CW(sd*0.44,12.92,0.66);
+      drawLimbSeg(sh[0],sh[1],sh[2],el[0],el[1],el[2],0.145,HERO.tee);
+      drawLimbSeg(el[0],el[1],el[2],wr[0],wr[1],wr[2],0.115,HERO.skin);
+      cbx(sd*0.44,12.80,0.62,0.20,0.10,0.42,"#232a30"); /* apoio de braco */
+      cbx(sd*0.44,12.90,0.72,0.09,0.16,0.09,"#11161a"); /* joystick */
+      var th=CW(sd*0.24,12.55,0.05),kn=CW(sd*0.30,12.48,0.58);
+      drawLimbSeg(th[0],th[1],th[2],kn[0],kn[1],kn[2],0.17,"#2c4a73");
+    });
+    cbx(0,12.95,0.95,1.55,0.30,0.28,"#2e363d");       /* painel */
+    cbx(0.62,13.22,0.92,0.46,0.34,0.05,"#0d2b3d",0.55);
   }
   /* detalhes do guindaste: escada com corrimao, passarela da lanca,
      polias do carrinho, refletores e faixas de advertencia */
@@ -10059,8 +10318,8 @@ function nextAtacDocaPallet(){
 var LOCATIONS={
   galpao:{id:"galpao",name:"Galpão Central",icon:"🏭",payMul:1,outdoor:false,
     badge:"Galpão Central · Turno da manhã",title:"Turno no Galpão",
-    desc:"<b>3 caminhões nas docas</b> com os <b>3 colegas</b> carregando junto — <b>cada carga cai direto na sua conta do banco</b> 🏦. <b>Estoque Fundo livre</b>, funcionário a pé <b>para na lateral</b> e <b>Área Nova</b> pelo portão. Olho na 🔋!",
-    bounds:{x:29.2,xMin:-44.6,zMin:-25.9,zMax:33.9},spawn:[-16,0],carSpot:{x:6,z:28.9,dir:1},
+    desc:"<b>3 caminhões nas docas</b> com os <b>3 colegas</b> carregando junto — <b>cada carga cai direto na sua conta do banco</b> 🏦. <b>Estoque Fundo largo e sem funcionário</b> (colegas à esquerda, você à direita) e <b>Área Nova</b> pelo portão. Olho na 🔋!",
+    bounds:{x:29.2,xMin:-44.6,zMin:-29.5,zMax:33.9},spawn:[-16,0],carSpot:{x:6,z:28.9,dir:1},
     obstacles:GALPAO_WORLD.obstacles,barrels:GALPAO_WORLD.barrels,cones:GALPAO_WORLD.cones,
     targets:GALPAO_WORLD.targets,spawns:GALPAO_WORLD.spawns,charger:GALPAO_WORLD.charger,
     cargos:CARGOS},
