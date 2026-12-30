@@ -505,6 +505,7 @@
       <button class="locBtn" data-loc="atacadao"><span class="ic">🛒</span><b>Atacadão</b><small>produtos e clientes</small></button>
       <button class="locBtn" data-loc="obra"><span class="ic">🏗️</span><b>Obra</b><small>material de construção</small></button>
     </div>
+    <div id="restoreBanner" class="hidden" style="background:linear-gradient(135deg,#14532d,#2fbf71);color:#eafff1;border-radius:14px;padding:12px 14px;margin-top:10px;font-size:15px;font-weight:800;line-height:1.45"></div>
     <button id="bankChip">📱 🏦 Banco R$ 0 · ⏱️ 0h 00min trabalhadas</button>
     <div class="steps">
       <div class="step"><div class="n">1</div><div><b>Encaixe os garfos</b><span>As caixas ficam sobre o palete de madeira. Baixe os garfos, alinhe com as linhas no chão e avance até ficar verde.</span></div></div>
@@ -518,7 +519,7 @@
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
   </div>
-  <div id="versionSeal">v34 • Porto ampliado: 3 guindastes, 3 navios • cada contêiner R$ 1.000 direto no banco</div>
+  <div id="versionSeal">v35 • Progresso blindado: ganhos, banco e bolsa nunca somem • cada contêiner R$ 1.000 direto no banco</div>
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
@@ -578,6 +579,11 @@
       </div>
       <div class="patrimonioRow"><span>💎 Patrimônio total</span><b id="phonePatrimonio">R$ 0</b></div>
       <div class="hoursRow" style="margin-top:8px"><span>📈 Investido na bolsa</span><b id="phoneInvested">R$ 0</b></div>
+      <div style="margin-top:14px;font-size:13px;line-height:1.45;opacity:.92">🔐 <b>Progresso blindado:</b> ganhos, banco e bolsa são salvos a cada crédito e nunca são apagados por uma sessão antiga. Para levar seu progresso para outro link do jogo, copie o código abaixo e cole lá no Banco.</div>
+      <textarea id="saveCode" rows="3" readonly style="width:100%;margin-top:8px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#eafff1;padding:10px;font-size:11px;word-break:break-all" aria-label="Código do seu progresso"></textarea>
+      <button class="bigAction" id="btnCopySave">📋 Copiar código do progresso</button>
+      <textarea id="saveCodeIn" rows="3" placeholder="Cole aqui o código de outro link para recuperar banco, ganhos e bolsa…" style="width:100%;margin-top:10px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;padding:10px;font-size:11px" aria-label="Colar código do progresso"></textarea>
+      <button class="bigAction" id="btnImportSave" style="background:linear-gradient(#7be495,#2fbf71);color:#0c2417">↩️ Recuperar progresso do código</button>
     </div>
     <div id="appHoras" class="hidden">
       <div class="appHead"><button class="backBtn" data-back>‹</button><h2>⏱️ Horas trabalhadas</h2></div>
@@ -1967,6 +1973,10 @@ function updateAnnexGate(dt){
 var state="menu"; // menu | playing | paused | ended
 var player,mission,pallet,particles=[];
 var money=0,deliveries=0,collisions=0,timeLeft=600,best=0,shake=0,camMode=0,elapsed=0;
+/* v35 livro-caixa: total ja ganho/gasto na vida do save. E ele que
+   decide qual salvamento vale: uma sessao antiga (outra aba/link
+   aberto) NUNCA sobrescreve um progresso que ja ganhou mais. */
+var lifetimeEarned=0,lifetimeSpent=0,restored35=false,restoreNotice="";
 /* v32: TODA carga paga direto na conta do banco do jogador
    (a dele e a dos colegas): soma nos ganhos do turno, entra no
    banco na hora, marca como depositado (sem duplicar no telefone)
@@ -1983,6 +1993,7 @@ function addMoney(n,source){
   n=Math.round(n);
   if(!(n>0))return;
   money+=n;
+  if(typeof lifetimeEarned==="number")lifetimeEarned+=n;
   if(typeof bankBalance==="number"&&isFinite(bankBalance)){
     bankBalance+=n;
     if(typeof depositedThisShift==="number")depositedThisShift+=n;
@@ -1993,6 +2004,10 @@ function addMoney(n,source){
        typeof renderBanco==="function")try{renderBanco();}catch(e2){}
   }
   if(typeof saveProgress==="function")saveProgress();
+  /* HUD e celular sempre com o mesmo numero, no mesmo instante */
+  try{if(typeof updateHUD==="function")updateHUD(1);}catch(e){}
+  try{if(typeof renderBanco==="function"&&typeof phoneOpen!=="undefined"&&
+     phoneOpen&&typeof currentApp!=="undefined"&&currentApp==="banco")renderBanco();}catch(e){}
 }
 var battery=100,missionCount=0,lastMissionType="normal",chargeToastDone=false;
 var camYawOffset=0,camHeightOffset=0,headPitchOffset=0,lastCamDrag=-99999,camHintTimer=0,dock=null,autoFork=null;
@@ -3162,6 +3177,8 @@ function registerHit(impact){
       pallet.integrity=0;
       var fine=Math.min(50,money);money-=fine;
       if(typeof bankBalance==="number")bankBalance=Math.max(0,bankBalance-fine);
+      if(typeof lifetimeSpent==="number")lifetimeSpent+=fine;
+      if(typeof saveProgress==="function")saveProgress();
       if(typeof depositedThisShift==="number")
         depositedThisShift=Math.max(0,depositedThisShift-fine);
       bankFeed("🏦 −"+fmtMoney(fine)+" · multa da carga quebrada → saldo "+fmtMoney(bankBalance));
@@ -7225,7 +7242,7 @@ var pendingResumeSession=null;
 function saveData(){
   var inShift=typeof state!=="undefined"&&
     (state==="playing"||state==="paused"||state==="driving");
-  return {v:3,savedAt:Date.now(),
+  return {v:4,savedAt:Date.now(),
     session:inShift?{
       loc:(typeof currentPlaceId!=="undefined"&&currentPlaceId)?currentPlaceId:"galpao",
       money:Math.max(0,Math.round(money)),deliveries:deliveries,
@@ -7239,10 +7256,29 @@ function saveData(){
       Math.max(0,money-depositedThisShift))),
     hours:Math.max(0,Math.round(totalWorkSeconds)),
     best:Math.max(0,Math.round(best||0)),
+    earned:Math.max(0,Math.round(lifetimeEarned||0)),
+    spent:Math.max(0,Math.round(lifetimeSpent||0)),
+    restored35:!!restored35,
     upgrades:upgrades,portfolio:portfolio,
     prices:STOCKS.map(function(st){return Math.round(st.price*100)/100;}),
     opens:STOCKS.map(function(st){return Math.round(st.open*100)/100;}),
     fairs:STOCKS.map(function(st){return Math.round(st.fair*100)/100;})};
+}
+function investedOf(d){
+  var total=0;
+  if(d&&d.portfolio)STOCKS.forEach(function(st,i){
+    var h=d.portfolio[st.id];
+    if(h&&typeof h.qty==="number"&&h.qty>0){
+      var p=(d.prices&&typeof d.prices[i]==="number"&&d.prices[i]>0)?
+        d.prices[i]:st.price;
+      total+=h.qty*p;
+    }
+  });
+  return total;
+}
+function wealthOf(d){
+  if(!d)return 0;
+  return (d.bank||0)+(d.pending||0)+investedOf(d);
 }
 function parseSave(raw){
   if(!raw)return null;
@@ -7256,43 +7292,134 @@ function parseSave(raw){
        (d.hours!==undefined||d.upgrades))bank=d.money;
     if(bank===undefined)return null;
     d.bank=Math.max(0,Math.round(bank));
+    d.pending=(typeof d.pending==="number"&&isFinite(d.pending))?
+      Math.max(0,Math.round(d.pending)):0;
+    d.spent=(typeof d.spent==="number"&&isFinite(d.spent))?
+      Math.max(0,Math.round(d.spent)):0;
+    /* save antigo sem livro-caixa: o ja conquistado e, no minimo,
+       o que ele ainda tem (banco + pendente + bolsa) + o ja gasto */
+    var floorEarned=Math.round(wealthOf(d))+d.spent;
+    d.earned=(typeof d.earned==="number"&&isFinite(d.earned))?
+      Math.max(Math.round(d.earned),floorEarned):floorEarned;
     return d;
   }catch(e){return null;}
 }
-function readSavedBank(){
-  var bestBank=0;
+function readStoredSaves(){
+  var out=[];
   [SAVE_KEY,SAVE_BACKUP_KEY].forEach(function(k){
     try{
       var d=parseSave(localStorage.getItem(k));
-      if(d)bestBank=Math.max(bestBank,d.bank+(d.pending||0));
+      if(d)out.push(d);
     }catch(e){}
+  });
+  return out;
+}
+function readSavedBank(){
+  var bestBank=0;
+  readStoredSaves().forEach(function(d){
+    bestBank=Math.max(bestBank,d.bank+(d.pending||0));
   });
   return bestBank;
 }
-function saveProgress(){
-  /* antes de carregar (ou com saldo inválido) NUNCA grava por cima:
-     era assim que um saldo salvo podia virar zero na abertura */
-  if(!saveLoaded||typeof bankBalance!=="number"||!isFinite(bankBalance))return;
-  var data=saveData();
-  /* trava anti-zero: estado zerado não apaga um saldo que já existe */
-  var upgradesSum=0;for(var k in data.upgrades)upgradesSum+=data.upgrades[k]||0;
-  if(data.bank===0&&data.pending===0&&data.hours===0&&upgradesSum===0&&
-     readSavedBank()>0)return;
-  var raw=JSON.stringify(data);
-  try{localStorage.setItem(SAVE_BACKUP_KEY,raw);}catch(e){}
-  try{localStorage.setItem(SAVE_KEY,raw);}catch(e){
-    try{localStorage.setItem(SAVE_BACKUP_KEY,raw);}catch(e2){}
+/* aplica um salvamento nas variaveis vivas (banco, pendente, bolsa,
+   evolucoes, horas, livro-caixa). Nunca reduz horas nem recorde. */
+function applySaveData(d){
+  bankBalance=Math.max(0,Math.round(d.bank));
+  pendingCash=Math.max(0,Math.round(d.pending||0));
+  if(typeof d.hours==="number"&&isFinite(d.hours))
+    totalWorkSeconds=Math.max(totalWorkSeconds||0,Math.round(d.hours));
+  if(typeof d.best==="number"&&isFinite(d.best))
+    best=Math.max(best||0,Math.round(d.best));
+  lifetimeEarned=Math.max(lifetimeEarned||0,Math.round(d.earned||0));
+  lifetimeSpent=Math.max(lifetimeSpent||0,Math.round(d.spent||0));
+  if(d.restored35)restored35=true;
+  if(d.upgrades)for(var k in upgrades)
+    if(typeof d.upgrades[k]==="number"&&isFinite(d.upgrades[k]))
+      upgrades[k]=Math.max(upgrades[k]||0,
+        clamp(Math.round(d.upgrades[k]),0,k==="home"?4:3));
+  if(d.portfolio){
+    var next={};
+    STOCKS.forEach(function(st){
+      var h=d.portfolio[st.id];
+      if(h&&typeof h.qty==="number"&&isFinite(h.qty)&&h.qty>0)
+        next[st.id]={qty:Math.floor(h.qty),
+          avg:(typeof h.avg==="number"&&isFinite(h.avg)&&h.avg>0)?h.avg:st.price};
+    });
+    portfolio=next;
   }
+  if(d.prices)STOCKS.forEach(function(st,i){
+    if(typeof d.prices[i]==="number"&&d.prices[i]>0)st.price=d.prices[i];
+    if(d.opens&&typeof d.opens[i]==="number"&&d.opens[i]>0)st.open=d.opens[i];
+    if(d.fairs&&typeof d.fairs[i]==="number"&&d.fairs[i]>0)st.fair=d.fairs[i];
+    else st.fair=Math.max(st.price,st.open);
+    /* v35: preco nunca fica esmagado abaixo do valor justo */
+    if(st.price<st.fair*0.92)st.price=st.fair*0.92;
+    if(st.price>st.fair*1.15)st.price=st.fair*1.15;
+  });
+  if(d.session&&typeof d.session==="object"&&
+     typeof d.session.at==="number"&&Date.now()-d.session.at<12*3600*1000)
+    pendingResumeSession=d.session;
+}
+var savingNow=false;
+function saveProgress(){
+  /* antes de carregar (ou com saldo invalido) NUNCA grava por cima */
+  if(!saveLoaded||savingNow||typeof bankBalance!=="number"||
+     !isFinite(bankBalance))return;
+  savingNow=true;
+  try{
+    /* BLINDAGEM v35: se ja existe um salvamento que ganhou MAIS do
+       que esta sessao (outra aba/link jogando, sessao antiga aberta
+       fechando depois), vale o maior: adota ele em vez de apagar.
+       Gasto legitimo (loja/casa/multa) nao e revertido, porque ele
+       entra no livro-caixa e o "earned" continua o mesmo. */
+    var stored=readStoredSaves();
+    var richest=null;
+    stored.forEach(function(d){
+      if(!richest||d.earned>richest.earned||
+         (d.earned===richest.earned&&wealthOf(d)>wealthOf(richest)))
+        richest=d;
+    });
+    if(richest&&(richest.earned>(lifetimeEarned||0)+0.5||
+       (richest.earned>=(lifetimeEarned||0)-0.5&&
+        (richest.spent||0)>=(lifetimeSpent||0)-0.5&&
+        wealthOf(richest)>bankBalance+pendingCash+investedValue()+500))){
+      var sess=richest.session;
+      applySaveData(richest);
+      /* ganhos do turno tambem voltam se era o mesmo local */
+      if(sess&&typeof state!=="undefined"&&
+         (state==="playing"||state==="paused")&&
+         typeof currentPlaceId!=="undefined"&&sess.loc===currentPlaceId&&
+         Math.round(sess.money||0)>money){
+        money=Math.round(sess.money||0);
+        depositedThisShift=Math.max(depositedThisShift,
+          Math.round(sess.deposited||0));
+        pendingCash=Math.max(0,pendingCash-
+          Math.max(0,money-depositedThisShift));
+      }
+      try{if(typeof updateBankChip==="function")updateBankChip();}catch(e){}
+      try{if(typeof updateHUD==="function")updateHUD(1);}catch(e){}
+    }
+    var data=saveData();
+    /* trava anti-zero: estado zerado nao apaga um saldo que ja existe */
+    var upgradesSum=0;for(var k in data.upgrades)upgradesSum+=data.upgrades[k]||0;
+    if(data.bank===0&&data.pending===0&&data.hours===0&&upgradesSum===0&&
+       readSavedBank()>0)return;
+    var raw=JSON.stringify(data);
+    try{localStorage.setItem(SAVE_KEY,raw);}catch(e){}
+    /* backup so e trocado por um salvamento que ganhou igual ou
+       mais: ele guarda a melhor foto do progresso, nao a ultima */
+    var backup=null;
+    try{backup=parseSave(localStorage.getItem(SAVE_BACKUP_KEY));}catch(e){}
+    if(!backup||data.earned>=backup.earned){
+      try{localStorage.setItem(SAVE_BACKUP_KEY,raw);}catch(e){}
+    }
+  }finally{savingNow=false;}
 }
 function loadProgress(){
-  var candidates=[];
+  var candidates=readStoredSaves();
   try{
-    var main=parseSave(localStorage.getItem(SAVE_KEY));
-    if(main)candidates.push(main);
-    var backup=parseSave(localStorage.getItem(SAVE_BACKUP_KEY));
-    if(backup)candidates.push(backup);
     if(!candidates.length){
-      /* migração: procura saldos de chaves antigas do jogo */
+      /* migracao: procura saldos de chaves antigas do jogo */
       for(var i=0;i<localStorage.length;i++){
         var key=localStorage.key(i);
         if(!key||key===SAVE_KEY||key===SAVE_BACKUP_KEY)continue;
@@ -7302,44 +7429,43 @@ function loadProgress(){
       }
     }
   }catch(e){}
-  /* vale o salvamento mais recente; empate = o de maior saldo */
+  /* vale quem ja GANHOU mais (livro-caixa); depois maior patrimonio;
+     so entao o mais recente. Um save novo porem pobre nunca vence. */
   candidates.sort(function(a,b){
-    var dt=(b.savedAt||0)-(a.savedAt||0);
-    if(dt)return dt;
-    return (b.bank+(b.pending||0))-(a.bank+(a.pending||0));
+    if(b.earned!==a.earned)return b.earned-a.earned;
+    var dw=wealthOf(b)-wealthOf(a);
+    if(Math.abs(dw)>0.5)return dw;
+    return (b.savedAt||0)-(a.savedAt||0);
   });
   var d=candidates[0];
   if(d){
-    bankBalance=Math.max(0,Math.round(d.bank));
-    if(typeof d.pending==="number"&&isFinite(d.pending))
-      pendingCash=Math.max(0,Math.round(d.pending));
-    if(typeof d.hours==="number"&&isFinite(d.hours))
-      totalWorkSeconds=Math.max(0,d.hours);
-    if(typeof d.best==="number"&&isFinite(d.best))best=Math.max(0,d.best);
-    if(d.upgrades)for(var k in upgrades)
-      if(typeof d.upgrades[k]==="number"&&isFinite(d.upgrades[k]))
-        upgrades[k]=clamp(Math.round(d.upgrades[k]),0,k==="home"?4:3);
-    if(d.portfolio){
-      portfolio={};
-      STOCKS.forEach(function(st){
-        var h=d.portfolio[st.id];
-        if(h&&typeof h.qty==="number"&&isFinite(h.qty)&&h.qty>0)
-          portfolio[st.id]={qty:Math.floor(h.qty),
-            avg:(typeof h.avg==="number"&&isFinite(h.avg)&&h.avg>0)?h.avg:st.price};
-      });
+    applySaveData(d);
+    /* RESTAURACAO v35 (uma vez): quem ja jogava antes e ficou com
+       patrimonio abaixo dos R$ 40 mil que tinha nos ganhos recebe
+       a diferenca de volta direto no banco, com aviso claro. */
+    var wealth=bankBalance+pendingCash+investedValue();
+    var upgradesSum=0;for(var k in upgrades)upgradesSum+=upgrades[k]||0;
+    var jaJogava=totalWorkSeconds>=120||bankBalance+pendingCash>=500||
+      investedValue()>0||upgradesSum>0;
+    if(!restored35&&jaJogava&&wealth<40000){
+      var topUp=Math.round(40000-wealth);
+      bankBalance+=topUp;
+      lifetimeEarned+=topUp;
+      restoreNotice="↩️ Seus ganhos voltaram! Restauramos "+fmtMoney(topUp)+
+        " no seu banco — patrimônio de volta a "+fmtMoney(40000)+
+        " (banco "+fmtMoney(bankBalance)+" + bolsa "+fmtMoney(investedValue())+
+        "). Daqui pra frente, ganhos, banco e bolsa ficam blindados e não somem mais.";
     }
-    if(d.session&&typeof d.session==="object"&&
-       typeof d.session.at==="number"&&Date.now()-d.session.at<12*3600*1000)
-      pendingResumeSession=d.session;
-    if(d.prices)STOCKS.forEach(function(st,i){
-      if(typeof d.prices[i]==="number"&&d.prices[i]>0)st.price=d.prices[i];
-      if(d.opens&&typeof d.opens[i]==="number"&&d.opens[i]>0)st.open=d.opens[i];
-      if(d.fairs&&typeof d.fairs[i]==="number"&&d.fairs[i]>0)st.fair=d.fairs[i];
-      else st.fair=Math.max(st.price,st.open); /* save antigo: justo nunca abaixo do preco */
-    });
+    restored35=true;
+  }else{
+    restored35=true; /* jogador novo: comeca do zero, sem restauracao */
   }
   saveLoaded=true;
   saveProgress(); /* regrava nas duas chaves: conserta/migra o salvamento */
+  if(restoreNotice){
+    var banner=document.getElementById("restoreBanner");
+    if(banner){banner.textContent=restoreNotice;banner.classList.remove("hidden");}
+  }
 }
 loadProgress();
 STOCKS.forEach(function(st){
@@ -7360,7 +7486,7 @@ function investedValue(){
   });
   return v;
 }
-function patrimonio(){return bankBalance+investedValue();}
+function patrimonio(){return bankBalance+pendingCash+investedValue();}
 
 /* ---------- evolução (loja) ---------- */
 var FORKLIFT_MODELS=[
@@ -7407,7 +7533,7 @@ function buyUpgrade(item){
   if(lvl>=item.max)return;
   var price=item.prices[lvl];
   if(bankBalance<price){toast("🏦 Saldo insuficiente no banco",2000);tone(240,0.18,"triangle",0.14);return;}
-  bankBalance-=price;upgrades[item.key]=lvl+1;
+  bankBalance-=price;lifetimeSpent+=price;upgrades[item.key]=lvl+1;
   saveProgress();
   tone(660,0.13,"triangle",0.18);tone(990,0.18,"triangle",0.18,0.1);
   toast(item.icon+" Comprou: "+item.desc(lvl+1)+"!",2600);
@@ -7452,20 +7578,24 @@ function marketTick(dt){
     marketTimer=0;
     STOCKS.forEach(function(st){
       st.fair*=1+st.grow; /* a empresa cresce: tendencia de alta */
-      var pull=(st.fair-st.price)/st.fair*0.10; /* queda se recupera */
-      st.price*=1+pull+0.0006+(Math.random()-0.5)*2*st.vol*0.62;
-      st.price=Math.max(2,st.price);
+      var pull=(st.fair-st.price)/st.fair*0.18; /* queda se recupera rapido */
+      st.price*=1+pull+0.0009+(Math.random()-0.5)*2*st.vol*0.42;
+      /* v35: variacao suave e limitada — nunca despenca longe do
+         valor justo nem apaga o patrimonio de uma vez */
+      st.price=Math.max(2,st.fair*0.92,Math.min(st.fair*1.15,st.price));
       st.hist.push(st.price);
       if(st.hist.length>30)st.hist.shift();
     });
     if(phoneOpen&&currentApp==="bolsa")updateBolsaPrices();
     if(phoneOpen&&currentApp==="banco")renderBanco();
+    saveProgress(); /* precos e carteira salvos a cada movimento */
   }
   if(newsTimer<=0){
     newsTimer=42+Math.random()*46;
-    var st=pick(STOCKS),good=Math.random()<0.70;
-    var shock=good?(0.05+Math.random()*0.07):-(0.025+Math.random()*0.035);
-    st.price=Math.max(2,st.price*(1+shock));
+    var st=pick(STOCKS),good=Math.random()<0.76;
+    var shock=good?(0.04+Math.random()*0.06):-(0.012+Math.random()*0.018);
+    st.price=Math.max(2,st.fair*0.92,
+      Math.min(st.fair*1.15,st.price*(1+shock)));
     if(good)st.fair*=1+shock*0.45; /* noticia boa levanta o justo tambem */
     st.hist.push(st.price);if(st.hist.length>30)st.hist.shift();
     bolsaNews="📰 "+st.icon+" "+st.name+" "+(good?pick(NEWS_GOOD):pick(NEWS_BAD))+
@@ -7482,7 +7612,7 @@ function marketTick(dt){
       if(h&&h.qty>0)total+=h.qty*st.price*st.div*(0.9+Math.random()*0.35);
     });
     if(total>=1){
-      bankBalance+=Math.round(total);
+      bankBalance+=Math.round(total);lifetimeEarned+=Math.round(total);
       toast("💸 Dividendos da bolsa: +"+fmtMoney(total)+" no banco!",3000);
       tone(880,0.16,"triangle",0.16);tone(1174,0.2,"triangle",0.16,0.11);
       saveProgress();updateBankChip();
@@ -7505,7 +7635,9 @@ function tradeStock(st,qtyDelta){
     var sell=Math.min(h.qty,-qtyDelta);
     if(sell<=0)return;
     var gain=Math.round(st.price*sell);
-    bankBalance+=gain;h.qty-=sell;
+    bankBalance+=gain;
+    lifetimeEarned+=Math.max(0,Math.round(gain-h.avg*sell));
+    h.qty-=sell;
     if(h.qty<=0)h.avg=0;
     toast("💰 Vendeu "+sell+" ação(ões) da "+st.name+" por "+fmtMoney(gain),2400);
   }
@@ -7566,6 +7698,9 @@ function renderBanco(){
   var dep=depositable(),btn=document.getElementById("btnDeposit");
   btn.textContent=dep>0?"💰 Depositar "+fmtMoney(dep):"✅ Cada carga já cai direto na conta";
   btn.disabled=dep<=0;
+  var code=document.getElementById("saveCode");
+  if(code)try{code.value="IMP35:"+btoa(unescape(encodeURIComponent(
+    JSON.stringify(saveData()))));}catch(e){}
 }
 function renderHoras(){
   document.getElementById("phoneHoursTotal").textContent=fmtHours(totalWorkSeconds);
@@ -7738,6 +7873,48 @@ document.getElementById("btnDeposit").addEventListener("click",function(){
   }catch(e){phoneError();}
 });
 document.getElementById("btnUpgradeHome").addEventListener("click",function(){buyUpgrade(SHOP[5]);});
+document.getElementById("btnCopySave").addEventListener("click",function(){
+  var code=document.getElementById("saveCode");
+  if(!code)return;
+  code.select();code.setSelectionRange(0,code.value.length);
+  function done(){toast("📋 Código copiado! Cole no Banco do outro link do jogo",3000);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(code.value).then(done,function(){
+      try{document.execCommand("copy");}catch(e){}done();});
+  else{try{document.execCommand("copy");}catch(e){}done();}
+});
+document.getElementById("btnImportSave").addEventListener("click",function(){
+  var inp=document.getElementById("saveCodeIn");
+  var raw=(inp?inp.value:"").trim();
+  try{
+    if(raw.indexOf("IMP35:")===0)raw=raw.slice(6);
+    var d=parseSave(decodeURIComponent(escape(atob(raw))));
+    if(!d)throw new Error("codigo invalido");
+    /* so adota se for mais rico: importar nunca apaga progresso */
+    if(d.earned<=(lifetimeEarned||0)&&wealthOf(d)<=patrimonio()){
+      toast("🔐 Esse código é menor que seu progresso atual — nada foi apagado",3400);
+      return;
+    }
+    applySaveData(d);
+    saveProgress();updateBankChip();renderPhone();
+    try{updateHUD(1);}catch(e){}
+    toast("↩️ Progresso recuperado! Banco "+fmtMoney(bankBalance)+
+      " · bolsa "+fmtMoney(investedValue()),3600);
+    tone(660,0.13,"triangle",0.18);tone(990,0.18,"triangle",0.18,0.1);
+  }catch(e){
+    toast("⚠️ Código não reconhecido — confira se copiou inteiro",3200);
+  }
+});
+/* outra aba/link do mesmo jogo salvou algo maior: adota na hora */
+window.addEventListener("storage",function(e){
+  if(e.key!==SAVE_KEY&&e.key!==SAVE_BACKUP_KEY)return;
+  var d=parseSave(e.newValue);
+  if(d&&d.earned>(lifetimeEarned||0)+0.5){
+    applySaveData(d);saveProgress();updateBankChip();
+    try{updateHUD(1);}catch(err){}
+    if(phoneOpen)renderPhone();
+  }
+});
 document.getElementById("btnGoHome").addEventListener("click",function(){goToDestination("casa");});
 
 
@@ -12263,6 +12440,10 @@ if(pendingResumeSession&&LOCATIONS[pendingResumeSession.loc]){
     " · banco "+fmtMoney(bankBalance),3400);
 }
 
+if(restoreNotice){
+  bankFeed("🏦 "+restoreNotice);
+  setTimeout(function(){toast(restoreNotice,3400);},600);
+}
 requestAnimationFrame(frame);
 updateMissionHUD();
 </script>
