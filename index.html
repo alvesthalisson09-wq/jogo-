@@ -519,14 +519,14 @@
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
   </div>
-  <div id="versionSeal">v35 • Progresso blindado: ganhos, banco e bolsa nunca somem • cada contêiner R$ 1.000 direto no banco</div>
+  <div id="versionSeal">v36 • Cargas R$ 600 • contêiner do Porto R$ 1.000, direto no banco • progresso blindado: ganhos, banco e bolsa nunca somem</div>
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
   <div class="card">
     <span class="badge">Pausa</span>
     <h1>Turno <span>pausado</span></h1>
-    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e o botão grande <b>👁 1ª PESSOA</b> (embaixo, no meio) entra na cabine — toque de novo para voltar à câmera externa. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Nas <b>3 docas</b> tem caminhão sendo carregado pelos colegas ao mesmo tempo — ajude levando palete para a doca. <b>Cada carga paga direto na sua conta do banco</b>, inclusive a dos colegas. Cuidado: bater com carga danifica o palete e reduz o pagamento. No <b>Porto ampliado</b> são <b>3 guindastes e 3 navios ao mesmo tempo</b>: você opera o do meio e os colegas carregam os navios dos lados — <b>cada contêiner vale R$ 1.000</b> e cai direto na sua conta do banco, inclusive os dos colegas. A câmera alta mostra os três berços de uma vez.</p>
+    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e o botão grande <b>👁 1ª PESSOA</b> (embaixo, no meio) entra na cabine — toque de novo para voltar à câmera externa. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Nas <b>3 docas</b> tem caminhão sendo carregado pelos colegas ao mesmo tempo — ajude levando palete para a doca. <b>Todas as cargas valem R$ 600</b> — palete e carro — e pagam direto na sua conta do banco, inclusive as dos colegas (bônus de missão são à parte). Cuidado: bater danifica a carga e, se ela quebrar, tem multa de R$ 50. No <b>Porto ampliado</b> são <b>3 guindastes e 3 navios ao mesmo tempo</b>: você opera o do meio e os colegas carregam os navios dos lados — <b>cada contêiner do Porto vale R$ 1.000</b> e cai direto na sua conta do banco, inclusive os dos colegas. A câmera alta mostra os três berços de uma vez.</p>
     <div class="qualityRow"><span class="qLbl">Gráfico</span><button class="qBtn" id="pqLeve">🌿 Leve</button><button class="qBtn sel" id="pqRealista">✨ Realista</button></div>
     <button class="bigBtn" id="btnResume">▶ Continuar trabalhando</button>
     <button class="ghostBtn" id="btnEndShift">🏁 Encerrar o turno</button>
@@ -1977,6 +1977,12 @@ var money=0,deliveries=0,collisions=0,timeLeft=600,best=0,shake=0,camMode=0,elap
    decide qual salvamento vale: uma sessao antiga (outra aba/link
    aberto) NUNCA sobrescreve um progresso que ja ganhou mais. */
 var lifetimeEarned=0,lifetimeSpent=0,restored35=false,restoreNotice="";
+/* v36: cargas em geral valem R$ 600 por palete ou carro, sua ou
+   dos colegas, em qualquer local; so o conteiner do Porto segue
+   R$ 1.000 (CRANE_PAY). Bonus de missao/urgencia sao a parte.
+   Valor unico por tipo de carga, usado na missao, no HUD e no
+   credito, para nunca divergir. */
+var CARGO_PAY=600;
 /* v32: TODA carga paga direto na conta do banco do jogador
    (a dele e a dos colegas): soma nos ganhos do turno, entra no
    banco na hora, marca como depositado (sem duplicar no telefone)
@@ -2033,9 +2039,9 @@ var TRUCK_COLORS=["#2471a3","#c0392b","#1e8449","#7d3c98","#d4820a","#148f77"];
    outro caminhao encosta na mesma doca. Cada palete de colega
    tambem paga direto na conta do banco do jogador.
    ============================================================ */
-var DOCK_PAY=70;        /* palete do colega no caminhao da doca */
+var DOCK_PAY=CARGO_PAY; /* v36: palete do colega vale R$ 600, igual ao seu */
 var DOCK_FULL_BONUS=200;/* caminhao da doca lotado 6/6 */
-var COLLEAGUE_PAY=50;   /* outra carga entregue pelo colega */
+var COLLEAGUE_PAY=CARGO_PAY; /* v36: outra carga do colega tambem R$ 600 */
 function dockSlots(loadSide){
   /* carrega sempre pelo lado do galpao: primeiro a fileira do
      fundo da carroceria, depois a fileira da beirada */
@@ -2146,7 +2152,7 @@ function resetPlayer(){
 }
 resetPlayer();
 pallet={x:-28.3,z:-4.2,y:0,ry:Math.PI/2,cargo:CARGOS[0],attached:false,raised:false,integrity:100,reattach:0,attachAge:0,wasHigh:false,hidden:false,placeReady:false};
-mission={type:"normal",target:TARGETS[0],pay:180,cargo:CARGOS[0],urgent:0,gateIdx:0,fragile:false,count:0,total:0,slot:null,slots:[],phase:""};
+mission={type:"normal",target:TARGETS[0],pay:CARGO_PAY,cargo:CARGOS[0],urgent:0,gateIdx:0,fragile:false,count:0,total:0,slot:null,slots:[],phase:""};
 
 /* Atividades do turno: além da entrega normal, o galpão pede caminhão na
    doca, empilhar alto na prateleira, carga frágil, entrega urgente,
@@ -2219,9 +2225,7 @@ function newMission(forceType){
   var cargo=pick((LOC&&LOC.cargos)?LOC.cargos:CARGOS);
   if(type==="color")cargo={name:"Caixas "+target.colorName+"s",colors:[target.color,"#f4f7f9",target.color],mul:1.05};
   if(type==="fragile")cargo={name:"Vidros e porcelana",colors:["#bfe3f2","#e8f4fa","#9fd3e8"],mul:1.1};
-  var d=dist2(spawn[0],spawn[1],target.x,target.z);
-  var mul=({normal:1,truck:1,shelf:1.5,fragile:1.6,urgent:1.2,color:1.15,slalom:1,organize:1,empties:1,doca:1,prensa:1,container:1}[type]||1)*((LOC&&LOC.payMul)||1);
-  var pay=type==="slalom"?190:Math.round((88+d*5.2)*cargo.mul*mul/5)*5; /* v32: carga valendo mais */
+  var pay=CARGO_PAY; /* v36: toda carga R$ 600, sem variar por tipo/distancia/local */
   mission={type:type,target:target,pay:pay,cargo:cargo,
     urgent:type==="urgent"?45:0,gateIdx:0,fragile:type==="fragile",
     count:0,total:type==="truck"?8:(type==="organize"||type==="doca"?4:0),slot:null,slots:[],phase:""};
@@ -2235,7 +2239,7 @@ function newMission(forceType){
   if(type==="empties"){
     /* caminhão carregado e lonado: agora a pilha de 8 paletes vazios
        vai para a área demarcada do pátio externo, pelo portão sul */
-    mission.target=EMPTY_AREA;mission.pay=330;mission.total=8;
+    mission.target=EMPTY_AREA;mission.pay=CARGO_PAY;mission.total=8;
     mission.cargo={name:"8 paletes vazios",colors:["#b08a4e","#a37c42","#8a6238"],mul:1};
     var espots=[[18,15.7],[-18,-15.6],[18,-15.6],[-18,15.7]]; /* v30 baias laterais */
     var espot=pick(espots),et=0;
@@ -2260,7 +2264,7 @@ function newMission(forceType){
   if(type==="doca"){
     var docks=TARGETS.filter(function(t){return t.dock;});
     if(docks.length)mission.target=pick(docks);
-    mission.pay=Math.round(125*((LOC&&LOC.payMul)||1));
+    mission.pay=CARGO_PAY;
     nextDocaPallet();
     toast("🚛 Leve 4 paletes para a "+mission.target.name,2400);
     return;
@@ -2268,7 +2272,7 @@ function newMission(forceType){
   if(type==="prensa"){
     var prensaT=TARGETS.filter(function(t){return t.prensa;})[0];
     if(prensaT)mission.target=prensaT;
-    mission.pay=430;mission.cargo={name:"Carro abandonado",colors:["#8a4a2b","#6d777f","#5b3a26"],mul:1};
+    mission.pay=CARGO_PAY;mission.cargo={name:"Carro abandonado",colors:["#8a4a2b","#6d777f","#5b3a26"],mul:1};
     spawnPallet(spawn[0],spawn[1],0,mission.cargo);
     pallet.isCar=true;pallet.carColor=pick(["#7d3c2e","#4a5d6b","#6b6b3a","#5b4a68","#71563a"]);
     toast("🚗 Pegue o carro DE LADO e leve para a prensa!",2800);
@@ -2278,7 +2282,7 @@ function newMission(forceType){
   if(type==="container"){
     var shipT=TARGETS.filter(function(t){return t.ship;})[0];
     if(shipT)mission.target=shipT;
-    mission.pay=Math.round(420*((LOC&&LOC.payMul)||1));
+    mission.pay=CRANE_PAY; /* conteiner segue R$ 1.000 */
     mission.cargo={name:"Contêiner pesado",colors:[pick(["#c0392b","#2471a3","#1e8449","#d4820a"])],mul:1};
     spawnPallet(spawn[0],spawn[1],Math.PI/2,mission.cargo);
     pallet.isContainer=true;
@@ -2888,12 +2892,12 @@ function updateMissionHUD(){
   if(mission.type==="truck"){
     if(mission.phase==="tarp"){
       el.missionTitle.textContent="🚛 Lonando a carga · 8/8";
-      el.missionSub.innerHTML="Amarrando a lona · <b>8/8 paletes</b>";
+      el.missionSub.innerHTML="Amarrando a lona · <b>8/8 paletes</b> · "+fmtMoney(mission.pay)+" cada";
     }else if(pallet.attached){
-      el.missionTitle.textContent="🚛 No baú · "+mission.count+"/8";
+      el.missionTitle.textContent="🚛 No baú · "+mission.count+"/8 · "+fmtMoney(mission.pay);
       el.missionSub.innerHTML=mission.cargo.name+" · carregue pelo <b>lado aceso</b>";
     }else{
-      el.missionTitle.textContent="🚛 Caminhão · "+mission.count+"/8";
+      el.missionTitle.textContent="🚛 Caminhão · "+mission.count+"/8 · "+fmtMoney(mission.pay);
       el.missionSub.innerHTML="Pegue o palete separado · faltam <b>"+(8-mission.count)+"</b>";
     }
     document.getElementById("missionIcon").style.background="#2b7fd4";
@@ -2911,9 +2915,8 @@ function updateMissionHUD(){
   }
   if(mission.type==="organize"){
     var lv=["baixo","médio","alto"][mission.slot?mission.slot.level:0];
-    el.missionTitle.textContent=pallet.attached?
-      "🗄️ Prateleira ("+lv+") · "+mission.count+"/4":
-      "🗄️ Organize · "+mission.count+"/4";
+    el.missionTitle.textContent=(pallet.attached?
+      "🗄️ Prateleira ("+lv+") · ":"🗄️ Organize · ")+mission.count+"/4 · "+fmtMoney(mission.pay);
     el.missionSub.innerHTML=pallet.attached?
       "Baixe na <b>vaga acesa</b> do nível "+lv:
       "Pegue e organize na prateleira · faltam <b>"+(4-mission.count)+"</b>";
@@ -2922,9 +2925,8 @@ function updateMissionHUD(){
   }
   if(mission.type==="descarregar"){
     var dsec=atacSector(mission.sector);
-    el.missionTitle.textContent=pallet.attached?
-      "🚛 "+mission.cargo.name+" → "+dsec.name+" · "+mission.count+"/4":
-      "🚛 Pegue na doca · "+mission.count+"/4";
+    el.missionTitle.textContent=(pallet.attached?
+      "🚛 "+mission.cargo.name+" → "+dsec.name+" · ":"🚛 Pegue na doca · ")+mission.count+"/4 · "+fmtMoney(mission.pay);
     el.missionSub.innerHTML=mission.cargo.name+" → <b>setor de "+dsec.name+"</b> · "+fmtMoney(mission.pay);
     document.getElementById("missionIcon").style.background=mission.target.color;
     return;
@@ -2939,9 +2941,8 @@ function updateMissionHUD(){
     return;
   }
   if(mission.type==="doca"){
-    el.missionTitle.textContent=pallet.attached?
-      "🚛 "+mission.target.name+" · "+mission.count+"/4":
-      "🚛 Pegue o palete · "+mission.count+"/4";
+    el.missionTitle.textContent=(pallet.attached?
+      "🚛 "+mission.target.name+" · ":"🚛 Pegue o palete · ")+mission.count+"/4 · "+fmtMoney(mission.pay);
     var dtHud=dockTruckByName(mission.target.name);
     el.missionSub.innerHTML="Leve <b>4 paletes</b> para a "+mission.target.name+
       (dtHud?" · caminhão <b>"+dtHud.loaded.length+"/6</b>":"");
@@ -4079,8 +4080,7 @@ function update(dt){
     }
     if(placeDone){
       pallet.attached=false;pallet.placeReady=false;
-      var gainP=Math.round((mission.type==="truck"?75:60+mission.slot.level*40)*
-        (0.45+0.55*pallet.integrity/100));
+      var gainP=CARGO_PAY; /* v36: cada palete R$ 600 */
       addMoney(gainP,mission.type==="truck"?"palete no caminhão do portão":"palete organizado na prateleira");deliveries++;
       spawnParticles(placeTarget.x,1.6,placeTarget.z,"#7be495",22,3.6,3);
       if(mission.type==="truck"){
@@ -4126,7 +4126,7 @@ function update(dt){
         pallet.attached=false;pallet.reattach=1.1;
         if(!shelfDone)pallet.y=0;
         if(mission.type==="descarregar"&&inTarget(pallet.x,pallet.z)){
-          var gainX=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100));
+          var gainX=CARGO_PAY; /* v36: cada palete R$ 600 */
           addMoney(gainX,"palete descarregado no setor");deliveries++;mission.count++;
           rewardPop("+"+fmtMoney(gainX));
           playJingle(true);
@@ -4141,7 +4141,7 @@ function update(dt){
           }
         }else if(LOC&&LOC.id==="atacadao"&&inTarget(pallet.x,pallet.z)&&
                  (mission.type==="repor"||mission.type==="normal"||mission.type==="fragile"||mission.type==="urgent")){
-          var gainA=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100))+(mission.urgent>0?110:0);
+          var gainA=CARGO_PAY+(mission.urgent>0?110:0); /* R$ 600 + bonus urgente */
           addMoney(gainA,"entrega no atacadão");deliveries++;
           rewardPop("+"+fmtMoney(gainA));
           if(mission.type==="repor"&&mission.empty){
@@ -4155,7 +4155,7 @@ function update(dt){
           newMission();
         }else if(mission.type==="doca"&&inTarget(pallet.x,pallet.z)){
           addToDockTruck(dockTruckByName(mission.target.name),pallet.cargo);
-          var gainD=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100));
+          var gainD=CARGO_PAY; /* v36: cada palete R$ 600 */
           addMoney(gainD,"palete na "+mission.target.name);deliveries++;mission.count++;
           rewardPop("+"+fmtMoney(gainD));
           playJingle(true);
@@ -4171,11 +4171,11 @@ function update(dt){
         }else if(mission.type==="prensa"&&inTarget(pallet.x,pallet.z)){
           /* o ímã pega, leva à prensa, amassa e só então paga */
           pallet.hidden=true;
-          startPressAnim(Math.round(mission.pay*(0.45+0.55*pallet.integrity/100)));
+          startPressAnim(CARGO_PAY); /* v36: cada carro R$ 600 */
           updateMissionHUD();
         }else if(shelfDone||(inTarget(pallet.x,pallet.z)&&mission.type!=="shelf"&&mission.type!=="truck"&&mission.type!=="organize")){
           if(!shelfDone)addToDockTruck(dockTruckByName(mission.target.name),pallet.cargo);
-          var gain=Math.round(mission.pay*(0.45+0.55*pallet.integrity/100));
+          var gain=mission.pay; /* v36: R$ 600 (conteiner R$ 1.000), igual ao HUD */
           var urgentBonus=mission.urgent>0?110:0;
           gain+=urgentBonus;
           addMoney(gain,"carga entregue na "+mission.target.name);deliveries++;
@@ -7936,7 +7936,7 @@ var BERTH_X=[-72,0,72];
 var CRANE_BAYS=[-19.5,-13,-6.5,0,6.5,13,19.5];
 var CRANE_ROWS=[-31.6,-33.9];
 var CRANE_DECK_Y=3.75,CRANE_PICK_Z=-11,CRANE_TRAILER_Y=1.15,CRANE_CONT_TOP=3.05;
-var CRANE_PAY=1000; /* v34: cada contêiner R$ 1.000 direto no banco (o seu e o dos colegas) */
+var CRANE_PAY=1000; /* v36: contêiner do Porto segue R$ 1.000 (o seu e o dos colegas); demais cargas R$ 600 */
 var crane={x:0,z:CRANE_PICK_Z,y:9,vx:0,vz:0,vy:0,carrying:false,color:"#2471a3",slot:null,resting:false};
 var shipStacks=[]; /* [bay][row] = [cores empilhadas] */
 /* Navio vivo: carrega um ciclo de conteineres, buzina, solta os cabos,
@@ -10594,11 +10594,10 @@ function setupAtacMission(forceType){
   missionsSinceTruck++;
   if(type==="descarregar"){
     var secs=ATAC_SECTORS.slice().sort(function(){return Math.random()-0.5;}).slice(0,4);
-    mission={type:type,target:atacSectorTarget(secs[0].id),pay:120,
+    mission={type:type,target:atacSectorTarget(secs[0].id),pay:CARGO_PAY,
       cargo:atacCargo(pick(atacProductsOf(secs[0].id))),
       urgent:0,gateIdx:0,fragile:false,count:0,total:4,slot:null,slots:[],phase:"",
       sector:secs[0].id,queue:secs.map(function(sec){return pick(atacProductsOf(sec.id)).id;})};
-    mission.pay=150;
     nextAtacDocaPallet();
     toast("🚛 Descarregue o caminhão: 4 paletes, cada um no seu setor",3000);
     return;
@@ -10626,8 +10625,7 @@ function setupAtacMission(forceType){
   var spots=[[25.2,0],[22,14.5],[24,7],[24,-7]];
   var spot=pick(spots),tries=0;
   while(tries<12&&dist2(spot[0],spot[1],player.x,player.z)<7){spot=pick(spots);tries++;}
-  var d=dist2(spot[0],spot[1],target.x,target.z);
-  var pay=Math.round(((type==="fragile"?155:120)+d*4.3+(type==="urgent"?60:0))/5)*5;
+  var pay=CARGO_PAY; /* v36: toda carga R$ 600 */
   mission={type:type,target:target,pay:pay,cargo:atacCargo(prod),
     urgent:type==="urgent"?50:0,gateIdx:0,fragile:type==="fragile",
     count:0,total:0,slot:null,slots:[],phase:"",sector:sec.id,empty:empty};
@@ -10643,23 +10641,22 @@ function nextAtacDocaPallet(){
   mission.sector=sec.id;
   mission.cargo=atacCargo(prod);
   mission.target=atacSectorTarget(sec.id);
-  var d=dist2(25.2,0,mission.target.x,mission.target.z);
-  mission.pay=Math.round((110+d*3.3)/5)*5;
+  mission.pay=CARGO_PAY; /* v36: cada palete R$ 600 */
   spawnPallet(25.2,0,Math.PI/2,mission.cargo);
   updateMissionHUD();
 }
 
 var LOCATIONS={
-  galpao:{id:"galpao",name:"Galpão Central",icon:"🏭",payMul:1,outdoor:false,
+  galpao:{id:"galpao",name:"Galpão Central",icon:"🏭",outdoor:false,
     badge:"Galpão Central · Turno da manhã",title:"Turno no Galpão",
-    desc:"<b>3 caminhões nas docas</b> com os <b>3 colegas</b> carregando junto — <b>cada carga cai direto na sua conta do banco</b> 🏦. <b>Estoque Fundo largo e sem funcionário</b> (colegas à esquerda, você à direita) e <b>Área Nova</b> pelo portão. Olho na 🔋!",
+    desc:"<b>3 caminhões nas docas</b> com os <b>3 colegas</b> carregando junto — <b>cada carga vale R$ 600</b> e cai direto na sua conta do banco 🏦. <b>Estoque Fundo largo e sem funcionário</b> (colegas à esquerda, você à direita) e <b>Área Nova</b> pelo portão. Olho na 🔋!",
     bounds:{x:29.2,xMin:-44.6,zMin:-29.5,zMax:33.9},spawn:[-16,0],carSpot:{x:6,z:28.9,dir:1},
     obstacles:GALPAO_WORLD.obstacles,barrels:GALPAO_WORLD.barrels,cones:GALPAO_WORLD.cones,
     targets:GALPAO_WORLD.targets,spawns:GALPAO_WORLD.spawns,charger:GALPAO_WORLD.charger,
     cargos:CARGOS},
-  distribuidora:{id:"distribuidora",name:"Grande Distribuidora",icon:"🏬",payMul:1.15,outdoor:false,
+  distribuidora:{id:"distribuidora",name:"Grande Distribuidora",icon:"🏬",outdoor:false,
     badge:"Distribuidora · Centro de distribuição",title:"Grande Distribuidora",
-    desc:"Estoque gigante e docas movimentadas: leve <b>4 paletes</b> para a doca, organize o estoque alto e cuide das cargas frágeis. Paga <b>15% a mais</b> que o galpão!",
+    desc:"Estoque gigante e docas movimentadas: leve <b>4 paletes</b> para a doca, organize o estoque alto e cuide das cargas frágeis. <b>Cada carga vale R$ 600</b> direto no banco!",
     bounds:{x:32.2,zMin:-22.2,zMax:22.2},spawn:[-24,0],carSpot:{x:-29,z:-14,dir:1},
     charger:{x:-28,z:14.5,w:5,d:3.6},
     targets:[
@@ -10680,9 +10677,9 @@ var LOCATIONS={
     ],
     firstMission:"doca",
     pool:[["doca",22],["normal",24],["shelf",14],["fragile",10],["urgent",12],["color",10]]},
-  patio:{id:"patio",name:"Pátio de Carros Abandonados",icon:"🚗",payMul:1.25,outdoor:true,
+  patio:{id:"patio",name:"Pátio de Carros Abandonados",icon:"🚗",outdoor:true,
     badge:"Ferro-velho · Pátio de carros",title:"Pátio de Carros",
-    desc:"Carros abandonados por todo lado: pegue um <b>carro de sucata</b> com os garfos e leve para a <b>prensa</b>, organize motores e peças. Paga <b>25% a mais</b>!",
+    desc:"Carros abandonados por todo lado: pegue um <b>carro de sucata</b> com os garfos e leve para a <b>prensa</b>, organize motores e peças. <b>Cada carga vale R$ 600</b> direto no banco!",
     bounds:{x:32.2,zMin:-22.2,zMax:31.2},spawn:[-16,4],carSpot:{x:-18,z:27,dir:1},
     charger:{x:-27,z:22,w:5,d:3.6},
     targets:[
@@ -10701,7 +10698,7 @@ var LOCATIONS={
     ],
     firstMission:"prensa",
     pool:[["prensa",26],["normal",30],["fragile",12],["urgent",14],["color",8]]},
-  porto:{id:"porto",name:"Porto",icon:"🚢",payMul:1.4,outdoor:true,
+  porto:{id:"porto",name:"Porto",icon:"🚢",outdoor:true,
     badge:"Porto ampliado · 3 guindastes · 3 navios",title:"Porto — 3 Guindastes",
     desc:"Porto <b>ampliado</b>: <b>3 guindastes iguais</b> carregando <b>3 navios ao mesmo tempo</b>. Você opera o guindaste <b>do meio</b> e os colegas carregam os navios dos lados, com caminhão e manobra de chegada e partida em cada berço. <b>Cada contêiner vale R$ 1.000</b> e cai direto na sua conta do banco — o seu e o dos colegas. A <b>câmera alta</b> mostra os três berços de uma vez!",
     bounds:{x:112,zMin:-22.2,zMax:22.2},spawn:[0,-4],carSpot:{x:-29,z:18,dir:1},
@@ -10719,9 +10716,9 @@ var LOCATIONS={
     ],
     firstMission:"crane",
     pool:[["crane",100]]},
-  atacadao:{id:"atacadao",name:"Atacadão",icon:"🛒",payMul:1.05,outdoor:false,
+  atacadao:{id:"atacadao",name:"Atacadão",icon:"🛒",outdoor:false,
     badge:"Atacadão · Loja e estoque",title:"Atacadão",
-    desc:"<b>Descarregue o caminhão</b> na doca e leve cada palete ao <b>setor certo</b> — bebidas, mercearia, limpeza, higiene e frios. <b>Reponha a prateleira</b> que esvaziou e desvie dos clientes com carrinho!",
+    desc:"<b>Descarregue o caminhão</b> na doca e leve cada palete ao <b>setor certo</b> — bebidas, mercearia, limpeza, higiene e frios. <b>Reponha a prateleira</b> que esvaziou e desvie dos clientes com carrinho! <b>Cada carga vale R$ 600</b> direto no banco.",
     bounds:{x:32.2,zMin:-22.2,zMax:22.2},spawn:[20,8],carSpot:{x:29,z:18,dir:-1},
     charger:{x:28,z:-18,w:5,d:3.6},
     targets:[
@@ -10741,9 +10738,9 @@ var LOCATIONS={
     ],
     firstMission:"descarregar",
     pool:[["descarregar",30],["repor",34],["fragile",14],["urgent",12],["normal",10]]},
-  obra:{id:"obra",name:"Obra",icon:"🏗️",payMul:1.2,outdoor:true,
+  obra:{id:"obra",name:"Obra",icon:"🏗️",outdoor:true,
     badge:"Obra · Prédio em construção",title:"Obra",
-    desc:"Leve <b>cimento, tijolos e vigas</b> para a obra e <b>suba o material no andaime</b>. Terreno de terra, cones e guindaste girando. Paga <b>20% a mais</b>!",
+    desc:"Leve <b>cimento, tijolos e vigas</b> para a obra e <b>suba o material no andaime</b>. Terreno de terra, cones e guindaste girando. <b>Cada carga vale R$ 600</b> direto no banco!",
     bounds:{x:32.2,zMin:-22.2,zMax:22.2},spawn:[-18,12],carSpot:{x:-29,z:18,dir:1},
     charger:{x:28,z:18,w:5,d:3.6},
     targets:[
@@ -12356,7 +12353,7 @@ function drawDrivingScene(t){
 
 /* ---------- fluxo: menu, troca de local, descanso ---------- */
 function demoPallet(){
-  mission={type:"normal",target:LOC.targets[0],pay:180,cargo:LOC.cargos[0],
+  mission={type:"normal",target:LOC.targets[0],pay:CARGO_PAY,cargo:LOC.cargos[0],
     urgent:0,gateIdx:0,fragile:false,count:0,total:0,slot:null,slots:[],phase:""};
   spawnPallet(player.x+6.5,player.z,Math.PI/2,LOC.cargos[0]);
   updateMissionHUD();
