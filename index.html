@@ -501,7 +501,7 @@
       <button class="locBtn sel" data-loc="galpao"><span class="ic">🏭</span><b>Galpão</b><small>caminhão e prateleiras</small></button>
       <button class="locBtn" data-loc="distribuidora"><span class="ic">🏬</span><b>Distribuidora</b><small>docas e estoque gigante</small></button>
       <button class="locBtn" data-loc="patio"><span class="ic">🚗</span><b>Pátio de Carros</b><small>carros abandonados</small></button>
-      <button class="locBtn" data-loc="porto"><span class="ic">🚢</span><b>Porto</b><small>guindaste do porto</small></button>
+      <button class="locBtn" data-loc="porto"><span class="ic">🚢</span><b>Porto</b><small>3 guindastes · 3 navios</small></button>
       <button class="locBtn" data-loc="atacadao"><span class="ic">🛒</span><b>Atacadão</b><small>produtos e clientes</small></button>
       <button class="locBtn" data-loc="obra"><span class="ic">🏗️</span><b>Obra</b><small>material de construção</small></button>
     </div>
@@ -518,14 +518,14 @@
     <button class="bigBtn" id="btnStart">▶ Começar o turno</button>
     <div id="openHint">No iPhone, abra no <b>Safari</b> com o aparelho deitado. Se a tela não girar sozinha, o jogo já vem deitado: vire o iPhone de lado. Para tela cheia, sem as barras do Safari: <b>Compartilhar → Adicionar à Tela de Início</b>.</div>
   </div>
-  <div id="versionSeal">v33 • fundo largo sem funcionário • colegas à esquerda, você à direita • cabine do guindaste completa</div>
+  <div id="versionSeal">v34 • Porto ampliado: 3 guindastes, 3 navios • cada contêiner R$ 1.000 direto no banco</div>
 </div>
 
 <div class="overlay hidden" id="pauseMenu">
   <div class="card">
     <span class="badge">Pausa</span>
     <h1>Turno <span>pausado</span></h1>
-    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e o botão grande <b>👁 1ª PESSOA</b> (embaixo, no meio) entra na cabine — toque de novo para voltar à câmera externa. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Nas <b>3 docas</b> tem caminhão sendo carregado pelos colegas ao mesmo tempo — ajude levando palete para a doca. <b>Cada carga paga direto na sua conta do banco</b>, inclusive a dos colegas. Cuidado: bater com carga danifica o palete e reduz o pagamento.</p>
+    <p>Dirija com os botões na tela ou com <b>W A S D</b>. <b>R/F</b> sobe e desce os garfos, <b>Espaço</b> freia e o botão grande <b>👁 1ª PESSOA</b> (embaixo, no meio) entra na cabine — toque de novo para voltar à câmera externa. <b>Arraste o dedo</b> para girar a câmera e faça <b>pinça com 2 dedos</b> para o <b>zoom</b>; toque 2x volta atrás. No caminhão, carregue os <b>8 paletes</b> pelo lado aceso, subindo até a altura do baú; depois a carga é lonada e o motorista sai. Nas <b>3 docas</b> tem caminhão sendo carregado pelos colegas ao mesmo tempo — ajude levando palete para a doca. <b>Cada carga paga direto na sua conta do banco</b>, inclusive a dos colegas. Cuidado: bater com carga danifica o palete e reduz o pagamento. No <b>Porto ampliado</b> são <b>3 guindastes e 3 navios ao mesmo tempo</b>: você opera o do meio e os colegas carregam os navios dos lados — <b>cada contêiner vale R$ 1.000</b> e cai direto na sua conta do banco, inclusive os dos colegas. A câmera alta mostra os três berços de uma vez.</p>
     <div class="qualityRow"><span class="qLbl">Gráfico</span><button class="qBtn" id="pqLeve">🌿 Leve</button><button class="qBtn sel" id="pqRealista">✨ Realista</button></div>
     <button class="bigBtn" id="btnResume">▶ Continuar trabalhando</button>
     <button class="ghostBtn" id="btnEndShift">🏁 Encerrar o turno</button>
@@ -2309,9 +2309,9 @@ function startShift(){
     pallet.hidden=true;pallet.attached=false;
     player.x=0;player.z=-4;player.angle=Math.PI;player.speed=0;
     setControlLabels(true);
-    camSmooth=[0,17.5,11];lookSmooth=[0,4.5,-22];
+    camSmooth=[0,20,17];lookSmooth=[0,4.5,-22];
     updateMissionHUD();
-    toast("🏗️ Turno no guindaste! Pegue o contêiner do caminhão",3200);
+    toast("🏗️ 3 guindastes, 3 navios! Você no meio · R$ 1.000/contêiner",3400);
     showFpHint(); /* aponta o botão grande: cabine em 1 toque */
   }else{
     setControlLabels(false);
@@ -2463,7 +2463,7 @@ function cycleCamera(){
   camMode=(camMode+1)%3;
   resetCamera();updateFpButton();
   if(isCraneMode())
-    toast(camMode===0?"📷 Câmera do cais — arraste a tela para girar":camMode===1?"📷 Câmera alta do porto":"👁 Cabine do guindaste — arraste p/ olhar p/ baixo",1900);
+    toast(camMode===0?"📷 Câmera do cais — arraste a tela para girar":camMode===1?"📷 Câmera alta — os 3 guindastes e os 3 navios":"👁 Cabine do guindaste — arraste p/ olhar p/ baixo",1900);
   else if(state==="driving")
     toast(camMode===2?"👁 Dentro do carro — arraste p/ olhar":"📷 Câmera externa do carro",1900);
   else
@@ -2856,7 +2856,7 @@ function updateMissionHUD(){
     if(typeof ship!=="undefined"&&!shipDocked()){
       el.missionTitle.textContent=ship.phase==="depart"?"🚢 Navio partindo…":
         ship.phase==="away"?"🌊 Aguardando outro navio…":"🚢 Navio chegando p/ atracar…";
-      el.missionSub.innerHTML="O guindaste espera a manobra terminar";
+      el.missionSub.innerHTML="Seu navio manobrando · <b>colegas seguem carregando e pagando</b>";
       document.getElementById("missionIcon").style.background="#2b7fd4";
       return;
     }
@@ -2864,8 +2864,8 @@ function updateMissionHUD(){
       "🏗️ Contêiner → navio · "+fmtMoney(CRANE_PAY):
       "🏗️ Pegue o contêiner do caminhão · "+fmtMoney(CRANE_PAY);
     el.missionSub.innerHTML=crane.carrying?
-      "Coloque na <b>vaga marcada</b> do navio":
-      "Desça o <b>spreader</b> sobre o contêiner";
+      "Vaga marcada do <b>navio do meio</b> · colegas pagam junto":
+      "Você no <b>guindaste do meio</b> · desça o <b>spreader</b>";
     document.getElementById("missionIcon").style.background="#2b7fd4";
     return;
   }
@@ -2976,9 +2976,9 @@ function updateHUD(dt){
     el.cargoBar.classList.add("hidden");
     var chint="";
     if(typeof ship!=="undefined"&&!shipDocked()){
-      chint=ship.phase==="depart"?"🚢 Soltando cabos · rebocador afastando o navio":
-        ship.phase==="away"?"🌊 Berço livre · outro navio a caminho":
-        "⚓ Rebocador ajudando o navio a atracar";
+      chint=ship.phase==="depart"?"🚢 Seu navio partindo · colegas seguem nos outros dois":
+        ship.phase==="away"?"🌊 Berço do meio livre · outro navio a caminho":
+        "⚓ Rebocador atracando seu navio · colegas trabalhando";
     }else if(crane.carrying){
       var sd=crane.slot?dist2(crane.x,crane.z,crane.slot.x,crane.slot.z):99;
       if(crane.y-1.9<7.5&&sd>3)chint="⬆ Suba o cabo para passar sobre o navio";
@@ -6934,10 +6934,11 @@ function frameInner(ts){
   var fx=Math.sin(player.angle),fz=Math.cos(player.angle);
   var desired,look,snap=false;
   if((state==="menu"||state==="ended")&&isCraneMode()){
-    /* vitrine do Porto: guindaste, cais e navio de uma vez */
-    var a2=Math.sin(t*0.11)*0.38;
-    desired=[Math.sin(a2)*30,15.5,-20+Math.cos(a2)*30];
-    look=[0,4.5,-21];
+    /* vitrine do Porto ampliado: os 3 guindastes e os 3 navios
+       lado a lado no cais comprido, de uma vez */
+    var a2=Math.sin(t*0.09)*0.42;
+    desired=[Math.sin(a2)*30,31,26+Math.cos(a2)*26];
+    look=[0,4.0,-23];
   }else if(state==="menu"||state==="ended"||state==="home"){
     var a=t*0.16;
     desired=[player.x+Math.sin(a)*11.5,5.6,player.z+Math.cos(a)*11.5];
@@ -6971,11 +6972,13 @@ function frameInner(ts){
             desired[2]+Math.cos(cyaw)*Math.cos(cpitch)*12];
       snap=true;
     }else{
-      var focusX=crane.x*0.72;
-      var cDist=(camMode===1?23:31)*camZoom;
-      var cH=(camMode===1?21:16.5)*(0.7+0.3*camZoom);
+      /* camera alta = panorama dos 3 bercos; externa = seu guindaste
+         com os colegas aparecendo nas bordas (pinca afasta mais) */
+      var focusX=camMode===1?crane.x*0.22:crane.x*0.72;
+      var cDist=(camMode===1?90:34)*camZoom;
+      var cH=(camMode===1?54:18)*(0.7+0.3*camZoom);
       desired=[focusX+Math.sin(camYawOffset)*cDist,
-               clamp(cH+camHeightOffset*camZoom,6,30),
+               clamp(cH+camHeightOffset*camZoom,6,camMode===1?74:32),
                -21+Math.cos(camYawOffset)*cDist];
       look=[focusX,4.2,-21.5];
     }
@@ -7068,7 +7071,7 @@ function frameInner(ts){
     fov=(isCraneMode()?1.44:1.22)+(aspect<1?0.08:0);
     fov=clamp(fov*camZoom,0.42,1.46); /* zoom do operador (pinca) */
   }
-  VP=matMul(matId(),matPersp(fov,aspect,camMode===2?0.07:0.30,165),matLook(camPos,lookSmooth,[0,1,0])); /* perto curto na cabine: nada cortado atravessando o olho */
+  VP=matMul(matId(),matPersp(fov,aspect,camMode===2?0.07:0.30,isCraneMode()?300:165),matLook(camPos,lookSmooth,[0,1,0])); /* perto curto na cabine: nada cortado atravessando o olho */
   /* céu clareia ao sair para o pátio */
   var skyF=(state==="driving"||state==="home")?1:(!LOC||LOC.id==="galpao"?clamp((player.z-16)/9,0,1):(LOC.outdoor?1:0));
   gl.clearColor(lerp(0.13,0.55,skyF),lerp(0.16,0.76,skyF),lerp(0.19,0.90,skyF),1);
@@ -7089,7 +7092,7 @@ function frameInner(ts){
   var GR={galpao:[1.16,1.10,1.02,0.34,1.03,1.0,0.94,34,102],
     distribuidora:[1.08,1.08,1.02,0.30,0.97,1.0,1.05,36,105],
     patio:[1.08,1.08,1.02,0.30,1.04,0.99,0.90,38,98],
-    porto:[1.14,1.06,1.0,0.30,0.96,1.0,1.04,34,92],
+    porto:[1.14,1.06,1.0,0.30,0.96,1.0,1.04,58,225], /* nevoa longe: panorama dos 3 bercos limpo */
     atacadao:[1.13,1.06,1.05,0.24,1.0,1.02,1.0,38,108],
     obra:[1.06,1.07,1.02,0.30,1.05,1.0,0.92,40,100],
     rua:[1.12,1.05,1.02,0.26,1.02,1.0,0.96,42,105]};
@@ -7740,16 +7743,23 @@ document.getElementById("btnGoHome").addEventListener("click",function(){goToDes
 
 
 /* ============================================================
-   PORTO — o funcionário opera o GUINDASTE (não a empilhadeira):
-   move o guindaste sobre os trilhos (◀ ▶), o carrinho vai do cais
-   ao navio (Navio/Cais) e o cabo sobe/desce o spreader. Pega o
-   contêiner do caminhão bem encaixado, leva até o navio e coloca
-   na vaga marcada, empilhando. Só contêiner no navio.
+   PORTO AMPLIADO (v34) — 3 guindastes iguais, 3 navios ao mesmo
+   tempo, um em cada berço (centros em x=-72, 0, +72 num cais bem
+   mais comprido). O jogador opera o guindaste DO MEIO (◀ ▶ nos
+   trilhos, Navio/Cais no carrinho, Cabo no spreader); os colegas
+   operam os dos lados com a mesma rotina: caminhão chega, pega o
+   contêiner, coloca na vaga do navio deles, navio lota, buzina,
+   parte com rebocador e outro atraca. Cada contêiner — do
+   jogador e dos colegas — vale R$ 1.000 direto na conta do banco.
+   As globais ship/crane/pickup/shipStacks são as do jogador; os
+   berços laterais guardam as suas e reusam as mesmas funções de
+   navio/desenho trocando as globais por um instante (withBerth).
    ============================================================ */
+var BERTH_X=[-72,0,72];
 var CRANE_BAYS=[-19.5,-13,-6.5,0,6.5,13,19.5];
 var CRANE_ROWS=[-31.6,-33.9];
 var CRANE_DECK_Y=3.75,CRANE_PICK_Z=-11,CRANE_TRAILER_Y=1.15,CRANE_CONT_TOP=3.05;
-var CRANE_PAY=580; /* v32: contêiner valendo mais */
+var CRANE_PAY=1000; /* v34: cada contêiner R$ 1.000 direto no banco (o seu e o dos colegas) */
 var crane={x:0,z:CRANE_PICK_Z,y:9,vx:0,vz:0,vy:0,carrying:false,color:"#2471a3",slot:null,resting:false};
 var shipStacks=[]; /* [bay][row] = [cores empilhadas] */
 /* Navio vivo: carrega um ciclo de conteineres, buzina, solta os cabos,
@@ -7757,7 +7767,7 @@ var shipStacks=[]; /* [bay][row] = [cores empilhadas] */
    e amarra — so entao o guindaste volta a trabalhar nele. */
 var SHIP_CYCLE=8,SHIP_HULLS=["#7d3c2e","#24506e","#33523f","#5b3a63","#74551f"];
 var ship={phase:"docked",t:0,x:0,z:-33,ry:0,moor:1,loaded:0,speed:0,
-  hull:0,wake:[],wakeT:0,horned:false,gullT:6,smokeT:0};
+  hull:0,wake:[],wakeT:0,horned:false,gullT:6,smokeT:0,cx:0,mine:true};
 function shipDocked(){return ship.phase==="docked";}
 function shipHorn(long){
   tone(98,long?1.5:0.7,"sawtooth",0.20,0,92);
@@ -7776,7 +7786,7 @@ function craneNextSlot(){
     for(var r=0;r<CRANE_ROWS.length;r++){
       var st=shipStacks[b][r];
       if(st.length<3)return{bay:b,row:r,level:st.length,
-        x:CRANE_BAYS[b],z:CRANE_ROWS[r],baseY:CRANE_DECK_Y+st.length*1.95};
+        x:(ship.cx||0)+CRANE_BAYS[b],z:CRANE_ROWS[r],baseY:CRANE_DECK_Y+st.length*1.95};
     }
   return null;
 }
@@ -7791,22 +7801,25 @@ function cranePrefillShip(){
         shipStacks[b][r].push(CONT_COLORS[(b*3+r*2+lv+ship.hull*2)%CONT_COLORS.length]);
 }
 function craneSpawnPickup(first){
+  var cx=ship.cx||0;
   pickup.color=pick(CONT_COLORS);
   pickup.taken=false;pickup.speed=0;
-  if(first){pickup.x=0;pickup.truckX=0;pickup.state="wait";}
+  if(first){pickup.x=cx;pickup.truckX=cx;pickup.state="wait";}
   else{
-    pickup.x=Math.round((Math.random()*36-18)*2)/2;
-    pickup.truckX=-40;pickup.state="in";
+    pickup.x=cx+Math.round((Math.random()*36-18)*2)/2;
+    pickup.truckX=cx-34;pickup.state="in";
   }
 }
 function resetCrane(){
   ship.phase="docked";ship.t=0;ship.x=0;ship.z=-33;ship.ry=0;
   ship.moor=1;ship.loaded=0;ship.speed=0;ship.wake=[];ship.horned=false;
+  ship.cx=0;ship.mine=true;
   cranePrefillShip();
   crane={x:0,z:CRANE_PICK_Z,y:9,vx:0,vz:0,vy:0,carrying:false,
     color:"#2471a3",slot:null,resting:false};
   craneSpawnPickup(true);
   crane.slot=craneNextSlot();
+  resetSideBerths(); /* colegas recomecam junto, ja com navio atracado */
 }
 resetCrane();
 /* altura do "chão" embaixo do spreader/contêiner: nada atravessa
@@ -7820,11 +7833,11 @@ function craneFloorY(){
        Math.abs(crane.z-CRANE_PICK_Z)<1.3)
       f=Math.max(f,CRANE_CONT_TOP);
   }
-  if(shipDocked()&&Math.abs(crane.x)<27.5&&crane.z<-28.4&&crane.z>-37.6){
+  if(shipDocked()&&Math.abs(crane.x-(ship.cx||0))<27.5&&crane.z<-28.4&&crane.z>-37.6){
     f=Math.max(f,CRANE_DECK_Y);
     for(var b=0;b<CRANE_BAYS.length;b++)
       for(var r=0;r<CRANE_ROWS.length;r++)
-        if(Math.abs(crane.x-CRANE_BAYS[b])<3.15&&Math.abs(crane.z-CRANE_ROWS[r])<1.18)
+        if(Math.abs(crane.x-(ship.cx||0)-CRANE_BAYS[b])<3.15&&Math.abs(crane.z-CRANE_ROWS[r])<1.18)
           f=Math.max(f,CRANE_DECK_Y+shipStacks[b][r].length*1.95);
   }
   return f;
@@ -7842,10 +7855,13 @@ function shipLocal(lx,lz){
 function startShipDeparture(){
   ship.phase="depart";ship.t=0;ship.horned=false;ship.speed=0;
   crane.slot=null;
-  addMoney(1500,"navio carregado — bônus");
-  toast("🚢 NAVIO CARREGADO! Bônus de "+fmtMoney(1500)+" no banco — soltando os cabos…",3600);
-  playJingle(true);
-  updateMissionHUD();
+  addMoney(1500,ship.mine?"seu navio carregado — bônus":
+    "navio do colega carregado — bônus");
+  if(ship.mine){
+    toast("🚢 NAVIO CARREGADO! Bônus de "+fmtMoney(1500)+" no banco — soltando os cabos…",3600);
+    playJingle(true);
+    updateMissionHUD();
+  }else rewardPop("🚢 +"+fmtMoney(1500)+" 🏦");
 }
 function smooth01(v){v=clamp(v,0,1);return v*v*(3-2*v);}
 function updateShip(dt){
@@ -7862,9 +7878,10 @@ function updateShip(dt){
     }
   }
   if(ship.phase==="docked"){
-    ship.x=0;ship.z=-33;ship.ry=0;ship.moor=1;ship.speed=0;
+    ship.x=ship.cx||0;ship.z=-33;ship.ry=0;ship.moor=1;ship.speed=0;
     ship.gullT-=dt;
-    if(ship.gullT<=0){ship.gullT=7+Math.random()*9;if(Math.random()<0.6)gullCry();}
+    if(ship.gullT<=0){ship.gullT=7+Math.random()*9;
+      if(ship.mine&&Math.random()<0.6)gullCry();}
     return;
   }
   ship.t+=dt;
@@ -7880,12 +7897,12 @@ function updateShip(dt){
   ship.wake.forEach(function(w){w.age+=dt;});
   ship.wake=ship.wake.filter(function(w){return w.age<9;});
   if(ship.phase==="depart"){
-    if(!ship.horned&&t>0.5){ship.horned=true;shipHorn(true);}
+    if(!ship.horned&&t>0.5){ship.horned=true;if(ship.mine)shipHorn(true);}
     ship.moor=1-smooth01((t-0.9)/1.9);            /* cabos soltos */
     if(t<3.0){ship.speed=0;}
     else if(t<6.2){                              /* rebocador afasta do cais */
       var k=smooth01((t-3.0)/3.2);
-      ship.z=-33-11*k;ship.x=-2.5*k;ship.ry=-0.10*k;ship.speed=3.4*k;
+      ship.z=-33-11*k;ship.x=(ship.cx||0)-2.5*k;ship.ry=-0.10*k;ship.speed=3.4*k;
     }else{                                       /* gira e navega p/ horizonte */
       var k2=smooth01((t-6.2)/3.4);
       ship.ry=lerp(-0.10,-0.64,k2);
@@ -7895,46 +7912,54 @@ function updateShip(dt){
     }
     if(t>13.5){
       ship.phase="away";ship.t=0;ship.speed=0;ship.wake=[];
-      toast("🌊 O navio sumiu no horizonte — outro já vem chegando",3000);
-      updateMissionHUD();
+      if(ship.mine){
+        toast("🌊 Seu navio sumiu no horizonte — outro já vem chegando",3000);
+        updateMissionHUD();
+      }
     }
   }else if(ship.phase==="away"){
     if(t>1.6){
       ship.phase="arrive";ship.t=0;ship.horned=false;
       ship.hull=(ship.hull+1)%SHIP_HULLS.length;
       cranePrefillShip();ship.loaded=0;
-      ship.x=88;ship.z=-78;ship.ry=0.55;ship.moor=0;
-      shipHorn(false);
-      toast("🚢 Outro navio no horizonte, vindo atracar!",3200);
-      updateMissionHUD();
+      ship.x=(ship.cx||0)+88;ship.z=-78;ship.ry=0.55;ship.moor=0;
+      if(ship.mine){
+        shipHorn(false);
+        toast("🚢 Outro navio no horizonte, vindo atracar no seu berço!",3200);
+        updateMissionHUD();
+      }
     }
   }else if(ship.phase==="arrive"){
     /* rota curva do horizonte ate a vaga, com rebocador no fim */
+    var cx0=ship.cx||0;
     var keys=[[0,88,-78,0.55],[4.5,58,-62,0.40],[8.5,32,-48,0.22],
               [11.5,14,-39,0.09],[13.5,3.5,-34.2,0.02],[14.8,0,-33,0]];
     var px=ship.x,pz=ship.z;
-    if(t>=keys[keys.length-1][0]){ship.x=0;ship.z=-33;ship.ry=0;}
+    if(t>=keys[keys.length-1][0]){ship.x=cx0;ship.z=-33;ship.ry=0;}
     else for(var i=1;i<keys.length;i++){
       if(t<=keys[i][0]){
         var a=keys[i-1],b=keys[i],kk=smooth01((t-a[0])/(b[0]-a[0]));
-        ship.x=lerp(a[1],b[1],kk);ship.z=lerp(a[2],b[2],kk);
+        ship.x=cx0+lerp(a[1],b[1],kk);ship.z=lerp(a[2],b[2],kk);
         ship.ry=lerp(a[3],b[3],kk);break;
       }
     }
     ship.speed=dt>0?dist2(ship.x,ship.z,px,pz)/dt:0;
-    if(!ship.horned&&t>12.6){ship.horned=true;shipHorn(true);}
+    if(!ship.horned&&t>12.6){ship.horned=true;if(ship.mine)shipHorn(true);}
     ship.moor=smooth01((t-14.8)/1.8);             /* amarra os cabos */
     if(t>16.8){
       ship.phase="docked";ship.t=0;ship.moor=1;ship.speed=0;
       crane.slot=craneNextSlot();
       if(pickup.state==="gone"||pickup.taken)craneSpawnPickup(false);
-      toast("⚓ Navio atracado e amarrado — pode carregar!",3400);
-      tone(660,0.16,"triangle",0.18);tone(990,0.2,"triangle",0.16,0.14);
-      updateMissionHUD();
+      if(ship.mine){
+        toast("⚓ Navio atracado e amarrado — pode carregar!",3400);
+        tone(660,0.16,"triangle",0.18);tone(990,0.2,"triangle",0.16,0.14);
+        updateMissionHUD();
+      }
     }
   }
 }
 function updateCrane(dt){
+  updateSideBerths(dt); /* colegas carregando os outros dois navios */
   updateShip(dt);
   /* caminhão do cais: chega com contêiner, espera, sai vazio */
   if(pickup.state==="in"){
@@ -7956,7 +7981,7 @@ function updateCrane(dt){
     pickup.speed=lerp(pickup.speed,9,Math.min(1,dt*1.6));
     pickup.truckX+=pickup.speed*dt;
     pickup.wheel+=pickup.speed*dt/0.5;
-    if(pickup.truckX>42)craneSpawnPickup(false);
+    if(pickup.truckX>36)craneSpawnPickup(false);
   }else if(pickup.state==="wait"&&pickup.taken&&crane.carrying&&
            crane.y-1.9>CRANE_TRAILER_Y+0.9){
     pickup.state="out"; /* contêiner já saiu do caminhão: ele vai embora */
@@ -8029,7 +8054,7 @@ function updateCrane(dt){
     var sl=crane.slot;
     shipStacks[sl.bay][sl.row].push(crane.color);
     crane.carrying=false;crane.vx=0;crane.vz=0;crane.vy=0;
-    addMoney(CRANE_PAY,"contêiner no navio");deliveries++;
+    addMoney(CRANE_PAY,"seu contêiner no navio");deliveries++;
     rewardPop("+"+fmtMoney(CRANE_PAY));
     spawnParticles(sl.x,sl.baseY+2.2,sl.z,"#7be495",26,3.6,3);
     spawnParticles(sl.x,sl.baseY+2.2,sl.z,"#ffd54a",16,3,2.4);
@@ -8039,7 +8064,7 @@ function updateCrane(dt){
     if(!crane.slot||ship.loaded>=SHIP_CYCLE){
       startShipDeparture(); /* buzina, cabos, rebocador, horizonte, outro navio */
     }else{
-      toast("🚢 Contêiner no navio! "+ship.loaded+"/"+SHIP_CYCLE+" p/ ele partir",2400);
+      toast("🚢 Contêiner no navio! +"+fmtMoney(CRANE_PAY)+" no banco · "+ship.loaded+"/"+SHIP_CYCLE+" p/ ele partir",2400);
     }
     updateMissionHUD();
   }
@@ -8047,6 +8072,131 @@ function updateCrane(dt){
     var sp=Math.max(Math.abs(crane.vx),Math.abs(crane.vz),Math.abs(crane.vy));
     engineOsc.frequency.value=42+sp*9;
     engineGain.gain.value=soundOn?0.008+sp*0.004:0;
+  }
+}
+/* ---------- bercos laterais: colegas nos outros dois guindastes ----------
+   Mesma rotina do jogador, automatica: caminhao chega com conteiner,
+   guindaste pega, leva e coloca na vaga do navio dele; navio lotou,
+   parte com rebocador e outro atraca. Cada conteiner do colega paga
+   R$ 1.000 direto na conta do banco do jogador. */
+var sideBerths; /* sem valor inicial: resetCrane() cria na abertura */
+function makeBerth(cx,hull,wait,loaded){
+  return {cx:cx,stacks:[],
+    ship:{phase:"docked",t:0,x:cx,z:-33,ry:0,moor:1,loaded:loaded,speed:0,
+      hull:hull,wake:[],wakeT:0,horned:true,gullT:9,smokeT:0,cx:cx,mine:false},
+    crane:{x:cx+(cx<0?-8:10),z:CRANE_PICK_Z,y:10,vx:0,vz:0,vy:0,
+      carrying:false,color:"#2471a3",slot:null,resting:false,
+      phase:"toTruck",wait:wait},
+    pickup:{x:cx,truckX:cx,state:"wait",color:pick(CONT_COLORS),
+      taken:false,wheel:0,speed:0}};
+}
+function withBerth(b,fn){
+  var sShip=ship,sStacks=shipStacks,sCrane=crane,sPickup=pickup;
+  ship=b.ship;shipStacks=b.stacks;crane=b.crane;pickup=b.pickup;
+  try{return fn();}
+  finally{b.stacks=shipStacks;b.crane=crane;b.pickup=pickup;
+    ship=sShip;shipStacks=sStacks;crane=sCrane;pickup=sPickup;}
+}
+function resetSideBerths(){
+  /* comecam ja carregando, desencontrados p/ nao partir juntos */
+  sideBerths=[makeBerth(BERTH_X[0],1,3,3),makeBerth(BERTH_X[2],3,9,5)];
+  sideBerths.forEach(function(b){
+    withBerth(b,function(){cranePrefillShip();crane.slot=craneNextSlot();});
+  });
+}
+function updateSideBerths(dt){
+  if(!sideBerths)return;
+  sideBerths.forEach(function(b){
+    withBerth(b,function(){updateBerthAI(b,dt);});
+  });
+}
+function updateBerthAI(b,dt){
+  updateShip(dt); /* manobra do navio dele (sem buzina nem aviso) */
+  /* caminhao do berco: chega, espera, sai vazio, vem outro */
+  if(pickup.state==="in"){
+    var dxT=pickup.x-pickup.truckX;
+    pickup.speed=lerp(pickup.speed,clamp(dxT*1.1,0,8.5),Math.min(1,dt*2.2));
+    pickup.truckX+=pickup.speed*dt;
+    pickup.wheel+=pickup.speed*dt/0.5;
+    if(dxT<0.12&&pickup.speed<0.6){
+      pickup.truckX=pickup.x;pickup.speed=0;pickup.state="wait";
+    }
+  }else if(pickup.state==="out"){
+    pickup.speed=lerp(pickup.speed,9,Math.min(1,dt*1.6));
+    pickup.truckX+=pickup.speed*dt;
+    pickup.wheel+=pickup.speed*dt/0.5;
+    if(pickup.truckX>b.cx+36)craneSpawnPickup(false);
+  }else if(pickup.state==="wait"&&pickup.taken&&crane.carrying&&
+           crane.y-1.9>CRANE_TRAILER_Y+0.9){
+    pickup.state="out";
+  }
+  if(!shipDocked()){
+    /* navio dele manobrando: recolhe e espera no cais, igual ao jogador */
+    crane.x=lerp(crane.x,b.cx,Math.min(1,dt*0.5));
+    crane.z=lerp(crane.z,CRANE_PICK_Z,Math.min(1,dt*0.7));
+    crane.y=lerp(crane.y,11.2,Math.min(1,dt*0.8));
+    crane.phase="toTruck";
+    return;
+  }
+  if(crane.wait>0){crane.wait-=dt;return;}
+  function go(tx,ty,tz,sx,sy,sz){
+    var px=crane.x,py=crane.y,pz=crane.z;
+    function ax(cur,tgt,sp){
+      var d=tgt-cur;
+      var step=sp*Math.min(1,Math.abs(d)/2.5+0.22)*dt;
+      return Math.abs(d)<=Math.max(step,0.05)?tgt:cur+(d>0?step:-step);
+    }
+    crane.x=ax(crane.x,tx,sx);crane.y=ax(crane.y,ty,sy);crane.z=ax(crane.z,tz,sz);
+    if(dt>0){crane.vx=(crane.x-px)/dt;crane.vy=(crane.y-py)/dt;crane.vz=(crane.z-pz)/dt;}
+    return crane.x===tx&&crane.y===ty&&crane.z===tz;
+  }
+  switch(crane.phase){
+    case "lowerPick":
+      if(go(pickup.x,CRANE_CONT_TOP,CRANE_PICK_Z,1.2,2.4,1.2)&&
+         pickup.state==="wait"&&!pickup.taken){
+        crane.carrying=true;crane.color=pickup.color;pickup.taken=true;
+        crane.slot=craneNextSlot();
+        crane.phase="raisePick";crane.wait=0.5;
+        spawnParticles(crane.x,CRANE_CONT_TOP+0.4,crane.z,"#7be495",10,2.2,1.4);
+      }
+      break;
+    case "raisePick":
+      if(go(crane.x,11.2,crane.z,1,2.8,1))crane.phase="toShip";
+      break;
+    case "toShip":
+      if(!crane.slot)crane.slot=craneNextSlot();
+      if(crane.slot&&go(crane.slot.x,11.5,crane.slot.z,3.4,2.8,3.6))
+        crane.phase="lowerShip";
+      break;
+    case "lowerShip":
+      if(crane.slot&&go(crane.slot.x,crane.slot.baseY+1.9,crane.slot.z,1.2,2.2,1.2)){
+        var sl=crane.slot;
+        shipStacks[sl.bay][sl.row].push(crane.color);
+        crane.carrying=false;crane.vx=0;crane.vz=0;crane.vy=0;
+        addMoney(CRANE_PAY,"colega: contêiner no navio "+
+          (b.cx<0?"da esquerda":"da direita"));
+        deliveries++;
+        rewardPop("+"+fmtMoney(CRANE_PAY)+" 🏦");
+        spawnParticles(sl.x,sl.baseY+2.2,sl.z,"#7be495",22,3.4,2.8);
+        spawnParticles(sl.x,sl.baseY+2.2,sl.z,"#ffd54a",14,2.8,2.2);
+        ship.loaded++;
+        crane.slot=craneNextSlot();
+        if(!crane.slot||ship.loaded>=SHIP_CYCLE){
+          startShipDeparture(); /* bonus tambem cai no banco do jogador */
+          crane.phase="toTruck";
+        }else{crane.phase="raiseEmpty";crane.wait=0.4;}
+      }
+      break;
+    case "raiseEmpty":
+      if(go(crane.x,11.2,crane.z,1,2.8,1))crane.phase="toTruck";
+      break;
+    default: /* toTruck */
+      crane.phase="toTruck";
+      if(pickup.state!=="gone"&&
+         go(pickup.x,9.5,CRANE_PICK_Z,3.4,2.8,3.6)&&
+         pickup.state==="wait"&&!pickup.taken)
+        crane.phase="lowerPick";
+      break;
   }
 }
 /* rótulos dos botões mudam no guindaste (e voltam na empilhadeira) */
@@ -8110,12 +8260,12 @@ function drawTug(x,z,ry,t,pushing){
   var fx=Math.sin(ry),fz=Math.cos(ry),rx=Math.cos(ry),rz=-Math.sin(ry);
   function W(lx,ly,lz){return[x+lx*rx+lz*fx,ly+bob,z+lx*rz+lz*fz];}
   function bx(lx,ly,lz,sx,sy,sz,col,ery,em,al,mode){
-    var w=W(lx,ly,lz);box(w[0],w[1],w[2],sx,sy,sz,col,ry+(ery||0),0,0,em||0,al===undefined?1:al,mode||0);
+    var w=W(lx,ly,lz);ibox(w[0],w[1],w[2],sx,sy,sz,col,ry+(ery||0),0,0,em||0,al===undefined?1:al,mode||0);
   }
   function cy(lx,ly,lz,sx,sy,sz,col,em){
-    var w=W(lx,ly,lz);cyl(w[0],w[1],w[2],sx,sy,sz,col,ry,0,0,em||0,1,6);
+    var w=W(lx,ly,lz);icyl(w[0],w[1],w[2],sx,sy,sz,col,ry,0,0,em||0,1,6);
   }
-  box(x,-0.12,z,5.6,0.03,9.6,"#0c2a3d",ry,0,0,0,0.32);
+  ibox(x,-0.12,z,5.6,0.03,9.6,"#0c2a3d",ry,0,0,0,0.32);
   bx(0,0.55,0,3.1,1.15,8.6,"#1e3a4a",0,0,1,12);          /* casco */
   bx(0,1.18,0,3.3,0.22,8.8,"#c0392b",0,0,1,6);           /* borda vermelha */
   bx(0,0.62,4.15,2.5,1.0,1.1,"#1e3a4a",0.5,0,1,6);       /* proa */
@@ -8137,10 +8287,10 @@ function drawTug(x,z,ry,t,pushing){
   cy(0,1.62,-3.3,0.34,0.5,0.34,"#d4820a");                /* guincho */
   if(pushing){                                            /* espuma empurrando */
     var pw=W(0,0,4.9);
-    cyl(pw[0],-0.05,pw[2],3.6,0.05,2.0,"#eaf6fb",ry,0,0,0.25,0.5+Math.sin(t*6)*0.14);
+    icyl(pw[0],-0.05,pw[2],3.6,0.05,2.0,"#eaf6fb",ry,0,0,0.25,0.5+Math.sin(t*6)*0.14);
   }
   var sw=W(0,0,-5.2);
-  cyl(sw[0],-0.06,sw[2],2.6,0.04,3.4,"#dceef6",ry,0,0,0.15,0.34);
+  icyl(sw[0],-0.06,sw[2],2.6,0.04,3.4,"#dceef6",ry,0,0,0.15,0.34);
 }
 /* ---------- maos detalhadas do operador (5 dedos articulados) ----------
    Palma, polegar, indicador, medio, anelar e minimo com 3 falanges,
@@ -8946,17 +9096,17 @@ function drawShip(t){
     drawSeg(p[0],p[1],p[2],q[0],q[1],q[2],th,col,em||0,al);
   }
   var shipDist=dist2(ship.x,ship.z,camPos[0],camPos[2]);
-  var detail=qLevel>=1||shipDist<46; /* miudezas só de perto/no iPhone */
+  var detail=shipDist<54; /* miudezas so no navio perto da camera (3 navios) */
   /* esteira na agua atras da popa */
   ship.wake.forEach(function(w){
     var a=clamp(0.42-w.age*0.045,0,0.42)*(0.5+w.sp*0.06);
     if(a<=0.01)return;
     var grow=1+w.age*0.55;
-    box(w.x,-0.10,w.z,3.4*grow,0.03,7.5*grow,"#dceef6",w.ry+Math.PI/2,0,0,0.12,a);
-    box(w.x,-0.09,w.z,1.5*grow,0.03,9.5*grow,"#f4fbff",w.ry+Math.PI/2,0,0,0.18,a*0.8);
+    ibox(w.x,-0.10,w.z,3.4*grow,0.03,7.5*grow,"#dceef6",w.ry+Math.PI/2,0,0,0.12,a);
+    ibox(w.x,-0.09,w.z,1.5*grow,0.03,9.5*grow,"#f4fbff",w.ry+Math.PI/2,0,0,0.18,a*0.8);
   });
   var sh=S(1.2,0,-0.8);
-  box(sh[0],-0.16,sh[2],58,0.03,9.5,"#0c2a3d",ry,0,0,0,0.35);
+  ibox(sh[0],-0.16,sh[2],58,0.03,9.5,"#0c2a3d",ry,0,0,0,0.35);
   /* ===== casco: ferrugem real (Rust006), linha de flutuação,
      faixa, nome em letras, ferrugem escorrendo e marcas de calado ===== */
   bx(0,1.55,0,56,3.3,7.6,hull,0,0,1,12);
@@ -9184,32 +9334,34 @@ function drawShip(t){
   /* espuma na proa navegando */
   if(ship.speed>1.2){
     var bw=S(-31.5,0,0);
-    cyl(bw[0],-0.06,bw[2],5.2,0.05,4.6,"#eaf6fb",ry,0,0,0.3,
+    icyl(bw[0],-0.06,bw[2],5.2,0.05,4.6,"#eaf6fb",ry,0,0,0.3,
       clamp(0.25+ship.speed*0.05,0,0.65));
   }
   /* cabos de amarracao ate os cabecos do cais (soltam e amarram) */
   if(ship.moor>0.02){
     [[-24,-24],[-8,-8],[14,14],[26,26]].forEach(function(pr){
       var cleat=S(pr[0],3.9,3.9);
-      var mx=(cleat[0]+pr[1])/2,mz=(cleat[2]-22.7)/2;
+      var bolX=(ship.cx||0)+pr[1]; /* cabeco do cais no berco certo */
+      var mx=(cleat[0]+bolX)/2,mz=(cleat[2]-22.7)/2;
       var my=lerp(0.2,2.1,ship.moor)-0.35*ship.moor;
       var al=clamp(ship.moor*1.4,0,1);
       drawSeg(cleat[0],cleat[1],cleat[2],mx,my,mz,0.09,"#2c3540",0,al);
-      drawSeg(mx,my,mz,pr[1],0.85,-22.7,0.09,"#2c3540",0,al);
+      drawSeg(mx,my,mz,bolX,0.85,-22.7,0.09,"#2c3540",0,al);
     });
   }
   /* escada de acesso (portaló) até o cais, só com o navio atracado */
   if(ship.phase==="docked"){
+    var gx0=(ship.cx||0)+23.6; /* portalo no berco certo */
     for(var gi=0;gi<10;gi++)
-      ibox(23.6,3.72-gi*0.32,-29.35+gi*0.52,1.15,0.09,0.44,"#59636b",0,0,0,0,1,6);
+      ibox(gx0,3.72-gi*0.32,-29.35+gi*0.52,1.15,0.09,0.44,"#59636b",0,0,0,0,1,6);
     [-0.62,0.62].forEach(function(go){
-      drawSeg(23.6+go,3.95,-29.5,23.6+go,0.8,-24.55,0.08,"#39424a");
-      drawSeg(23.6+go,4.9,-29.5,23.6+go,1.75,-24.55,0.05,"#ffd54a");
-      drawSeg(23.6+go,4.42,-29.5,23.6+go,1.27,-24.55,0.04,"#aeb9c0");
+      drawSeg(gx0+go,3.95,-29.5,gx0+go,0.8,-24.55,0.08,"#39424a");
+      drawSeg(gx0+go,4.9,-29.5,gx0+go,1.75,-24.55,0.05,"#ffd54a");
+      drawSeg(gx0+go,4.42,-29.5,gx0+go,1.27,-24.55,0.04,"#aeb9c0");
     });
-    ibox(23.6,0.5,-24.25,1.45,0.18,1.1,"#39424a",0,0,0,0,1,6);
-    icyl(23.05,0.24,-24.25,0.48,0.18,0.48,"#191d20",0,0,Math.PI/2);
-    icyl(24.15,0.24,-24.25,0.48,0.18,0.48,"#191d20",0,0,Math.PI/2);
+    ibox(gx0,0.5,-24.25,1.45,0.18,1.1,"#39424a",0,0,0,0,1,6);
+    icyl(gx0-0.55,0.24,-24.25,0.48,0.18,0.48,"#191d20",0,0,Math.PI/2);
+    icyl(gx0+0.55,0.24,-24.25,0.48,0.18,0.48,"#191d20",0,0,Math.PI/2);
   }
   /* rebocador ajudando na manobra */
   if(ship.phase==="depart"&&ship.t>1.2){
@@ -9219,118 +9371,119 @@ function drawShip(t){
     if(ship.t>7.5){
       var tp2=shipLocal(-23,5.9);
       drawTug(tp2[0],tp2[1],ry+Math.PI/2,t,ship.t>11);
-    }else drawTug(46+Math.sin(t*0.4)*2,-44,2.4,t,false);
+    }else drawTug((ship.cx||0)+46+Math.sin(t*0.4)*2,-44,2.4,t,false);
   }else if(ship.phase==="docked"){
-    drawTug(38,-42,2.2+Math.sin(t*0.25)*0.08,t,false); /* esperando no canal */
+    drawTug((ship.cx||0)+38,-42,2.2+Math.sin(t*0.25)*0.08,t,false); /* esperando no canal */
   }
 }
-function drawShipAndCrane(t){
+function drawShipAndCrane(t,berth){ /* berth=null: jogador (meio); senao colega */
   var bob=Math.sin(t*0.8)*0.07;
   drawShip(t);
   /* vaga marcada: moldura acesa onde o contêiner tem que pousar */
   var sl=crane.slot;
-  if(sl&&shipDocked()&&(state==="playing"||state==="paused"||state==="menu")){
+  if(!berth&&sl&&shipDocked()&&(state==="playing"||state==="paused"||state==="menu")){
     var near=crane.carrying&&dist2(crane.x,crane.z,sl.x,sl.z)<1.9;
     var mc=near?"#58d68a":"#ffd54a";
     var pu=0.55+Math.sin(t*5.5)*0.3,my=sl.baseY+bob+0.07;
-    box(sl.x,my,sl.z-1.06,6.5,0.09,0.16,mc,0,0,0,0.75,pu);
-    box(sl.x,my,sl.z+1.06,6.5,0.09,0.16,mc,0,0,0,0.75,pu);
-    box(sl.x-3.22,my,sl.z,0.16,0.09,2.25,mc,0,0,0,0.75,pu);
-    box(sl.x+3.22,my,sl.z,0.16,0.09,2.25,mc,0,0,0,0.75,pu);
+    ibox(sl.x,my,sl.z-1.06,6.5,0.09,0.16,mc,0,0,0,0.75,pu);
+    ibox(sl.x,my,sl.z+1.06,6.5,0.09,0.16,mc,0,0,0,0.75,pu);
+    ibox(sl.x-3.22,my,sl.z,0.16,0.09,2.25,mc,0,0,0,0.75,pu);
+    ibox(sl.x+3.22,my,sl.z,0.16,0.09,2.25,mc,0,0,0,0.75,pu);
     [[-3.22,-1.06],[3.22,-1.06],[-3.22,1.06],[3.22,1.06]].forEach(function(o){
-      box(sl.x+o[0],my+0.95,sl.z+o[1],0.11,1.9,0.11,mc,0,0,0,0.6,pu*0.75);
+      ibox(sl.x+o[0],my+0.95,sl.z+o[1],0.11,1.9,0.11,mc,0,0,0,0.6,pu*0.75);
     });
     if(crane.carrying)
-      cyl(sl.x,sl.baseY+bob+4.4,sl.z,0.14,8.8,0.14,mc,0,0,0,0.5,0.20+Math.sin(t*5.5)*0.07);
+      icyl(sl.x,sl.baseY+bob+4.4,sl.z,0.14,8.8,0.14,mc,0,0,0,0.5,0.20+Math.sin(t*5.5)*0.07);
   }
   /* caminhão com o próximo contêiner (ou saindo vazio) */
   if(pickup.state!=="gone"){
     var tx=pickup.truckX,tz=CRANE_PICK_Z;
     shadow(tx+0.6,tz,3.0,11.5,Math.PI/2);
-    box(tx,1.02,tz,7.6,0.24,2.3,"#39424a",0,0,0,0,1,6);       /* prancha */
-    box(tx,0.72,tz,7.2,0.4,1.9,"#232a30");
+    ibox(tx,1.02,tz,7.6,0.24,2.3,"#39424a",0,0,0,0,1,6);       /* prancha */
+    ibox(tx,0.72,tz,7.2,0.4,1.9,"#232a30");
     [[-2.9,-0.95],[-2.9,0.95],[-1.7,-0.95],[-1.7,0.95],[3.4,-0.95],[3.4,0.95]].forEach(function(w){
-      cyl(tx+w[0],0.5,tz+w[1],1.0,0.34,1.0,"#191d20",0,pickup.wheel,Math.PI/2);
-      cyl(tx+w[0],0.5,tz+w[1],0.52,0.37,0.52,"#b9c4cb",0,pickup.wheel,Math.PI/2,0,1,6);
+      icyl(tx+w[0],0.5,tz+w[1],1.0,0.34,1.0,"#191d20",0,pickup.wheel,Math.PI/2);
+      icyl(tx+w[0],0.5,tz+w[1],0.52,0.37,0.52,"#b9c4cb",0,pickup.wheel,Math.PI/2,0,1,6);
     });
     /* cabine na frente (+x) */
-    box(tx+5.1,1.25,tz,2.2,1.55,2.3,"#2471a3",0,0,0,0,1,6);
-    box(tx+5.35,2.25,tz,1.9,0.85,2.2,"#2471a3",0,0,0,0,1,6);
-    box(tx+6.02,2.3,tz,0.08,0.72,1.95,"#9fd3e8",0,0,0,0.35,0.85,7);
-    box(tx+6.22,0.95,tz,0.18,0.5,2.3,"#39424a");
-    box(tx+6.24,1.35,tz-0.75,0.06,0.28,0.5,"#fff3b0",0,0,0,0.9);
-    box(tx+6.24,1.35,tz+0.75,0.06,0.28,0.5,"#fff3b0",0,0,0,0.9);
+    ibox(tx+5.1,1.25,tz,2.2,1.55,2.3,"#2471a3",0,0,0,0,1,6);
+    ibox(tx+5.35,2.25,tz,1.9,0.85,2.2,"#2471a3",0,0,0,0,1,6);
+    ibox(tx+6.02,2.3,tz,0.08,0.72,1.95,"#9fd3e8",0,0,0,0.35,0.85,7);
+    ibox(tx+6.22,0.95,tz,0.18,0.5,2.3,"#39424a");
+    ibox(tx+6.24,1.35,tz-0.75,0.06,0.28,0.5,"#fff3b0",0,0,0,0.9);
+    ibox(tx+6.24,1.35,tz+0.75,0.06,0.28,0.5,"#fff3b0",0,0,0,0.9);
     if(!pickup.taken){
       drawContainerAt(tx,CRANE_TRAILER_Y,tz,Math.PI/2,pickup.color,1.35);
-      if(pickup.state==="wait"&&(state==="playing"||state==="paused")){
+      if(!berth&&pickup.state==="wait"&&(state==="playing"||state==="paused")){
         var pu2=0.5+Math.sin(t*5.5)*0.28;
-        box(tx,0.06,tz-1.45,7.0,0.06,0.18,"#ffd54a",0,0,0,0.7,pu2);
-        box(tx,0.06,tz+1.45,7.0,0.06,0.18,"#ffd54a",0,0,0,0.7,pu2);
+        ibox(tx,0.06,tz-1.45,7.0,0.06,0.18,"#ffd54a",0,0,0,0.7,pu2);
+        ibox(tx,0.06,tz+1.45,7.0,0.06,0.18,"#ffd54a",0,0,0,0.7,pu2);
       }
     }
   }
   /* ===== guindaste de pórtico (STS) ===== */
   var gx=crane.x,OR="#e07b12",ORD="#b96a08",DK="#39424a";
-  var craneFP=camMode===2&&(state==="playing"||state==="paused");
+  var craneFP=!berth&&camMode===2&&(state==="playing"||state==="paused");
+  var craneFar=Math.abs(gx-camPos[0])>58; /* colega longe: sem miudeza */
   /* trilhos no cais */
   [-7,-17].forEach(function(rz){
-    box(0,0.09,rz,58,0.18,0.34,"#59636b",0,0,0,0,1,6);
-    box(0,0.22,rz,58,0.09,0.13,"#b9c4cb",0,0,0,0.15,1,6);
+    ibox(ship.cx||0,0.09,rz,72,0.18,0.34,"#59636b",0,0,0,0,1,6);
+    ibox(ship.cx||0,0.22,rz,72,0.09,0.13,"#b9c4cb",0,0,0,0.15,1,6);
   });
   /* pernas + travessas */
   [-5.8,5.8].forEach(function(off){
     [-7,-17].forEach(function(lz){
       if(lz===-7)shadow(gx+off,lz,2.4,2.2);
-      box(gx+off,7.5,lz,craneFP?0.30:0.95,15,craneFP?0.30:0.95,OR,0,0,0,0,1,6);
-      box(gx+off,0.55,lz,2.6,0.7,1.5,DK,0,0,0,0,1,6);        /* bogie */
-      cyl(gx+off-0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
-      cyl(gx+off+0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
+      ibox(gx+off,7.5,lz,craneFP?0.30:0.95,15,craneFP?0.30:0.95,OR,0,0,0,0,1,6);
+      ibox(gx+off,0.55,lz,2.6,0.7,1.5,DK,0,0,0,0,1,6);        /* bogie */
+      icyl(gx+off-0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
+      icyl(gx+off+0.85,0.42,lz,0.84,0.3,0.84,"#191d20",0,0,Math.PI/2);
     });
     if(!craneFP){
-      box(gx+off,7.6,-12,0.55,0.55,10.6,ORD,0,0,0,0,1,6);
-      box(gx+off,13.9,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
-      box(gx+off,1.5,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
+      ibox(gx+off,7.6,-12,0.55,0.55,10.6,ORD,0,0,0,0,1,6);
+      ibox(gx+off,13.9,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
+      ibox(gx+off,1.5,-12,0.6,0.6,10.6,ORD,0,0,0,0,1,6);
     }
   });
   if(!craneFP)[-7,-17].forEach(function(lz){
-    box(gx,14.55,lz,12.6,0.85,0.85,OR,0,0,0,0,1,6);
+    ibox(gx,14.55,lz,12.6,0.85,0.85,OR,0,0,0,0,1,6);
   });
   /* lança (boom) sobre o navio + contra-lança sobre o cais */
   if(!craneFP){ /* lança acima da cabine: fora da vista do operador */
     [-1.7,1.7].forEach(function(off){
-      box(gx+off,15.35,-17.5,0.62,0.95,44,OR,0,0,0,0,1,6);
+      ibox(gx+off,15.35,-17.5,0.62,0.95,44,OR,0,0,0,0,1,6);
     });
     for(var bz=3;bz>=-38;bz-=5.2)
-      box(gx,15.35,bz,4.0,0.34,0.34,ORD,0,0,0,0,1,6);
+      ibox(gx,15.35,bz,4.0,0.34,0.34,ORD,0,0,0,0,1,6);
   }
-  box(gx,15.35,-39.2,4.2,1.15,0.7,ORD,0,0,0,0,1,6);
+  ibox(gx,15.35,-39.2,4.2,1.15,0.7,ORD,0,0,0,0,1,6);
   /* torre em A + tirantes */
   if(!craneFP)[-5.8,5.8].forEach(function(off){
-    box(gx+off*0.55,17.3,-12,0.55,5.6,0.55,OR,0,0,off>0?0.42:-0.42,0,1,6);
+    ibox(gx+off*0.55,17.3,-12,0.55,5.6,0.55,OR,0,0,off>0?0.42:-0.42,0,1,6);
   });
-  box(gx,19.9,-12,1.4,0.8,1.4,ORD,0,0,0,0,1,6);
+  ibox(gx,19.9,-12,1.4,0.8,1.4,ORD,0,0,0,0,1,6);
   function rod(x,y1,z1,y2,z2){
     var len=Math.hypot(y2-y1,z2-z1);
-    box(x,(y1+y2)/2,(z1+z2)/2,0.11,0.11,len,"#2c3540",0,Math.atan2(y1-y2,z2-z1),0,0,1,6);
+    ibox(x,(y1+y2)/2,(z1+z2)/2,0.11,0.11,len,"#2c3540",0,Math.atan2(y1-y2,z2-z1),0,0,1,6);
   }
   if(!craneFP){ /* tirantes fora da vista da cabine */
     rod(gx-1.7,19.9,-12,15.8,-38.6);rod(gx+1.7,19.9,-12,15.8,-38.6);
     rod(gx-1.7,19.9,-12,15.8,4.2);rod(gx+1.7,19.9,-12,15.8,4.2);
   }
   var blink=Math.sin(t*5)>0?1.1:0.1;
-  cyl(gx,20.55,-12,0.3,0.3,0.3,"#ff8c1a",0,0,0,blink);
+  icyl(gx,20.55,-12,0.3,0.3,0.3,"#ff8c1a",0,0,0,blink);
   /* casa de máquinas */
   if(!craneFP){
-    box(gx,16.6,-3.5,5.6,2.0,6.5,"#f4f7f9",0,0,0,0,1,6);
-    box(gx,17.75,-3.5,5.9,0.35,6.8,ORD,0,0,0,0,1,6);
+    ibox(gx,16.6,-3.5,5.6,2.0,6.5,"#f4f7f9",0,0,0,0,1,6);
+    ibox(gx,17.75,-3.5,5.9,0.35,6.8,ORD,0,0,0,0,1,6);
   }
   /* carrinho (trolley) + cabine do operador pendurada */
   var tz2=crane.z;
-  box(gx,craneFP?14.92:14.72,tz2,craneFP?3.5:4.3,craneFP?0.48:0.75,craneFP?2.2:2.7,DK,0,0,0,0,1,6);
-  cyl(gx-1.7,15.15,tz2-0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
-  cyl(gx+1.7,15.15,tz2-0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
-  cyl(gx-1.7,15.15,tz2+0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
-  cyl(gx+1.7,15.15,tz2+0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
+  ibox(gx,craneFP?14.92:14.72,tz2,craneFP?3.5:4.3,craneFP?0.48:0.75,craneFP?2.2:2.7,DK,0,0,0,0,1,6);
+  icyl(gx-1.7,15.15,tz2-0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
+  icyl(gx+1.7,15.15,tz2-0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
+  icyl(gx-1.7,15.15,tz2+0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
+  icyl(gx+1.7,15.15,tz2+0.9,0.55,0.3,0.55,"#191d20",0,0,Math.PI/2);
   /* na 1a pessoa a cabine externa sai de cena: era a parede opaca
      tampando a tela ("nao enxergo o navio daqui"). Fica o interior
      desenhado por cima: painel embaixo, vidro livre em cima. */
@@ -9345,11 +9498,11 @@ function drawShipAndCrane(t){
     function CW(lx,ly,lz){return [cabX+lx*crx+lz*cfx,ly,cabZ+lx*crz+lz*cfz];}
     function cbx(lx,ly,lz,sx,sy,sz,col,em,al,mode,erx){
       var w=CW(lx,ly,lz);
-      box(w[0],w[1],w[2],sx,sy,sz,col,cabRy,erx||0,0,em||0,al===undefined?1:al,mode||6);
+      ibox(w[0],w[1],w[2],sx,sy,sz,col,cabRy,erx||0,0,em||0,al===undefined?1:al,mode||6);
     }
     function csp(lx,ly,lz,sx,sy,sz,col,mode){
       var w=CW(lx,ly,lz);
-      sph(w[0],w[1],w[2],sx,sy,sz,col,cabRy,0,0,0,1,mode||19);
+      isph(w[0],w[1],w[2],sx,sy,sz,col,cabRy,0,0,0,1,mode||19);
     }
     /* braco que pendura a cabine no carrinho + tirante diagonal */
     drawSeg(gx+0.8,14.75,tz2+0.8,cabX,14.45,cabZ,0.20,DK,0,1,6);
@@ -9372,20 +9525,24 @@ function drawShipAndCrane(t){
     cbx(-1.06,13.55,1.12,0.10,1.55,0.10,DK,0,1,6,-0.24);
     cbx(1.06,13.55,1.12,0.10,1.55,0.10,DK,0,1,6,-0.24);
     cbx(0,14.18,0.92,2.25,0.12,0.12,DK);
-    /* operador sentado: tronco, cabeca com touca, bracos p/ frente */
+    /* operador sentado: tronco, cabeca com touca, bracos p/ frente
+       (colega com roupa/pele/touca proprias, nao e clone do jogador) */
+    var opTee=berth?(berth.cx<0?"#1e6f5c":"#7a1f1f"):HERO.tee;
+    var opSkin=berth?(berth.cx<0?"#6e4530":"#e8b08a"):HERO.skin;
+    var opBeanie=berth?(berth.cx<0?"#c0392b":"#1e6f5c"):HERO.beanie;
     cbx(0,12.78,-0.28,0.66,0.75,0.16,"#232a30");      /* encosto do banco */
     cbx(0,12.52,0.02,0.62,0.14,0.58,"#232a30");       /* assento */
-    csp(0,13.18,-0.05,0.58,0.62,0.40,HERO.tee,5);
-    csp(-0.16,13.28,0.10,0.30,0.26,0.20,HERO.tee,5);
-    csp(0.16,13.28,0.10,0.30,0.26,0.20,HERO.tee,5);
+    csp(0,13.18,-0.05,0.58,0.62,0.40,opTee,5);
+    csp(-0.16,13.28,0.10,0.30,0.26,0.20,opTee,5);
+    csp(0.16,13.28,0.10,0.30,0.26,0.20,opTee,5);
     csp(-0.24,13.16,0.02,0.20,0.52,0.36,"#e86a2a",5); /* colete */
     csp(0.24,13.16,0.02,0.20,0.52,0.36,"#e86a2a",5);
-    csp(0,13.72,-0.02,0.34,0.38,0.36,HERO.skin);
-    csp(0,13.90,-0.04,0.40,0.26,0.42,HERO.beanie,5);
+    csp(0,13.72,-0.02,0.34,0.38,0.36,opSkin);
+    csp(0,13.90,-0.04,0.40,0.26,0.42,opBeanie,5);
     [-1,1].forEach(function(sd){
       var sh=CW(sd*0.34,13.42,0.0),el=CW(sd*0.55,13.02,0.30),wr=CW(sd*0.44,12.92,0.66);
-      drawLimbSeg(sh[0],sh[1],sh[2],el[0],el[1],el[2],0.145,HERO.tee);
-      drawLimbSeg(el[0],el[1],el[2],wr[0],wr[1],wr[2],0.115,HERO.skin);
+      drawLimbSeg(sh[0],sh[1],sh[2],el[0],el[1],el[2],0.145,opTee);
+      drawLimbSeg(el[0],el[1],el[2],wr[0],wr[1],wr[2],0.115,opSkin);
       cbx(sd*0.44,12.80,0.62,0.20,0.10,0.42,"#232a30"); /* apoio de braco */
       cbx(sd*0.44,12.90,0.72,0.09,0.16,0.09,"#11161a"); /* joystick */
       var th=CW(sd*0.24,12.55,0.05),kn=CW(sd*0.30,12.48,0.58);
@@ -9397,63 +9554,63 @@ function drawShipAndCrane(t){
   /* detalhes do guindaste: escada com corrimao, passarela da lanca,
      polias do carrinho, refletores e faixas de advertencia */
   (function(){
-    if(craneFP)return; /* escada e polias fora da vista da cabine */
+    if(craneFP||craneFar)return; /* escada/polias fora da cabine e do colega longe */
     var sx3=gx+6.6;
     for(var st=0;st<11;st++){
-      box(sx3,0.8+st*1.32,-7+((st%2)?0.55:-0.55),1.5,0.09,1.15,"#59636b",0,0,0,0,1,6);
-      if(qLevel>=1)box(sx3+0.78,1.35+st*1.32,-7,0.06,1.15,0.06,"#ffd54a");
+      ibox(sx3,0.8+st*1.32,-7+((st%2)?0.55:-0.55),1.5,0.09,1.15,"#59636b",0,0,0,0,1,6);
+      if(qLevel>=1)ibox(sx3+0.78,1.35+st*1.32,-7,0.06,1.15,0.06,"#ffd54a");
     }
     drawSeg(sx3+0.78,0.9,-7.6,sx3+0.78,15.2,-6.4,0.055,"#ffd54a");
     drawSeg(sx3-0.78,0.9,-6.4,sx3-0.78,15.2,-7.6,0.055,"#ffd54a");
     if(!craneFP){ /* passarela da lanca fora da vista da cabine */
-      box(gx+2.55,15.95,-17.5,0.85,0.08,43,"#59636b",0,0,0,0,1,6);
+      ibox(gx+2.55,15.95,-17.5,0.85,0.08,43,"#59636b",0,0,0,0,1,6);
       if(qLevel>=1)for(var rp2=3;rp2>=-38;rp2-=4.1)
-        box(gx+2.95,16.45,rp2,0.06,0.95,0.06,"#ffd54a");
+        ibox(gx+2.95,16.45,rp2,0.06,0.95,0.06,"#ffd54a");
       drawSeg(gx+2.95,16.92,3,gx+2.95,16.92,-38,0.05,"#ffd54a");
     }
     [[-1.7,-0.9],[1.7,-0.9],[-1.7,0.9],[1.7,0.9]].forEach(function(o){
-      cyl(gx+o[0],14.35,tz2+o[1],0.52,0.16,0.52,"#232a30",0,0,Math.PI/2);
-      cyl(gx+o[0],14.35,tz2+o[1],0.2,0.2,0.2,"#d4820a",0,0,Math.PI/2);
+      icyl(gx+o[0],14.35,tz2+o[1],0.52,0.16,0.52,"#232a30",0,0,Math.PI/2);
+      icyl(gx+o[0],14.35,tz2+o[1],0.2,0.2,0.2,"#d4820a",0,0,Math.PI/2);
     });
     [-14,-24,-34].forEach(function(lz){
-      box(gx,14.72,lz,0.85,0.28,0.5,"#232a30");
-      box(gx,14.55,lz,0.7,0.1,0.4,"#fff6d8",0,0,0,0.9);
+      ibox(gx,14.72,lz,0.85,0.28,0.5,"#232a30");
+      ibox(gx,14.55,lz,0.7,0.1,0.4,"#fff6d8",0,0,0,0.9);
       glow(gx,14.4,lz,3.2,"#ffedb8",0.22);
       if(fxLevel>=0)(function(fz){deferGlow(function(){
-        cone(gx,9.5,fz,5.6,10,5.6,"#fff2c8",0,0,0,0.28,fxLevel===0?0.035:0.055,16);
+        icone(gx,9.5,fz,5.6,10,5.6,"#fff2c8",0,0,0,0.28,fxLevel===0?0.035:0.055,16);
       });})(lz);
     });
     [-5.8,5.8].forEach(function(off){
-      box(gx+off,0.98,-7,1.0,0.28,1.0,"#ffd54a",0,0,0,0.25);
-      box(gx+off,0.98,-17,1.0,0.28,1.0,"#ffd54a",0,0,0,0.25);
+      ibox(gx+off,0.98,-7,1.0,0.28,1.0,"#ffd54a",0,0,0,0.25);
+      ibox(gx+off,0.98,-17,1.0,0.28,1.0,"#ffd54a",0,0,0,0.25);
     });
     var warn=Math.sin(t*6)>0?1.1:0.12;
-    cyl(gx-5.8,15.25,-7,0.24,0.26,0.24,"#ff8c1a",0,0,0,warn);
-    cyl(gx+5.8,15.25,-17,0.24,0.26,0.24,"#ff8c1a",0,0,0,1.22-warn);
+    icyl(gx-5.8,15.25,-7,0.24,0.26,0.24,"#ff8c1a",0,0,0,warn);
+    icyl(gx+5.8,15.25,-17,0.24,0.26,0.24,"#ff8c1a",0,0,0,1.22-warn);
   })();
   /* cabos + spreader */
   var sy=crane.y,cableTop=14.35,cableLen=Math.max(0.2,cableTop-(sy+0.38));
   [[-2.9,-0.85],[2.9,-0.85],[-2.9,0.85],[2.9,0.85]].forEach(function(o){
-    cyl(gx+o[0],sy+0.38+cableLen/2,tz2+o[1],0.055,cableLen,0.055,"#1c2126");
+    icyl(gx+o[0],sy+0.38+cableLen/2,tz2+o[1],0.055,cableLen,0.055,"#1c2126");
   });
   var lockCol=crane.carrying?"#58d68a":"#ffd54a";
-  box(gx,sy+0.19,tz2,6.55,0.38,2.15,"#2c3540",0,0,0,0,1,6);  /* spreader */
-  box(gx,sy+0.42,tz2,5.6,0.12,1.5,DK,0,0,0,0,1,6);
+  ibox(gx,sy+0.19,tz2,6.55,0.38,2.15,"#2c3540",0,0,0,0,1,6);  /* spreader */
+  ibox(gx,sy+0.42,tz2,5.6,0.12,1.5,DK,0,0,0,0,1,6);
   [[-3.05,-0.9],[3.05,-0.9],[-3.05,0.9],[3.05,0.9]].forEach(function(o){
-    cone(gx+o[0],sy-0.09,tz2+o[1],0.22,0.2,0.22,lockCol,0,Math.PI,0,0.55);
-    box(gx+o[0]*1.06,sy+0.32,tz2+o[1]*1.18,0.1,0.85,0.5,OR,0,0,o[0]>0?-0.5:0.5,0.15,1,6);
+    icone(gx+o[0],sy-0.09,tz2+o[1],0.22,0.2,0.22,lockCol,0,Math.PI,0,0.55);
+    ibox(gx+o[0]*1.06,sy+0.32,tz2+o[1]*1.18,0.1,0.85,0.5,OR,0,0,o[0]>0?-0.5:0.5,0.15,1,6);
   });
-  box(gx,sy+0.19,tz2-1.1,6.55,0.2,0.07,lockCol,0,0,0,0.65);
-  box(gx,sy+0.19,tz2+1.1,6.55,0.2,0.07,lockCol,0,0,0,0.65);
+  ibox(gx,sy+0.19,tz2-1.1,6.55,0.2,0.07,lockCol,0,0,0,0.65);
+  ibox(gx,sy+0.19,tz2+1.1,6.55,0.2,0.07,lockCol,0,0,0,0.65);
   /* contêiner pendurado, firme no spreader */
   if(crane.carrying){
     drawContainerAt(gx,sy-1.9,tz2,Math.PI/2,crane.color,1.35);
     var fl=craneFloorY();
     var shA=clamp(0.34-(sy-1.9-fl)*0.022,0.08,0.34);
-    box(gx,fl+0.05,tz2,6.5,0.03,2.2,"#0c0f11",0,0,0,0,shA);
+    ibox(gx,fl+0.05,tz2,6.5,0.03,2.2,"#0c0f11",0,0,0,0,shA);
   }else{
     var fl2=craneFloorY();
-    box(gx,fl2+0.04,tz2,6.5,0.03,2.2,"#0c0f11",0,0,0,0,0.16);
+    ibox(gx,fl2+0.04,tz2,6.5,0.03,2.2,"#0c0f11",0,0,0,0,0.16);
   }
 }
 
@@ -9463,7 +9620,7 @@ var DESTINATIONS=[
   {id:"galpao",icon:"🏭",name:"Galpão Central",sub:"caminhão, prateleiras e pátio"},
   {id:"distribuidora",icon:"🏬",name:"Grande Distribuidora",sub:"docas e estoque gigante"},
   {id:"patio",icon:"🚗",name:"Pátio de Carros Abandonados",sub:"sucata, peças e prensa"},
-  {id:"porto",icon:"🚢",name:"Porto",sub:"guindaste: contêiner no navio"},
+  {id:"porto",icon:"🚢",name:"Porto",sub:"3 guindastes · 3 navios · R$ 1.000/contêiner"},
   {id:"atacadao",icon:"🛒",name:"Atacadão",sub:"repor setores e descarregar"},
   {id:"obra",icon:"🏗️",name:"Obra",sub:"material de construção"},
   {id:"casa",icon:"🏠",name:"Minha Casa",sub:"descansar e evoluir a moradia"}
@@ -10368,9 +10525,9 @@ var LOCATIONS={
     firstMission:"prensa",
     pool:[["prensa",26],["normal",30],["fragile",12],["urgent",14],["color",8]]},
   porto:{id:"porto",name:"Porto",icon:"🚢",payMul:1.4,outdoor:true,
-    badge:"Porto · Guindaste do cais",title:"Porto — Guindaste",
-    desc:"Aqui você opera o <b>guindaste do porto</b>: pegue o <b>contêiner</b> do caminhão com o spreader, leve até o <b>navio</b> e coloque na <b>vaga marcada</b>, empilhando. Só contêiner no navio — e é o trabalho que <b>mais paga</b>!",
-    bounds:{x:32.2,zMin:-22.2,zMax:22.2},spawn:[0,-4],carSpot:{x:-29,z:18,dir:1},
+    badge:"Porto ampliado · 3 guindastes · 3 navios",title:"Porto — 3 Guindastes",
+    desc:"Porto <b>ampliado</b>: <b>3 guindastes iguais</b> carregando <b>3 navios ao mesmo tempo</b>. Você opera o guindaste <b>do meio</b> e os colegas carregam os navios dos lados, com caminhão e manobra de chegada e partida em cada berço. <b>Cada contêiner vale R$ 1.000</b> e cai direto na sua conta do banco — o seu e o dos colegas. A <b>câmera alta</b> mostra os três berços de uma vez!",
+    bounds:{x:112,zMin:-22.2,zMax:22.2},spawn:[0,-4],carSpot:{x:-29,z:18,dir:1},
     charger:{x:28,z:18,w:5,d:3.6},
     targets:[
       {name:"Navio",x:0,z:-33,w:13,d:6,color:"#2b7fd4",colorName:"azul",ship:true}
@@ -10482,9 +10639,14 @@ var selectedLocationId="galpao",currentPlaceId="galpao",everStarted=false;
     po.containers.push({x:c[0],z:c[1],ry:Math.PI/2,c:contCols[(i+2)%7],stack:1});
     obs(po.obstacles,c[0]-3.4,c[1]-1.5,c[0]+3.4,c[1]+1.5);
   });
+  /* v34: patio acompanha o cais ampliado (pilhas nos bercos laterais) */
+  [[-99,3],[-45,18],[-81,18],[45,18],[81,18],[99,3],[-99,-14],[99,-14]].forEach(function(c,i){
+    po.containers.push({x:c[0],z:c[1],ry:Math.PI/2,c:contCols[(i+3)%7],stack:2+(i%3===0?1:0)});
+    obs(po.obstacles,c[0]-3.4,c[1]-1.5,c[0]+3.4,c[1]+1.5);
+  });
   obs(po.obstacles,-31.6,16.8,-26.4,19.2);   /* carro do funcionário */
   [[-16,6],[16,6],[0,16]].forEach(function(c){po.cones.push({x:c[0],z:c[1],fallen:false,ry:hashRand(c[0])*3});});
-  po.workers=[[25,-5,0.2],[-25,9,-1.1],[18,15,2.6]];
+  po.workers=[[25,-5,0.2],[-25,9,-1.1],[18,15,2.6],[-97,-5,0.4],[-47,9,-0.8],[97,-5,-0.3],[47,15,2.2]];
 
   var a=LOCATIONS.atacadao;
   a.obstacles=[];a.barrels=[];a.cones=[];
@@ -10529,9 +10691,9 @@ function applyLocation(id,preview){
   /* passos do menu acompanham o trabalho: guindaste no Porto */
   var steps=document.querySelectorAll(".steps .step");
   var stepTxt=LOC.id==="porto"?
-    [["Pegue o contêiner","Mova o guindaste com ◀ ▶ e desça o Cabo ▼ até o spreader travar no contêiner do caminhão."],
-     ["Leve até o navio","Suba o Cabo ▲ e aperte Navio para o carrinho atravessar até o navio."],
-     ["Coloque na vaga","Alinhe com a vaga acesa e desça devagar: o contêiner empilha no navio e paga na hora."]]:
+    [["Pegue o contêiner","Você no guindaste do meio: mova com ◀ ▶ e desça o Cabo ▼ até o spreader travar no contêiner do caminhão."],
+     ["Leve até o navio","Suba o Cabo ▲ e aperte Navio para o carrinho atravessar até o navio do meio."],
+     ["R$ 1.000 no banco","Alinhe com a vaga acesa e desça devagar: cada contêiner — o seu e o dos colegas nos outros dois navios — paga R$ 1.000 direto no banco."]]:
     [["Encaixe os garfos","As caixas ficam sobre o palete de madeira. Baixe os garfos, alinhe com as linhas no chão e avance até ficar verde."],
      ["Levante a carga","Use o botão Garfo ▲ e dirija com cuidado nas curvas."],
      ["Entregue e baixe","Pare na área colorida e baixe os garfos até o chão."]];
@@ -10802,16 +10964,20 @@ function drawFenceLine(x1,z1,x2,z2){
   ibox(mx,0.55,mz,0.06,0.08,len,"#8d9aa5",ry);
   (function(fx2,fz2,fl2,fr2){deferGlow(function(){box(fx2,1.05,fz2,0.03,1.15,fl2,"#b9c4cb",fr2,0,0,0.1,0.14);});})(mx,mz,len,ry);
 }
-function drawClouds(t,z){
+function drawClouds(t,z,span){
+  var sp=span||85;
   for(var ni=0;ni<4;ni++){
-    var nx=((ni*43+t*0.8)%170)-85,ny=17+ni*1.8;
+    var nx=((ni*43+t*0.8)%(sp*2))-sp,ny=17+ni*1.8;
     irbox(nx,ny,z,7.5,1.5,3.2,"#ffffff",0,0,0,0.75,0.88);
     irbox(nx+2.6,ny+0.8,z,4.6,1.4,2.6,"#ffffff",0,0,0,0.75,0.88);
   }
 }
-function drawFarBuildings(z){
-  [[-52,9,14,"#8d9aa5"],[-34,13,18,"#a3aeb5"],[-14,8,12,"#7d8891"],[4,15,20,"#9db3c0"],
-   [26,10,15,"#8d9aa5"],[46,12,17,"#a8b6a0"],[64,9,13,"#93a5b5"]].forEach(function(b){
+function drawFarBuildings(z,wide){
+  var list=[[-52,9,14,"#8d9aa5"],[-34,13,18,"#a3aeb5"],[-14,8,12,"#7d8891"],[4,15,20,"#9db3c0"],
+   [26,10,15,"#8d9aa5"],[46,12,17,"#a8b6a0"],[64,9,13,"#93a5b5"]];
+  if(wide)list=list.concat([[-86,11,16,"#93a5b5"],[-110,8,13,"#a8b6a0"],
+    [86,12,16,"#9db3c0"],[110,9,14,"#8d9aa5"]]);
+  list.forEach(function(b){
     ibox(b[0],b[1]/2,z,b[2],b[1],8,b[3],0,0,0,0,1,4);
     box(b[0],b[1]+0.25,z,b[2]+0.5,0.5,8.5,"#59636b");
     if(qLevel>=1)for(var wy=2.2;wy<b[1]-1;wy+=2.6)
@@ -10962,11 +11128,12 @@ function indoorDust(t){
     ibox(px+Math.sin(t*0.35+di)*0.5,py,pz,0.045,0.045,0.045,"#fff6d8",0,0,0,0.65,0.32);
   }
 }
-function laneLines(color){
+function laneLines(color,halfW,verts){
+  var hw=halfW||30;
   [-8.5,8.5].forEach(function(z){
-    for(var x=-30;x<=30;x+=4)ibox(x,0.03,z,2.4,0.02,0.22,color,0,0,0,0.06,0.6);
+    for(var x=-hw;x<=hw;x+=4)ibox(x,0.03,z,2.4,0.02,0.22,color,0,0,0,0.06,0.6);
   });
-  [-20,14].forEach(function(x){
+  (verts||[-20,14]).forEach(function(x){
     for(var z=-18;z<=18;z+=4)ibox(x,0.03,z,0.22,0.02,2.4,color,0,0,0,0.06,0.6);
   });
 }
@@ -11213,31 +11380,42 @@ function drawPatioCarros(t){
 }
 function drawPorto(t){
   var po=LOCATIONS.porto;
-  box(0,-0.16,30,220,0.1,70,"#5d7d4a",0,0,0,0,1,18);       /* grama real */
+  box(0,-0.16,30,360,0.1,70,"#5d7d4a",0,0,0,0,1,18);       /* grama real */
   /* agua viva do porto ate o horizonte (shader animado + reflexo) */
-  box(0,-0.32,-78,340,0.1,116,"#1c5a82",0,0,0,0.1,1,9);
-  box(0,-0.07,0,72,0.12,50,"#6e757b",0,0,0,0,1,1);          /* cais concreto real */
-  box(0,0.005,0,70,0.02,48,"#6d747a",0,0,0,0,1,11);
-  laneLines("#f4f7f9");
-  box(0,0.035,-22.9,70,0.03,0.5,"#ffd54a",0,0,0,0.25,0.85);
-  box(0,0.03,CRANE_PICK_Z-2.6,64,0.025,0.3,"#f4f7f9",0,0,0,0.1,0.55);
-  box(0,0.03,CRANE_PICK_Z+2.6,64,0.025,0.3,"#f4f7f9",0,0,0,0.1,0.55);
+  box(0,-0.32,-78,520,0.1,116,"#1c5a82",0,0,0,0.1,1,9);
+  box(0,-0.07,0,236,0.12,50,"#6e757b",0,0,0,0,1,1);         /* cais ampliado: 3 bercos */
+  box(0,0.005,0,234,0.02,48,"#6d747a",0,0,0,0,1,11);
+  laneLines("#f4f7f9",112,[-36,36]);
+  box(0,0.035,-22.9,232,0.03,0.5,"#ffd54a",0,0,0,0.25,0.85);
+  box(0,0.03,CRANE_PICK_Z-2.6,228,0.025,0.3,"#f4f7f9",0,0,0,0.1,0.55);
+  box(0,0.03,CRANE_PICK_Z+2.6,228,0.025,0.3,"#f4f7f9",0,0,0,0.1,0.55);
+  /* faixa de cada berco no chao: meio verde (o seu), lados azuis */
+  BERTH_X.forEach(function(bcx,bi){
+    var bc=bi===1?"#58d68a":"#2b7fd4";
+    ibox(bcx,0.04,-20.3,58,0.03,0.55,bc,0,0,0,0.35,0.75);
+    ibox(bcx-33,0.04,-12,0.55,0.03,17,bc,0,0,0,0.25,0.55);
+    ibox(bcx+33,0.04,-12,0.55,0.03,17,bc,0,0,0,0.25,0.55);
+    /* placa do berco em poste, perto dos cabecos */
+    icyl(bcx-30,1.5,-21.6,0.14,3.0,0.14,"#39424a",0,0,0,0,1,6);
+    ibox(bcx-30,3.15,-21.6,3.4,1.15,0.16,bc,0,0,0,0.30,1,6);
+    ibox(bcx-30,3.15,-21.48,2.5,0.62,0.06,"#f4f7f9",0,0,0,0.35,0.95);
+  });
   /* faixa de pedestres e vagas do patio de conteineres */
-  for(var vx=-30;vx<=30;vx+=6)box(vx,0.028,13.5,0.22,0.02,7,"#f4f7f9",0,0,0,0.08,0.4);
-  box(0,0.028,9.8,66,0.02,0.35,"#58d68a",0,0,0,0.15,0.5);
-  box(0,0.5,-23.7,72,1.0,1.1,"#59636b",0,0,0,0,1,6);        /* borda do cais */
-  for(var bx2=-32;bx2<=32;bx2+=8){
-    cyl(bx2,0.45,-22.7,0.55,0.9,0.55,"#232a30",0,0,0,0,1,6); /* cabecos */
-    cyl(bx2,0.92,-22.7,0.62,0.16,0.62,"#39424a",0,0,0,0,1,6);
+  for(var vx=-108;vx<=108;vx+=6)ibox(vx,0.028,13.5,0.22,0.02,7,"#f4f7f9",0,0,0,0.08,0.4);
+  box(0,0.028,9.8,228,0.02,0.35,"#58d68a",0,0,0,0.15,0.5);
+  box(0,0.5,-23.7,236,1.0,1.1,"#59636b",0,0,0,0,1,6);       /* borda do cais */
+  for(var bx2=-112;bx2<=112;bx2+=8){
+    icyl(bx2,0.45,-22.7,0.55,0.9,0.55,"#232a30",0,0,0,0,1,6); /* cabecos */
+    icyl(bx2,0.92,-22.7,0.62,0.16,0.62,"#39424a",0,0,0,0,1,6);
   }
   /* espuma batendo na parede do cais + pneus de defensa */
-  for(var fx3=-34;fx3<=34;fx3+=4.2){
+  for(var fx3=-114;fx3<=114;fx3+=4.2){
     var foam=0.30+Math.sin(t*1.9+fx3*0.7)*0.16;
-    box(fx3,-0.14,-24.6,3.6,0.04,1.1,"#eaf6fb",0,0,0,0.2,foam);
-    if(qLevel>=1)cyl(fx3+2,0.1,-24.35,0.85,0.3,0.85,"#191d20",0,0,Math.PI/2);
+    ibox(fx3,-0.14,-24.6,3.6,0.04,1.1,"#eaf6fb",0,0,0,0.2,foam);
+    if(qLevel>=1)icyl(fx3+2,0.1,-24.35,0.85,0.3,0.85,"#191d20",0,0,Math.PI/2);
   }
   /* boias do canal balancando, com luz */
-  [[-44,-52,"#e03c31"],[44,-52,"#58d68a"],[-62,-72,"#e03c31"],[62,-72,"#58d68a"]].forEach(function(b,i){
+  [[-44,-52,"#e03c31"],[44,-52,"#58d68a"],[-62,-72,"#e03c31"],[62,-72,"#58d68a"],[-98,-52,"#e03c31"],[98,-52,"#58d68a"]].forEach(function(b,i){
     var by=Math.sin(t*1.4+i*1.7)*0.16;
     cone(b[0],0.55+by,b[1],1.5,1.7,1.5,b[2],0,Math.sin(t+i)*0.08,Math.cos(t*0.8+i)*0.08,0.15,1,6);
     cyl(b[0],1.75+by,b[1],0.3,0.34,0.3,b[2],0,0,0,Math.sin(t*3+i*2)>0?1.2:0.15);
@@ -11257,7 +11435,10 @@ function drawPorto(t){
   for(var fc=0;fc<6;fc++)
     box(farX-16+fc*5.4,3.4,-112,4.8,1.7,4.4,CONT_COLORS[fc%CONT_COLORS.length],0,0,0,0,0.85,10);
   box(farX-26,-0.12,-112,14,0.03,4.5,"#dceef6",0,0,0,0.1,0.3);
-  /* navio, guindaste operavel e caminhao do cais */
+  /* 3 navios, 3 guindastes, 3 caminhoes: colegas nos lados, voce no meio */
+  if(sideBerths)sideBerths.forEach(function(b){
+    withBerth(b,function(){drawShipAndCrane(t,b);});
+  });
   drawShipAndCrane(t);
   /* pilhas de conteineres coloridos + reefers brancos com ventilacao */
   po.containers.forEach(function(c,ci){
@@ -11274,8 +11455,8 @@ function drawPorto(t){
   });
   /* trator de terminal levando conteiner de um lado ao outro do cais */
   (function(){
-    var cyc=(t*0.028)%2,dir=cyc<1?1:-1;
-    var tx2=dir>0?lerp(-30,30,cyc):lerp(30,-30,cyc-1);
+    var cyc=(t*0.016)%2,dir=cyc<1?1:-1;
+    var tx2=dir>0?lerp(-102,102,cyc):lerp(102,-102,cyc-1);
     var tz3=6.5,ry3=dir>0?Math.PI/2:-Math.PI/2;
     shadow(tx2,tz3,2.8,13,ry3);
     box(tx2,0.95,tz3,9.5,0.24,2.3,"#39424a",0,0,0,0,1,6);
@@ -11292,52 +11473,56 @@ function drawPorto(t){
       shirt:"#2c4a73",vest:"#ff8c1a",helmet:"#ffd54a",yOff:0.55,cheapShadow:true},t);
   })();
   /* pocinhas refletindo o ceu + neblina leve sobre a agua */
-  [[-18,-14],[14,-16],[-6,12],[22,8]].forEach(function(o){
+  [[-18,-14],[14,-16],[-6,12],[22,8],[-84,-14],[84,-16],[-58,12],[58,8]].forEach(function(o){
     if(dist2(o[0],o[1],camPos[0],camPos[2])<36)
       cyl(o[0],0.025,o[1],4.2,0.02,2.8,"#33566e",o[0]*0.1,0,0,0.12,0.5,14);
   });
   if(fxLevel>=0)deferGlow(function(){
-    box(0,1.7,-30,110,3.4,16,"#cfdde8",0,0,0,0.06,fxLevel===0?0.09:0.13,16);
-    box(0,3.2,-62,180,6.5,26,"#cfdde8",0,0,0,0.05,fxLevel===0?0.07:0.11,16);
+    box(0,1.7,-30,250,3.4,16,"#cfdde8",0,0,0,0.06,fxLevel===0?0.09:0.13,16);
+    box(0,3.2,-62,340,6.5,26,"#cfdde8",0,0,0,0.05,fxLevel===0?0.07:0.11,16);
   });
   /* torres de iluminacao com feixe volumetrico */
-  [[-30,20],[30,20],[-30,-19],[30,-19]].forEach(function(p){
-    cyl(p[0],4.4,p[1],0.18,8.8,0.18,"#39424a",0,0,0,0,1,6);
-    box(p[0],8.95,p[1],1.9,0.35,0.6,"#39424a");
+  [[-30,20],[30,20],[-30,-19],[30,-19],[-102,20],[102,20],[-102,-19],[102,-19],
+   [-66,20],[66,20]].forEach(function(p){
+    icyl(p[0],4.4,p[1],0.18,8.8,0.18,"#39424a",0,0,0,0,1,6);
+    ibox(p[0],8.95,p[1],1.9,0.35,0.6,"#39424a");
     [-0.6,0,0.6].forEach(function(off){
-      box(p[0]+off,8.72,p[1],0.5,0.12,0.45,"#fff6d8",0,0,0,0.85);
+      ibox(p[0]+off,8.72,p[1],0.5,0.12,0.45,"#fff6d8",0,0,0,0.85);
     });
     glow(p[0],8.75,p[1],3.6,"#ffedb8",0.18);
-    if(fxLevel>=0)(function(px,pz){deferGlow(function(){
+    if(fxLevel>=0&&Math.abs(p[0]-camPos[0])<52)(function(px,pz){deferGlow(function(){
       cone(px,4.4,pz,6.4,8.6,6.4,"#fff2c8",0,0,0,0.3,fxLevel===0?0.04:0.06,16);
     });})(p[0],p[1]);
   });
   /* gaivotas com corpo, voando em circulo sobre o canal */
   for(var g=0;g<(qLevel===0?5:8);g++){
     var ga=t*(0.14+g*0.012)+g*1.35;
-    var gx2=Math.cos(ga)*(26+g*4),gz2=-40+Math.sin(ga)*(13+g*1.6);
+    var gx2=Math.cos(ga)*(42+g*8),gz2=-40+Math.sin(ga)*(13+g*1.6);
     var gy=12.5+g*1.15+Math.sin(t*1.7+g)*0.5;
     var gry=Math.atan2(-Math.sin(ga),Math.cos(ga)*0.5)+Math.PI/2;
     var flap=Math.sin(t*7+g*2)*0.55;
-    box(gx2,gy,gz2,0.34,0.22,0.85,"#f4f7f9",gry,0,0,0.3);
-    box(gx2+Math.sin(gry)*0.5,gy+0.08,gz2+Math.cos(gry)*0.5,0.2,0.18,0.24,"#ffffff",gry,0,0,0.3);
-    box(gx2-Math.cos(gry)*0.55,gy+Math.abs(flap)*0.28,gz2+Math.sin(gry)*0.55,
+    ibox(gx2,gy,gz2,0.34,0.22,0.85,"#f4f7f9",gry,0,0,0.3);
+    ibox(gx2+Math.sin(gry)*0.5,gy+0.08,gz2+Math.cos(gry)*0.5,0.2,0.18,0.24,"#ffffff",gry,0,0,0.3);
+    ibox(gx2-Math.cos(gry)*0.55,gy+Math.abs(flap)*0.28,gz2+Math.sin(gry)*0.55,
       1.05,0.05,0.34,"#e8eef2",gry,0,flap,0.3);
-    box(gx2+Math.cos(gry)*0.55,gy+Math.abs(flap)*0.28,gz2-Math.sin(gry)*0.55,
+    ibox(gx2+Math.cos(gry)*0.55,gy+Math.abs(flap)*0.28,gz2-Math.sin(gry)*0.55,
       1.05,0.05,0.34,"#e8eef2",gry,0,-flap,0.3);
   }
-  drawFarBuildings(52);
-  drawClouds(t,64);
+  drawFarBuildings(52,true);
+  drawClouds(t,64,150);
   drawSimpleWorkers(po.workers,t);
-  /* equipe de amarracao sinalizando nos cabecos + conferente andando */
-  var sig=!shipDocked()||ship.moor<1;
-  [[-24,"#ff8c1a"],[14,"#c6e02e"]].forEach(function(wp,i){
+  /* equipe de amarracao sinalizando nos cabecos dos 3 bercos */
+  var sig=!shipDocked()||ship.moor<1||
+    (sideBerths&&sideBerths.some(function(b){return b.ship.phase!=="docked";}));
+  [[-96,"#ff8c1a"],[-58,"#c6e02e"],[-24,"#ff8c1a"],[14,"#c6e02e"],
+   [48,"#ff8c1a"],[86,"#c6e02e"]].forEach(function(wp,i){
+    if(Math.abs(wp[0]-camPos[0])>56)return;
     drawPerson(wp[0]+1.3,-20.6,Math.PI,{walkPhase:t*2+i,moving:false,
-      signal:sig,clipboard:!sig,point:!sig,skin:i?"#c68863":"#8a5a3b",
+      signal:sig,clipboard:!sig,point:!sig,skin:i%2?"#c68863":"#8a5a3b",
       shirt:"#2c4a73",vest:wp[1],helmet:"#ffd54a",look:0.2},t);
   });
-  var walkX=Math.sin(t*0.16)*17;
-  drawPerson(walkX,-18.6,Math.cos(t*0.16)>0?Math.PI/2:-Math.PI/2,
+  var walkX=Math.sin(t*0.07)*54;
+  drawPerson(walkX,-18.6,Math.cos(t*0.07)>0?Math.PI/2:-Math.PI/2,
     {walkPhase:t*4.4,moving:true,gaitAmp:1,speed:1.5,clipboard:true,
      skin:"#e8b08a",shirt:"#1e6f5c",vest:"#ff8c1a",helmet:"#f4f7f9"},t);
 }
@@ -12026,6 +12211,7 @@ function goToDestination(id){
 }
 document.querySelectorAll(".locBtn").forEach(function(btn){
   btn.addEventListener("click",function(){
+    if(state!=="menu"&&state!=="ended")return; /* clique residual no turno */
     var id=btn.getAttribute("data-loc");
     applyLocation(id,true);
     resetPlayer();demoPallet();
